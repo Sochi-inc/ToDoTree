@@ -37,3 +37,29 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browsers
+
+  attribution:
+    name: Commit attribution
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Every commit of the pull request is checked: co-authors must be GitHub accounts (users.noreply.github.com
+      # addresses) and generated-by footers are not allowed
+      - name: Check commit messages
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=0
+          for sha in $(git rev-list "$RANGE"); do
+            msg=$(git log -1 --format=%B "$sha")
+            foreign=$(printf '%s\n' "$msg" | grep -iE '^co-authored-by:' | grep -viE '@users\.noreply\.github\.com>[[:space:]]*$' || true)
+            footer=$(printf '%s\n' "$msg" | grep -iE '^(🤖 *)?generated (with|by) ' || true)
+            if [ -n "$foreign$footer" ]; then
+              echo "::error::Commit $(git log -1 --format='%h %s' "$sha") has a co-author that is not a GitHub account, or a generated-by footer"
+              bad=1
+            fi
+          done
+          exit $bad
