@@ -1,6 +1,6 @@
 // Folder backup test. The File System Access API is replaced by an in-memory fake folder, so the real code of the
 // app runs end to end without any dialog or disk access.
-const { chromium } = require('playwright');
+const { launch } = require('./browser');
 const fs = require('fs'), nodePath = require('path');
 const indexPath = nodePath.resolve(__dirname, '..', 'index.html');
 
@@ -8,7 +8,7 @@ let failed = 0;
 const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + msg); };
 
 (async () => {
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 800 } });
   const page = await ctx.newPage();
   const errors = [];

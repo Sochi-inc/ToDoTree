@@ -1,6 +1,6 @@
 // Google Drive backup test. Google sign-in and the Drive API are replaced by in-memory fakes (Playwright routes),
 // so the real code of the app runs end to end without any credentials or network access.
-const { chromium } = require('playwright');
+const { launch } = require('./browser');
 const fs = require('fs'), nodePath = require('path');
 const indexPath = nodePath.resolve(__dirname, '..', 'index.html');
 const html = fs.readFileSync(indexPath, 'utf8');
@@ -70,7 +70,7 @@ window.google = { accounts: { oauth2: {
 } } };`;
 
 (async () => {
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  const browser = await launch();
   const errors = [];
 
   // ---------- 1) from a file:// page the dialog explains why sign-in is unavailable ----------

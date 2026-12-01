@@ -228,10 +228,11 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 .tagc button:hover{opacity:1}
 .cfoot{display:flex;justify-content:space-between;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
 .chint{font-size:11.5px;color:var(--muted);margin-top:6px}
-@media (max-width:700px){#card{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh;animation-name:slideUp}}
+@media (max-width:700px){#card{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh;animation-name:slideUp}
+  #agenda{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh}}
 
 /* ---------- Google Drive backup dialog ---------- */
-#drv,#fld{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
+#drv,#fld,#exp,#tpl{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
   backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:16px}
 .mbox{width:min(470px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);
   border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px 20px;user-select:text;-webkit-user-select:text;
@@ -265,6 +266,7 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
   background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:6px 14px;box-shadow:var(--shadow-sm);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #hint b{color:var(--ink-2);font-weight:600}
+#hint.pick{display:block!important;color:var(--ink);font-weight:600;border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
 @keyframes fadeUp{from{opacity:0;translate:-50% 10px}to{opacity:1;translate:-50% 0}}
 @keyframes zoomIn{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
 @keyframes slideIn{from{opacity:0;translate:30px 0}to{opacity:1;translate:0 0}}
@@ -280,7 +282,7 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=minimal][data-theme=dark]{--bg:#09090b;--surface:#18181b;--surface-2:#202024;--ink:#fafafa;--ink-2:#d4d4d8;--muted:#a1a1aa;--line:#27272a;--line-2:#3f3f46;
   --accent:#fafafa;--accent-2:#d4d4d8;--accent-ink:#09090b;--grid:rgba(255,255,255,.09);--bar:#18181b;--glow-a:transparent;--glow-b:transparent;
   --shadow-sm:0 1px 2px rgba(0,0,0,.5);--shadow:0 14px 34px -12px rgba(0,0,0,.75);--danger:#f87171;--ok:#4ade80;--warn:#fbbf24;color-scheme:dark}
-[data-style=minimal] .grp,[data-style=minimal] #tb,[data-style=minimal] #card,[data-style=minimal] #hint{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:10px}
+[data-style=minimal] .grp,[data-style=minimal] #tb,[data-style=minimal] #card,[data-style=minimal] #agenda,[data-style=minimal] #crumbs,[data-style=minimal] #hint{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:10px}
 [data-style=minimal] #card{border-radius:14px}
 [data-style=minimal] .node{background:var(--surface);border:1px solid var(--line-2);border-left:4px solid var(--c);border-radius:8px;
   box-shadow:0 1px 2px rgba(0,0,0,.05);font-weight:500;padding-left:10px}
@@ -340,7 +342,7 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=blueprint],[data-style=blueprint] body,[data-style=blueprint] button,[data-style=blueprint] input,[data-style=blueprint] select,[data-style=blueprint] textarea{
   font-family:ui-monospace,"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace}
 [data-style=blueprint] #stage{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
-[data-style=blueprint] .grp,[data-style=blueprint] #tb,[data-style=blueprint] #card,[data-style=blueprint] #hint,[data-style=blueprint] .mbox{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:4px;border-color:var(--line-2)}
+[data-style=blueprint] .grp,[data-style=blueprint] #tb,[data-style=blueprint] #card,[data-style=blueprint] #agenda,[data-style=blueprint] #crumbs,[data-style=blueprint] #hint,[data-style=blueprint] .mbox{backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:4px;border-color:var(--line-2)}
 [data-style=blueprint] .btn,[data-style=blueprint] select,[data-style=blueprint] input,[data-style=blueprint] textarea,[data-style=blueprint] .seg,[data-style=blueprint] .seg button{border-radius:3px}
 [data-style=blueprint] .node{background:color-mix(in srgb,var(--c) 12%,var(--surface));border:1.5px solid var(--c);border-radius:3px;font-weight:500;letter-spacing:0;
   box-shadow:0 0 0 3px var(--bg),0 0 0 4px color-mix(in srgb,var(--c) 38%,transparent)}
@@ -369,9 +371,9 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=brutal][data-theme=dark]{--bg:#16161d;--surface:#23232e;--surface-2:#2d2d3a;--ink:#f4f4f5;--ink-2:#e4e4e7;--muted:#a1a1aa;--line:#f4f4f5;--line-2:#f4f4f5;
   --accent:#ff7aa2;--accent-2:#ffd23f;--accent-ink:#111111;--grid:rgba(244,244,245,.18);--bar:#23232e;--glow-a:transparent;--glow-b:transparent;
   --shadow-sm:3px 3px 0 rgba(244,244,245,.9);--shadow:7px 7px 0 rgba(244,244,245,.9);--danger:#ff6b81;--ok:#4ade80;--warn:#fbbf24;color-scheme:dark}
-[data-style=brutal] .grp,[data-style=brutal] #tb,[data-style=brutal] #card,[data-style=brutal] .mbox,[data-style=brutal] #hint{backdrop-filter:none;-webkit-backdrop-filter:none;
+[data-style=brutal] .grp,[data-style=brutal] #tb,[data-style=brutal] #card,[data-style=brutal] #agenda,[data-style=brutal] #crumbs,[data-style=brutal] .mbox,[data-style=brutal] #hint{backdrop-filter:none;-webkit-backdrop-filter:none;
   border:2px solid var(--line);border-radius:12px;box-shadow:var(--shadow-sm)}
-[data-style=brutal] #card,[data-style=brutal] .mbox{box-shadow:var(--shadow);border-radius:16px}
+[data-style=brutal] #card,[data-style=brutal] #agenda,[data-style=brutal] .mbox{box-shadow:var(--shadow);border-radius:16px}
 [data-style=brutal] .btn:hover{background:var(--accent-2);color:#111;border-color:var(--line)}
 [data-style=brutal] .btn.pri,[data-style=brutal] .btn.pri:hover{background:var(--accent);color:#111;border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);filter:none}
 [data-style=brutal] #newTree{color:var(--ink)}
@@ -405,6 +407,87 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=brutal] .tagc{border:1.5px solid var(--line);background:#fff;color:#111;border-radius:6px}
 [data-style=brutal] #toast{border:2px solid #fff;border-radius:12px}
 
+/* ---------- Multiple selection, dependencies, focus ---------- */
+.node.msel,.node.msel:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 34%,transparent),0 0 0 1.5px var(--accent)}
+.node.blocked{border-style:dashed}
+.node.blocked .txt{opacity:.72}
+.chip.blk{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.root .chip.blk{background:rgba(255,255,255,.2);color:#fff}
+#links path.dep{stroke:var(--warn);stroke-width:1.8;stroke-dasharray:6 5;opacity:.9}
+#links path.dep.ok{stroke:var(--ok);opacity:.45}
+#links marker path{stroke:none}
+#m-dep path{fill:var(--warn)}
+#m-depok path{fill:var(--ok)}
+body.picking .node{cursor:crosshair}
+body.picking #stage{cursor:crosshair}
+#crumbs{position:fixed;left:50%;translate:-50% 0;z-index:19;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 24px);
+  overflow-x:auto;scrollbar-width:none;background:var(--bar);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
+  border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:var(--shadow-sm);animation:zoomIn .16s ease-out}
+#crumbs .btn{height:26px;padding:0 9px;font-size:12.5px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#crumbs .btn.on{color:var(--ink);font-weight:700}
+#crumbs .sep{color:var(--muted);font-size:12px}
+#tbCount{font-size:12px;font-weight:600;color:var(--accent);padding:0 6px}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;
+  display:inline-grid;place-items:center;line-height:1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---------- Agenda (side panel) ---------- */
+#agenda{position:fixed;z-index:34;left:12px;bottom:12px;width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;
+  background:var(--bar);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+  border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;animation:slideUp .24s cubic-bezier(.2,.8,.2,1)}
+#agenda header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px 16px}
+#agenda h3{margin:0;font-size:16px;letter-spacing:-.01em}
+#a-list{overflow:auto;flex:1;overscroll-behavior:contain;padding:0 8px 10px}
+#a-list h4{margin:12px 8px 6px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+#a-list h4.late{color:var(--danger)}
+.arow{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:0;
+  border-radius:12px;padding:8px 10px;cursor:pointer;transition:background .12s}
+.arow:hover,.arow:focus-visible{background:color-mix(in srgb,var(--ink) 6%,transparent);outline:none}
+.arow i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--c)}
+.arow b{display:block;font-weight:600;font-size:13.5px}
+.arow small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+.arow .when{margin-left:auto;flex:none;font-size:11.5px;font-weight:600;color:var(--muted);padding-top:2px}
+.arow .when.late{color:var(--danger)}
+.aempty{color:var(--muted);font-size:13px;padding:14px 16px}
+#a-foot{border-top:1px solid var(--line);padding:8px 10px}
+
+/* ---------- Export and templates dialogs ---------- */
+.elist{display:grid;gap:6px;margin-top:10px}
+.eitem{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;transition:border-color .12s,background .12s}
+.eitem:hover,.eitem:focus-visible{border-color:color-mix(in srgb,var(--accent) 55%,transparent);outline:none}
+.eitem b{display:block;font-size:13.5px}
+.eitem small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.eitem .ext{margin-left:auto;flex:none;font:600 11px ui-monospace,monospace;color:var(--muted);background:var(--surface);
+  border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.ehead{margin:14px 0 2px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.trow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.trow:first-child{border-top:0}
+.trow .tname{flex:1;min-width:0}
+.trow .tname b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow .tname small{color:var(--muted);font-size:12px}
+.trow .btn{height:30px;padding:0 10px;font-size:12.5px}
+#t-list:empty::before{content:"No templates yet.";display:block;color:var(--muted);font-size:13px;padding:6px 0}
+.tsave{display:flex;gap:8px;margin-top:8px}
+.tsave input{flex:1;min-width:0}
+
+/* ---------- Conflict between tabs ---------- */
+#conflict{position:fixed;left:50%;top:70px;translate:-50% 0;z-index:45;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;
+  max-width:min(620px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);
+  border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);font-size:13px;animation:zoomIn .2s ease-out}
+#conflict b{color:var(--warn)}
+#conflict .btn{border-color:var(--line);height:32px}
+
+/* ---------- Dependencies in the card ---------- */
+#c-deps .drow2{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:13px}
+#c-deps .drow2 span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#c-deps .drow2 span.ok{text-decoration:line-through;opacity:.6}
+#c-deps .drow2 button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;border-radius:8px;width:26px;height:26px}
+#c-deps .drow2 button:hover{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+#c-blocks{font-size:12px;color:var(--muted);margin-top:6px}
+#c-blocks:empty{display:none}
+#c-pick{border-color:var(--line);background:var(--surface-2);margin-top:4px}
+
 /* ---------- Responsive ---------- */
 @media (max-width:1700px){#bar .btn:not(.keep) .lbl{display:none}#bar .btn:not(.keep){padding:0 8px}}
 @media (max-width:760px){#hint{display:none}}
@@ -431,22 +514,30 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
   <symbol id="i-cloud"viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 </defs></svg>
 
-<div id="stage"><div id="world"><svg id="links" width="1" height="1"></svg></div></div>
+<div id="stage"><div id="world" role="tree" aria-label="Trees" aria-multiselectable="true"><svg id="links" width="1" height="1" aria-hidden="true"><defs>
+  <marker id="m-dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+  <marker id="m-depok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z"/></marker>
+</defs></svg></div></div>
 
 <div id="bar">
   <div class="grp">
     <select id="treeSel" aria-label="Tree"></select>
     <button class="btn keep" id="newTree" title="Create a new tree"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">New</span></button>
     <button class="btn danger" id="delTree" title="Delete the current tree (the one with the selected node)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span class="lbl">Delete</span></button>
+    <button class="btn" id="tplBtn" title="Templates: save a branch and reuse it"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Templates</span></button>
   </div>
   <div class="grp">
     <input id="search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search">
     <label class="chkl"><input type="checkbox" id="onlyOpen"> Open only</label>
     <label class="chkl" title="Show every tree side by side on the same page"><input type="checkbox" id="allTrees"> All trees</label>
     <label class="chkl"><input type="checkbox" id="numbers"> Numbers</label>
+    <button class="btn" id="agendaBtn" title="Agenda: what is late, due today and coming up"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span class="lbl">Agenda</span><span class="badge" id="agendaN" hidden></span></button>
   </div>
   <div class="grp">
     <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
@@ -455,9 +546,8 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
     <button class="btn keep" id="fit" title="Fit the tree to the window"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span class="lbl">Fit</span></button>
   </div>
   <div class="grp">
-    <button class="btn" id="expJson" title="Download a backup of all trees"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">JSON backup</span></button>
-    <button class="btn" id="expMd" title="Export the current tree as a Markdown list"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg><span class="lbl">Markdown</span></button>
-    <button class="btn" id="imp" title="Import a JSON backup or a Markdown list"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
+    <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
+    <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
@@ -466,8 +556,11 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
   </div>
 </div>
 
+<nav id="crumbs" hidden aria-label="Focused branch"></nav>
+
 <div id="tb" hidden>
   <div class="row">
+    <span id="tbCount" hidden></span>
     <button class="btn" data-a="child">+ Child</button>
     <button class="btn" data-a="sib">+ Sibling</button>
     <i class="sep"></i>
@@ -477,6 +570,9 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
     <input type="date" id="due" aria-label="Due date">
     <button class="btn" data-a="note">Note</button>
     <button class="btn" data-a="card" title="Open the card with all details (double click)">Details</button>
+    <button class="btn" data-a="focus" title="Show only this branch (F)">Focus</button>
+    <button class="btn" data-a="link" title="Pick a node that must be done before this one">Wait for…</button>
+    <button class="btn" data-a="tpl" title="Save this branch as a reusable template">Save as template</button>
     <i class="sep"></i>
     <button class="btn danger" data-a="del">Delete</button>
   </div>
@@ -510,6 +606,11 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
         <select id="c-rep"><option value="">Never</option><option value="d">Every day</option><option value="w">Every week</option><option value="m">Every month</option></select>
       </label>
       <div class="chint" id="c-rephint">When you mark the node as done, the due date moves to the next cycle.</div>
+    </section>
+    <section class="csec"><h4>Waits for</h4>
+      <div id="c-deps"></div>
+      <button class="btn" id="c-pick" title="Then click the node that must be done first">Pick a node…</button>
+      <div id="c-blocks"></div>
     </section>
     <section class="csec"><h4>Color</h4><div id="c-sw"></div></section>
     <section class="csec"><h4>Checklist <span id="c-itemsN"></span></h4>
@@ -570,9 +671,61 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
   </div>
 </div>
 
+<aside id="agenda" hidden role="dialog" aria-label="Agenda">
+  <header><h3>Agenda</h3><button class="btn" id="a-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+  <div id="a-list"></div>
+  <div id="a-foot">
+    <label class="chkl" title="Show a system notification when a task is due today or late (while the app is open)"><input type="checkbox" id="a-remind"> Reminders</label>
+    <div class="chint" id="a-hint"></div>
+  </div>
+</aside>
+
+<div id="exp" hidden>
+  <div class="mbox" role="dialog" aria-label="Export">
+    <header><h3>Export</h3><button class="btn" id="e-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+    <p class="dnote" id="e-info"></p>
+    <div class="ehead">Backup and outlines</div>
+    <div class="elist">
+      <button class="eitem" id="expJson"><span><b>Backup</b><small>All trees and templates; import it to restore everything</small></span><span class="ext">.json</span></button>
+      <button class="eitem" id="expMd"><span><b>Markdown list</b><small>The current tree, with dates, tags, notes and checklist</small></span><span class="ext">.md</span></button>
+      <button class="eitem" id="expOpml"><span><b>OPML outline</b><small>All trees, for Workflowy, Dynalist, Logseq, OmniOutliner…</small></span><span class="ext">.opml</span></button>
+      <button class="eitem" id="expMm"><span><b>Mind map</b><small>The current tree, for FreeMind, Freeplane, XMind, MindNode…</small></span><span class="ext">.mm</span></button>
+    </div>
+    <div class="ehead">Share and plan</div>
+    <div class="elist">
+      <button class="eitem" id="expMmd"><span><b>Mermaid diagram</b><small>The current tree as a flowchart for GitHub, Notion, Obsidian (also copied)</small></span><span class="ext">.mmd</span></button>
+      <button class="eitem" id="expIcs"><span><b>Calendar</b><small>Open tasks with dates, for Google Calendar, Apple Calendar, Outlook</small></span><span class="ext">.ics</span></button>
+      <button class="eitem" id="expPng"><span><b>Image</b><small>What is on the screen now, at high resolution</small></span><span class="ext">.png</span></button>
+      <button class="eitem" id="expSvg"><span><b>Vector image</b><small>What is on the screen now, sharp at any size</small></span><span class="ext">.svg</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="tpl" hidden>
+  <div class="mbox" role="dialog" aria-label="Templates">
+    <header><h3>Templates</h3><button class="btn" id="t-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+    <p class="dnote">A template is a branch you can insert again and again, for example a recurring process. Inserted copies start as not done.</p>
+    <div class="ehead">Save the selected branch</div>
+    <div class="tsave">
+      <input type="text" id="t-name" maxlength="80" placeholder="Template name" autocomplete="off" aria-label="Template name">
+      <button class="btn pri" id="t-save">Save</button>
+    </div>
+    <div class="chint" id="t-hint"></div>
+    <div class="ehead">Your templates</div>
+    <div id="t-list"></div>
+  </div>
+</div>
+
+<div id="conflict" hidden role="alertdialog" aria-label="Changed in another tab">
+  <span><b>Changed in another tab.</b> These trees were saved from another tab while you were editing here.</span>
+  <button class="btn pri" id="k-theirs">Load the other version</button>
+  <button class="btn" id="k-mine">Keep this version</button>
+</div>
+
+<div id="sr" class="sr-only" aria-live="polite"></div>
 <div id="toast" hidden></div>
-<div id="hint"><b>Double click</b> card · <b>Tab</b> child · <b>Enter</b> sibling · <b>Space</b> done · <b>Drag</b> onto a node to move it · <b>Wheel</b> zoom</div>
-<input type="file" id="file" accept=".json,.md,.txt,.markdown" hidden>
+<div id="hint"><b>Double click</b> card · <b>Tab</b> child · <b>Enter</b> sibling · <b>Space</b> done · <b>F</b> focus · <b>Shift+click</b> select more · <b>Drag</b> onto a node to move it</div>
+<input type="file" id="file" accept=".json,.md,.txt,.markdown,.opml,.mm,.xml" hidden>
 
 <script>
 (() => {
@@ -580,9 +733,9 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 
 /* =====================================================================
    CONSTANTS AND STATE
-   Data model: data = { v, trees:[{id, root, view}], current, theme, numbers }
-   Node: { id, text, done, collapsed, children[], color?, dx?, dy?, prio?, due?, start?, rep?, items?, tags?, note? }
-   Everything lives in the browser (localStorage): no server, no network.
+   Data model: data = { v, rev, trees:[{id, root}], templates:[{id, name, root}], current, focus, theme, numbers, all, style, view }
+   Node: { id, text, done, collapsed, children[], color?, dx?, dy?, prio?, due?, start?, rep?, items?, tags?, note?, deps? }
+   Everything lives in the browser (localStorage, mirrored in IndexedDB): no server, no network.
    ===================================================================== */
 const KEY = 'trees:v1', LEGACY_KEY = 'alberi:v1';   // LEGACY_KEY: where earlier versions saved their data
 const PALETTE = ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#64748b'];
@@ -606,6 +759,11 @@ const els = new Map(), paths = new Map(), cur = {}, tgt = {}, baseT = {}, paintK
 const byId = new Map(), parentOf = new Map(), stats = new Map(), colorOf = new Map(), numOf = new Map(), vparent = new Map();
 const rootIds = new Set(), treeIdOf = new Map();          // roots of all trees; node id -> tree id
 const hist = [], redoStack = [];
+const multi = new Set();                                  // extra nodes selected with Ctrl/Shift+click (the main one is `selected`)
+const blockers = new Map();                               // node id -> ids of the nodes it waits for that are not done yet
+const depthOf = new Map(), posOf = new Map();             // visible depth and [position, siblings] of every node (accessibility)
+let picking = null, pickedAt = 0;                         // { id, reopen }: the user is choosing the node that `id` waits for
+let agendaCount = 0;                                      // open tasks that are late or due today
 
 const tree = () => data.trees.find(t => t.id === data.current);
 const searching = () => query.trim().length > 0;
@@ -652,11 +810,13 @@ function advanceRepeat(x) {
   if (x.items) x.items.forEach(i => { i.d = false; });
 }
 
-// Makes any node safe and consistent (including from imported files)
-function clean(x, seen) {
+// Makes any node safe and consistent (including from imported files).
+// `seen` collects the ids in use: a repeated id gets a new one, and `remap` (optional) records old id -> new id.
+function clean(x, seen, remap) {
   x = x && typeof x === 'object' ? x : {};
   const id = typeof x.id === 'string' && x.id && !seen.has(x.id) ? x.id : uid();
   seen.add(id);
+  if (remap && typeof x.id === 'string' && x.id && x.id !== id) remap.set(x.id, id);
   const n = { id, text: String(x.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 400) || 'Untitled',
     done: !!x.done, collapsed: !!x.collapsed, children: [] };
   if (/^#[0-9a-f]{6}$/i.test(x.color)) n.color = x.color;
@@ -678,19 +838,49 @@ function clean(x, seen) {
     }
     if (tg.length) n.tags = tg;
   }
-  if (Array.isArray(x.children)) n.children = x.children.map(k => clean(k, seen));
+  if (Array.isArray(x.deps)) {
+    const dp = [...new Set(x.deps.filter(v => typeof v === 'string' && v))].slice(0, 20);
+    if (dp.length) n.deps = dp;
+  }
+  if (Array.isArray(x.children)) n.children = x.children.map(k => clean(k, seen, remap));
   return n;
 }
 
+// Points the dependencies at the ids the nodes really got (see `remap` in clean) and drops the ones that point at
+// nodes that do not exist, or at the node itself
+function fixDeps(roots, remap, exists) {
+  for (const r of roots) (function w(n) {
+    if (n.deps) {
+      const d = [...new Set(n.deps.map(v => (remap && remap.get(v)) || v))].filter(v => v !== n.id && exists(v));
+      if (d.length) n.deps = d; else delete n.deps;
+    }
+    n.children.forEach(w);
+  })(r);
+}
+const idsOf = root => { const s = new Set(); (function w(n) { s.add(n.id); n.children.forEach(w); })(root); return s; };
+
+function cleanTemplate(t) {
+  const root = clean(t.root, new Set()), ids = idsOf(root);
+  fixDeps([root], null, v => ids.has(v));
+  delete root.dx; delete root.dy;
+  const name = String(t.name || root.text).replace(/\s+/g, ' ').trim().slice(0, 80) || 'Template';
+  return { id: typeof t.id === 'string' && t.id ? t.id : uid(), name, root };
+}
+
 function normalize(d) {
-  const out = { v: 1, trees: [], current: null, theme: null, numbers: true, all: true, view: null, style: 'glass' };
+  const out = { v: 1, rev: 0, trees: [], templates: [], current: null, focus: null, theme: null, numbers: true, all: true, view: null, style: 'glass' };
+  const seen = new Set();                                  // ids are unique across all the trees
   if (d && Array.isArray(d.trees)) {
     for (const t of d.trees) {
       if (!t || !t.root) continue;
-      out.trees.push({ id: String(t.id || uid()), root: clean(t.root, new Set()) });
+      out.trees.push({ id: String(t.id || uid()), root: clean(t.root, seen) });
     }
   }
-  if (!out.trees.length) out.trees.push({ id: uid(), root: sample() });
+  if (!out.trees.length) { const r = sample(); out.trees.push({ id: uid(), root: r }); idsOf(r).forEach(i => seen.add(i)); }
+  fixDeps(out.trees.map(t => t.root), null, v => seen.has(v));
+  if (d && Array.isArray(d.templates)) for (const t of d.templates.slice(0, 50)) if (t && t.root) out.templates.push(cleanTemplate(t));
+  if (d && Number.isFinite(d.rev) && d.rev > 0) out.rev = Math.floor(d.rev);
+  if (d && typeof d.focus === 'string' && seen.has(d.focus)) out.focus = d.focus;
   const v = d && d.view;       // one shared view (pan/zoom) for the whole canvas; per-tree views of older versions are dropped
   if (v && [v.x, v.y, v.k].every(Number.isFinite) && v.k > 0.05 && v.k < 10) out.view = { x: v.x, y: v.y, k: v.k };
   if (d && typeof d.all === 'boolean') out.all = d.all;
@@ -702,30 +892,129 @@ function normalize(d) {
   return out;
 }
 
+// Every save writes the data to localStorage (fast, read at startup) and to IndexedDB (much larger quota). Each save
+// gets a revision number (`rev`): at startup and when another tab saves, the newest copy wins.
+// Two tabs editing at the same time: a tab never overwrites a newer save from another tab silently. If it has
+// unsaved changes of its own, it asks which version to keep (see showConflict).
+const REV_KEY = 'trees:rev', TAB = uid();
+let baseRev = 0, baseHash = '', conflict = false, remotePending = false;
+const contentHash = () => hashStr(JSON.stringify([data.trees, data.templates]));   // what counts as a change (not the view)
+
 function load() {
   let d = null;
   try { const s = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (s) d = JSON.parse(s); } catch (e) { storageOK = false; }
   return normalize(d);
 }
 
+let dbP = null;
+function openDb() {
+  if (!dbP) dbP = new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('IndexedDB is not available')); return; }
+    const r = indexedDB.open('trees-fs', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('IndexedDB is blocked'));
+    setTimeout(() => rej(new Error('IndexedDB did not answer')), 4000);
+  }).catch(e => { dbP = null; throw e; });
+  return dbP;
+}
+async function dbGet(k) {
+  const db = await openDb();
+  return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+}
+async function dbSet(k, v) {
+  const db = await openDb();
+  return new Promise((res, rej) => {
+    const t = db.transaction('kv', 'readwrite');
+    if (v === undefined) t.objectStore('kv').delete(k); else t.objectStore('kv').put(v, k);
+    t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  });
+}
+
+// The newest stored copy, from localStorage or IndexedDB
+async function readStored() {
+  let best = null;
+  try { const s = localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY); if (s) best = JSON.parse(s); } catch (e) { /* ignore */ }
+  try { const s = await dbGet('data'); if (s) { const d = JSON.parse(s); if (!best || (d.rev || 0) > (best.rev || 0)) best = d; } } catch (e) { /* ignore */ }
+  return best;
+}
+function readRev() {
+  try { const m = /^(\d+):(.*)$/.exec(localStorage.getItem(REV_KEY) || ''); return m ? { rev: +m[1], tab: m[2] } : null; } catch (e) { return null; }
+}
+
 function setSaved(text, err) { const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); }
-function scheduleSave() { setSaved('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 350); }
+function scheduleSave() { if (!conflict) setSaved('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 350); }
 function save() {
   clearTimeout(saveT); saveT = 0;
-  try { localStorage.setItem(KEY, JSON.stringify(data)); storageOK = true; setSaved('Saved locally'); driveScheduleBackup(); folderScheduleBackup(); }
-  catch (e) { storageOK = false; setSaved('⚠ Not saved: use JSON backup', true); }
+  if (conflict) return;                                   // waiting for the user to choose a version
+  const other = readRev();
+  if (other && other.rev > baseRev && other.tab !== TAB) { // another tab saved in the meantime
+    if (contentHash() === baseHash) adoptStored('Updated from another tab');   // nothing to lose here: take theirs
+    else showConflict();
+    return;
+  }
+  data.rev = baseRev = Math.max(baseRev, other ? other.rev : 0) + 1;
+  const text = JSON.stringify(data), rev = data.rev;
+  let local = true;
+  try { localStorage.setItem(KEY, text); } catch (e) { local = false; }   // usually: the ~5 MB quota is full
+  try { localStorage.setItem(REV_KEY, rev + ':' + TAB); } catch (e) { /* ignore */ }
+  baseHash = contentHash();
+  if (local) { storageOK = true; setSaved('Saved locally'); }
+  dbSet('data', text).then(() => {
+    if (!local && rev === data.rev) { storageOK = true; setSaved('Saved in the browser database'); }
+  }, () => {
+    if (!local && rev === data.rev) { storageOK = false; setSaved('⚠ Not saved: use the JSON backup', true); }
+  });
+  if (chan) try { chan.postMessage({ rev, tab: TAB }); } catch (e) { /* ignore */ }
+  driveScheduleBackup(); folderScheduleBackup();
+}
+
+// Replaces the data in memory with the newest stored copy. With keepUndo, Ctrl+Z brings back what was on screen.
+async function adoptStored(note, keepUndo) {
+  const d = await readStored(); if (!d) return;
+  const before = keepUndo ? snap() : null;
+  finishEdit(false); endPick(null);
+  data = normalize(d); baseRev = data.rev; baseHash = contentHash();
+  conflict = false; remotePending = false; $('#conflict').hidden = true;
+  applyLook(); multi.clear();
+  hist.length = 0; redoStack.length = 0; if (before) hist.push(before);
+  openTree(); clearTimeout(saveT); saveT = 0; setSaved('Saved locally');
+  if (note) toast(note);
+}
+function showConflict() {
+  conflict = true; $('#conflict').hidden = false;
+  setSaved('⚠ Not saved: changed in another tab', true);
+}
+// Another tab saved: take its data now if this tab is idle, otherwise when it becomes idle (or ask, see save())
+const chan = 'BroadcastChannel' in window ? new BroadcastChannel('trees') : null;
+const idle = () => !saveT && editing == null && !drag && !cardId && !picking;
+function onRemoteSave(rev) {
+  if (!(rev > baseRev) || conflict) return;
+  if (idle() && contentHash() === baseHash) adoptStored('Updated from another tab');
+  else remotePending = true;
 }
 
 /* =====================================================================
    HISTORY (undo / redo)
    ===================================================================== */
-const snap = () => JSON.stringify({ c: data.current, t: data.trees.map(t => ({ id: t.id, root: t.root })) });
-function pushHist(s) { hist.push(s); if (hist.length > 100) hist.shift(); redoStack.length = 0; }
+// A snapshot keeps every tree as a JSON string. A tree that did not change since the previous snapshot reuses the very
+// same string, so the history only costs memory for the trees that really changed.
+const snapCache = new Map();
+function snap() {
+  const t = data.trees.map(tr => {
+    let s = JSON.stringify(tr.root);
+    const prev = snapCache.get(tr.id);
+    if (prev === s) s = prev; else snapCache.set(tr.id, s);
+    return { id: tr.id, s };
+  });
+  if (snapCache.size > t.length * 2 + 8) for (const k of snapCache.keys()) if (!t.some(x => x.id === k)) snapCache.delete(k);
+  return { c: data.current, t };
+}
+const sameSnap = (a, b) => !!a && !!b && a.c === b.c && a.t.length === b.t.length && a.t.every((x, i) => x.id === b.t[i].id && x.s === b.t[i].s);
+function pushHist(s) { hist.push(s); if (hist.length > 200) hist.shift(); redoStack.length = 0; }
 const commit = () => pushHist(snap());
 
-function restore(str) {
-  const s = JSON.parse(str);
-  data.trees = s.t.map(t => ({ id: t.id, root: t.root }));
+function restore(s) {
+  data.trees = s.t.map(t => ({ id: t.id, root: JSON.parse(t.s) }));
   data.current = data.trees.some(t => t.id === s.c) ? s.c : data.trees[0].id;
   render(); scheduleSave();                          // render() adds/removes the nodes of trees that appeared/disappeared
 }
@@ -754,13 +1043,27 @@ function index() {
       const s = { d, t }; stats.set(n.id, s); return s;
     })(root, null, 0, ROOT_COLOR, '');
   }
+  blockers.clear(); agendaCount = 0;
+  const today = todayISO();
+  for (const n of byId.values()) {
+    const s = stats.get(n.id), open = s.d < s.t;
+    if (open && n.due && n.due <= today) agendaCount++;
+    if (!n.deps) continue;
+    const wait = n.deps.filter(id => { const q = stats.get(id); return q && q.d < q.t; });   // dependencies not done yet
+    if (wait.length) blockers.set(n.id, wait);
+  }
 }
+const ancestors = id => { const out = []; for (let p = parentOf.get(id); p; p = parentOf.get(p)) out.push(p); return out; };
 const isRoot = id => rootIds.has(id);
 // All trees share one canvas ("All trees" on) or only the current tree is shown ("All trees" off)
 const shownTrees = () => (data.all ? data.trees : [tree()]);
+// Focus: only one branch is on the canvas, with the focused node at the top (like a root)
+const focusNode = () => (data.focus && byId.get(data.focus)) || null;
+const shownRoots = () => { const f = focusNode(); return f ? [f] : shownTrees().map(t => t.root); };
+const isTop = id => isRoot(id) || id === data.focus;       // drawn at the top: no link to a parent, cannot be reattached
 
 function vkids(n) {
-  if (n.collapsed && !searching()) return [];
+  if (n.collapsed && !searching() && n.id !== data.focus) return [];
   return onlyOpen ? n.children.filter(k => { const s = stats.get(k.id); return s.d < s.t; }) : n.children;
 }
 
@@ -774,7 +1077,7 @@ const matches = (n, q) => n.text.toLowerCase().includes(q) || (n.tags || []).som
 
 function buildNode(id) {
   const el = document.createElement('div');
-  el.className = 'node'; el.dataset.id = id;
+  el.className = 'node'; el.dataset.id = id; el.setAttribute('role', 'treeitem');
   el.innerHTML = '<button class="chk" tabindex="-1" aria-label="Mark as done"></button>' +
     '<div class="body"><div class="num"></div><div class="txt"></div><div class="meta"></div></div>' +
     '<button class="fold" tabindex="-1" aria-label="Collapse or expand"></button>' +
@@ -812,6 +1115,9 @@ function updateNode(el, n) {
   el.classList.toggle('done', all);
   el.classList.toggle('partial', s.d > 0 && !all);
   el.classList.toggle('sel', selected === n.id);
+  el.classList.toggle('msel', multi.has(n.id) && selected !== n.id);
+  const wait = !all && blockers.get(n.id);
+  el.classList.toggle('blocked', !!wait);
   if (editing !== n.id && el._text !== n.text) { el._text = n.text; el._t.textContent = n.text; }
   const num = data.numbers && !isRootNode ? numOf.get(n.id) : '';
   if (el._numText !== num) { el._numText = num; el._num.textContent = num; }
@@ -823,6 +1129,7 @@ function updateNode(el, n) {
     const txt = n.start && n.due ? fmtDate(n.start) + ' → ' + fmtDate(n.due) : n.due ? fmtDate(n.due) : 'from ' + fmtDate(n.start);
     chips.push([(n.rep ? '↻ ' : '') + txt, late ? 'late' : '']);
   } else if (n.rep) chips.push(['↻', '']);
+  if (wait) chips.push(['⛓ waits for ' + wait.length, 'blk']);
   if (n.items) chips.push(['☑ ' + n.items.filter(i => i.d).length + '/' + n.items.length, '']);
   if (has) chips.push([s.d + '/' + s.t, '']);
   if (n.tags) n.tags.forEach(t => chips.push(['#' + t, 'tag']));
@@ -843,13 +1150,33 @@ function updateNode(el, n) {
   el.classList.toggle('dim', !!q && !m);
   const sig = n.text + '\u0003' + num + '\u0003' + key + '\u0003' + (isRootNode ? 'r' : '') + (has ? 'k' : '');
   if (el._sig !== sig) { el._sig = sig; el._sz = null; }      // size must be measured again
+  // accessibility: the canvas is a tree for screen readers (the DOM is flat, so level and position are explicit)
+  const lvl = depthOf.get(n.id) || 1, pos = posOf.get(n.id) || [1, 1], isSel = selected === n.id || multi.has(n.id);
+  const label = n.text + (all ? ', done' : s.d ? ', ' + s.d + ' of ' + s.t + ' done' : '') + (n.due ? ', due ' + fmtDate(n.due) : '') + (wait ? ', waiting for another task' : '');
+  const ak = lvl + '|' + pos + '|' + (has ? (n.collapsed ? 'c' : 'o') : '') + '|' + isSel + '|' + label;
+  if (el._aria !== ak) {
+    el._aria = ak;
+    el.setAttribute('aria-level', lvl); el.setAttribute('aria-posinset', pos[0]); el.setAttribute('aria-setsize', pos[1]);
+    el.setAttribute('aria-selected', isSel); el.setAttribute('aria-label', label);
+    if (has) el.setAttribute('aria-expanded', !n.collapsed); else el.removeAttribute('aria-expanded');
+  }
 }
 
 function render(opts = {}) {
   index();
-  order = []; vparent.clear();
-  for (const t of shownTrees()) (function w(n, p) { order.push(n); vparent.set(n.id, p ? p.id : null); vkids(n).forEach(k => w(k, n)); })(t.root, null);
+  if (data.focus && !byId.has(data.focus)) data.focus = null;      // the focused node was deleted
+  order = []; vparent.clear(); depthOf.clear(); posOf.clear();
+  const roots = shownRoots();
+  roots.forEach((r, i) => posOf.set(r.id, [i + 1, roots.length]));
+  for (const r of roots) (function w(n, p, d) {
+    order.push(n); vparent.set(n.id, p ? p.id : null); depthOf.set(n.id, d);
+    const ks = vkids(n);
+    ks.forEach((k, i) => { posOf.set(k.id, [i + 1, ks.length]); w(k, n, d + 1); });
+  })(r, null, 1);
   const vis = new Set(order.map(n => n.id));
+  if (selected && !vis.has(selected)) selected = null;
+  for (const id of multi) if (!vis.has(id)) multi.delete(id);
+  if (multi.size < 2) multi.clear();
   for (const [id, el] of els) {
     if (vis.has(id)) continue;
     el.remove(); els.delete(id); delete cur[id]; paintKey.delete(id);
@@ -859,11 +1186,13 @@ function render(opts = {}) {
     let el = els.get(n.id);
     if (!el) { el = buildNode(n.id); world.append(el); els.set(n.id, el); }
     updateNode(el, n);
-    if (!isRoot(n.id) && !paths.has(n.id)) { const pa = svgEl('path'); links.append(pa); paths.set(n.id, pa); }
+    const pa = paths.get(n.id);
+    if (!isTop(n.id) && !pa) { const np = svgEl('path'); links.append(np); paths.set(n.id, np); }
+    else if (isTop(n.id) && pa) { pa.remove(); paths.delete(n.id); }      // a focused node has no link to its parent
   }
-  if (selected && !vis.has(selected)) selected = null;
   layout();
   animateToTargets(opts.instant);
+  drawDeps();
   updateToolbar();
   updateChrome();
 }
@@ -880,8 +1209,7 @@ function layout() {
   }
   const sw = new Map();
   let cursor = 0;                                          // left edge of the next tree
-  for (const t of shownTrees()) {
-    const root = t.root;
+  for (const root of shownRoots()) {
     (function f(n) {
       const ks = vkids(n); let w = size.get(n.id).w;
       if (ks.length) { let sum = GAP_X * (ks.length - 1); ks.forEach(k => { sum += f(k); }); w = Math.max(w, sum); }
@@ -905,7 +1233,7 @@ function layout() {
   for (const n of order) baseT[n.id] = { ...tgt[n.id] };   // position without repulsion (needed for dx/dy)
   // priority: fixed roots > manually placed nodes (dx/dy) > automatic nodes (which yield)
   const rank = {};
-  for (const n of order) rank[n.id] = isRoot(n.id) ? 2 : (n.dx || n.dy) ? 1 : 0;
+  for (const n of order) rank[n.id] = isTop(n.id) ? 2 : (n.dx || n.dy) ? 1 : 0;
   relax(tgt, order.map(n => n.id), rank);
 }
 
@@ -969,7 +1297,7 @@ function bubbleLoop() {
     ids.push(id);
     if (drag.ids.has(id)) { r[id] = { ...cur[id] }; rank[id] = FROZEN; continue; }
     const t = tgt[id]; r[id] = { ...t };
-    if (isRoot(id)) rank[id] = FROZEN;                     // roots stay put (but still push the other nodes away)
+    if (isTop(id)) rank[id] = FROZEN;                      // roots stay put (but still push the other nodes away)
     else if (px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) rank[id] = FROZEN;   // reattach target: it does not run away
   }
   relax(r, ids, rank);
@@ -1035,7 +1363,7 @@ function paint() {
     paintKey.set(n.id, key); changed.add(n.id);
     els.get(n.id).style.transform = 'translate(' + c.x + 'px,' + c.y + 'px)';
   }
-  if (changed.size) drawLinks(changed);
+  if (changed.size) { drawLinks(changed); drawDeps(); }
   placeToolbar();
 }
 
@@ -1052,6 +1380,38 @@ function drawLinks(changed) {
   }
 }
 
+// Dependencies: a dashed arrow from the node that must be done first to the node that waits for it
+// (amber while it still waits, green once the other node is done)
+const depPaths = new Map();                                // 'from>to' -> path
+function edgePoint(r, tx, ty) {                            // where the line from the center of r towards (tx, ty) leaves r
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dx = tx - cx, dy = ty - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const s = Math.min(dx ? (r.w / 2 + 6) / Math.abs(dx) : Infinity, dy ? (r.h / 2 + 6) / Math.abs(dy) : Infinity);
+  return { x: cx + dx * s, y: cy + dy * s };
+}
+function drawDeps() {
+  const want = new Set();
+  for (const n of order) {
+    if (!n.deps) continue;
+    const wait = blockers.get(n.id) || [];
+    for (const from of n.deps) {
+      const a = cur[from], b = cur[n.id]; if (!a || !b || !els.has(from)) continue;
+      const key = from + '>' + n.id; want.add(key);
+      let pa = depPaths.get(key);
+      if (!pa) { pa = svgEl('path'); pa.classList.add('dep'); links.append(pa); depPaths.set(key, pa); }
+      const ok = !wait.includes(from);
+      if (pa._ok !== ok) { pa._ok = ok; pa.classList.toggle('ok', ok); pa.setAttribute('marker-end', 'url(#' + (ok ? 'm-depok' : 'm-dep') + ')'); }
+      const p1 = edgePoint(a, b.x + b.w / 2, b.y + b.h / 2), p2 = edgePoint(b, a.x + a.w / 2, a.y + a.h / 2);
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2, len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const bend = Math.min(60, len * 0.18);                 // a gentle curve, so the arrow does not hide the tree links
+      const cx = mx - (p2.y - p1.y) / len * bend, cy = my + (p2.x - p1.x) / len * bend;
+      const d = 'M' + p1.x + ' ' + p1.y + 'Q' + cx + ' ' + cy + ' ' + p2.x + ' ' + p2.y;
+      if (pa._d !== d) { pa._d = d; pa.setAttribute('d', d); }
+    }
+  }
+  for (const [k, pa] of depPaths) if (!want.has(k)) { pa.remove(); depPaths.delete(k); }
+}
+
 // While typing the layout updates immediately, without animation
 function liveLayout() { layout(); for (const n of order) cur[n.id] = { ...tgt[n.id] }; paint(); }
 
@@ -1059,6 +1419,7 @@ function resetScene() {
   cancelAnimationFrame(raf);
   for (const el of els.values()) el.remove(); els.clear();
   for (const p of paths.values()) p.remove(); paths.clear();
+  for (const p of depPaths.values()) p.remove(); depPaths.clear();
   for (const k of Object.keys(cur)) delete cur[k];
   paintKey.clear();
   selected = null; editing = null; dragging = false;
@@ -1075,6 +1436,33 @@ function updateChrome() {
   $('#undo').disabled = !hist.length; $('#redo').disabled = !redoStack.length;
   $('#onlyOpen').checked = onlyOpen; $('#numbers').checked = !!data.numbers;
   $('#allTrees').checked = !!data.all; $('#treeSel').value = data.current; $('#styleSel').value = data.style;
+  const an = $('#agendaN'); an.hidden = !agendaCount; an.textContent = agendaCount > 99 ? '99+' : agendaCount;
+  $('#agendaBtn').title = 'Agenda: what is late, due today and coming up' + (agendaCount ? ' (' + agendaCount + ' late or due today)' : '');
+  updateCrumbs();
+  if (!agendaEl.hidden) renderAgenda();
+}
+
+// Breadcrumbs shown while a branch is focused: each step focuses that node, the first one shows everything again
+function updateCrumbs() {
+  const nav = $('#crumbs'), f = focusNode();
+  if (!f) { nav.hidden = true; nav.dataset.key = ''; return; }
+  const path = [...ancestors(f.id).reverse(), f.id];
+  const key = path.map(id => id + '\u0001' + byId.get(id).text).join('\u0002');
+  if (nav.dataset.key !== key) {
+    nav.dataset.key = key; nav.textContent = '';
+    const mkB = (text, id, title) => {
+      const b = document.createElement('button'); b.className = 'btn'; b.textContent = text; b.dataset.id = id; b.title = title;
+      if (id === f.id) { b.classList.add('on'); b.setAttribute('aria-current', 'location'); }
+      nav.append(b);
+    };
+    mkB(data.all ? '✕ All trees' : '✕ Whole tree', '', 'Show everything again (Shift+F)');
+    path.forEach(id => {
+      const sep = document.createElement('span'); sep.className = 'sep'; sep.textContent = '›'; sep.setAttribute('aria-hidden', 'true'); nav.append(sep);
+      mkB(byId.get(id).text.slice(0, 40), id, id === f.id ? 'Focused branch' : 'Focus on this node');
+    });
+  }
+  nav.hidden = false;
+  nav.style.top = Math.round($('#bar').getBoundingClientRect().bottom + 8) + 'px';
 }
 
 /* =====================================================================
@@ -1136,7 +1524,8 @@ function fitTarget(list = order) {
   if (!list.length) return null;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const n of list) { const t = tgt[n.id]; x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x + t.w); y1 = Math.max(y1, t.y + t.h); }
-  const W = innerWidth, H = innerHeight, top = $('#bar').getBoundingClientRect().bottom + 36, pad = 40;
+  const cr = $('#crumbs'), above = cr.hidden ? $('#bar') : cr;           // the breadcrumbs (focus) sit below the top bar
+  const W = innerWidth, H = innerHeight, top = above.getBoundingClientRect().bottom + 36, pad = 40;
   const bw = x1 - x0, bh = y1 - y0;
   const k = Math.max(0.25, Math.min(1, (W - 2 * pad) / bw, (H - top - pad) / bh));
   return { k, x: (W - bw * k) / 2 - x0 * k,      // horizontally centered
@@ -1159,8 +1548,9 @@ function openTree() {
 // Makes a tree the current one and brings it into view (with all trees on screen it only moves the view)
 function showTree(id) {
   finishEdit(false);
-  data.current = id; scheduleSave();
-  if (!data.all) { cancelViewAnim(); render({ instant: true }); }
+  const wasFocused = !!data.focus;
+  data.current = id; data.focus = null; scheduleSave();
+  if (!data.all || wasFocused) { cancelViewAnim(); render({ instant: true }); }
   const t = fitTarget(order.filter(n => treeIdOf.get(n.id) === id));
   if (t) animateView(t);
   updateChrome();
@@ -1169,13 +1559,49 @@ function showTree(id) {
 /* =====================================================================
    SELECTION AND NODE TOOLBAR
    ===================================================================== */
-function select(id) {
+// keep: true keeps the multiple selection (Ctrl/Shift+click), otherwise selecting a node selects only that node
+function select(id, keep) {
   if (selected !== id) noteOpen = false;
+  if (!keep) multi.clear();
+  const changed = selected !== id;
   selected = id;
   const tid = id && treeIdOf.get(id);                       // working on a node makes its tree the current one
   if (tid && tid !== data.current) { data.current = tid; updateChrome(); scheduleSave(); }
-  for (const [i, el] of els) el.classList.toggle('sel', i === id);
+  for (const [i, el] of els) {
+    const on = i === id, m = multi.has(i) && !on;
+    el.classList.toggle('sel', on); el.classList.toggle('msel', m);
+    el.setAttribute('aria-selected', on || m);
+  }
+  if (changed || keep) announceSel();
   updateToolbar(); placeToolbar();
+}
+// Screen readers hear what got selected
+function announceSel() {
+  const n = selected && byId.get(selected), sr = $('#sr');
+  if (!n) { sr.textContent = ''; return; }
+  const s = stats.get(n.id), w = blockers.get(n.id);
+  sr.textContent = (multi.size ? multi.size + ' nodes selected. ' : '') + n.text +
+    (s.d === s.t ? ', done' : s.t > 1 ? ', ' + s.d + ' of ' + s.t + ' done' : '') + (n.due ? ', due ' + fmtDate(n.due) : '') +
+    (w ? ', waits for ' + w.map(id => byId.get(id).text).join(', ') : '');
+}
+// Ctrl/Cmd/Shift+click adds a node to the selection or takes it out
+function toggleMulti(id) {
+  if (selected && !multi.size) multi.add(selected);
+  let primary = id;
+  if (multi.has(id)) { multi.delete(id); primary = id === selected ? [...multi].pop() || null : selected; }
+  else multi.add(id);
+  if (multi.size < 2) multi.clear();
+  select(primary, true);
+}
+function setSelection(ids) {
+  multi.clear(); if (ids.length > 1) ids.forEach(i => multi.add(i));
+  select(ids[0] || null, true);
+}
+// The selected nodes, without the ones inside another selected branch, in the order they appear
+function selIds() {
+  const ids = multi.size ? [...multi] : selected ? [selected] : [], set = new Set(ids);
+  const pos = new Map(order.map((n, i) => [n.id, i]));
+  return ids.filter(id => byId.has(id) && !ancestors(id).some(a => set.has(a))).sort((a, b) => (pos.get(a) ?? 0) - (pos.get(b) ?? 0));
 }
 
 function buildSwatches() {
@@ -1190,9 +1616,13 @@ function buildSwatches() {
 
 function updateToolbar() {
   const n = selected && byId.get(selected); if (!n) return;
-  const rootNode = isRoot(n.id);
-  tb.querySelector('[data-a=sib]').hidden = rootNode;
-  tb.querySelector('[data-a=del]').hidden = rootNode;
+  const rootNode = isRoot(n.id), many = multi.size > 1;
+  const cnt = $('#tbCount'); cnt.hidden = !many; cnt.textContent = multi.size + ' selected';
+  for (const a of ['child', 'note', 'card', 'focus', 'link', 'tpl']) tb.querySelector('[data-a=' + a + ']').hidden = many;
+  tb.querySelector('[data-a=focus]').textContent = n.id === data.focus ? 'Unfocus' : 'Focus';
+  tb.querySelector('[data-a=link]').hidden = many || rootNode;
+  tb.querySelector('[data-a=sib]').hidden = rootNode || many;
+  tb.querySelector('[data-a=del]').hidden = rootNode && !many;
   tb.querySelector('[data-a=prio]').textContent = 'Priority: ' + (n.prio ? PRIO[n.prio] : '—');
   $('#due').value = n.due || '';
   const nt = $('#note'); nt.hidden = !noteOpen; if (document.activeElement !== nt) nt.value = n.note || '';
@@ -1201,10 +1631,10 @@ function updateToolbar() {
 
 function placeToolbar() {
   const el = selected && els.get(selected);
-  if (!el || editing || dragging || pinch || cardId) { tb.hidden = true; return; }
+  if (!el || editing || dragging || pinch || cardId || picking) { tb.hidden = true; return; }
   tb.hidden = false;
-  const r = el.getBoundingClientRect(), w = tb.offsetWidth, h = tb.offsetHeight;
-  const top = $('#bar').getBoundingClientRect().bottom;
+  const r = el.getBoundingClientRect(), w = tb.offsetWidth, h = tb.offsetHeight, cr = $('#crumbs');
+  const top = (cr.hidden ? $('#bar') : cr).getBoundingClientRect().bottom;   // never over the bar or the breadcrumbs
   const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
   let y = r.top - h - 12; if (y < top + 6) y = r.bottom + 20;
   y = Math.max(top + 6, Math.min(innerHeight - h - 8, y));
@@ -1260,7 +1690,7 @@ function addSibling(id) {
 function delNode(id) {
   if (isRoot(id)) { toast('The root cannot be deleted: use "Delete" at the top to remove the whole tree'); return; }
   const p = byId.get(parentOf.get(id)), i = p.children.findIndex(c => c.id === id);
-  commit(); p.children.splice(i, 1); selected = p.id; render(); scheduleSave();
+  commit(); p.children.splice(i, 1); multi.clear(); selected = p.id; render(); scheduleSave();
   toast('Node deleted', 'Undo', undo);
 }
 // Sets "done" on every leaf under n; repeating leaves do not stay done: they advance to the next due date
@@ -1281,6 +1711,174 @@ function toggleDone(id) {
   if (reps.length) toast('↻ Repeated: next due date ' + fmtDate(reps[0].due) + (reps.length > 1 ? ' (+' + (reps.length - 1) + ')' : ''), 'Undo', undo);
 }
 function toggleCollapse(id) { const n = byId.get(id); commit(); n.collapsed = !n.collapsed; render(); scheduleSave(); }
+
+// Several selected nodes: delete them, or mark them all done (or all not done if they already are) in one undo step
+function delNodes(ids) {
+  const list = ids.filter(id => !isRoot(id));
+  if (list.length <= 1) { if (list.length) delNode(list[0]); else if (ids.length) delNode(ids[0]); return; }
+  commit();
+  let next = null;
+  for (const id of list) {
+    const p = byId.get(parentOf.get(id));
+    p.children = p.children.filter(c => c.id !== id);
+    if (!next && !list.includes(p.id)) next = p.id;
+  }
+  multi.clear(); selected = next; render(); scheduleSave();
+  toast(list.length + ' nodes deleted' + (list.length < ids.length ? ' (roots stay)' : ''), 'Undo', undo);
+}
+function toggleDoneMany(ids) {
+  if (ids.length === 1) return toggleDone(ids[0]);
+  const target = ids.some(id => { const s = stats.get(id); return s.d < s.t; });
+  commit();
+  ids.forEach(id => applyDone(byId.get(id), target));
+  render(); scheduleSave();
+}
+
+/* =====================================================================
+   FOCUS: show a single branch, with breadcrumbs to go back up
+   ===================================================================== */
+function setFocus(id) {
+  finishEdit(true); endPick(null);
+  const prev = data.focus;
+  data.focus = id && byId.has(id) ? id : null;
+  if (data.focus) data.current = treeIdOf.get(data.focus);
+  multi.clear(); scheduleSave(); cancelViewAnim();
+  render({ instant: true });
+  const t = fitTarget(data.focus ? order : order.filter(n => treeIdOf.get(n.id) === data.current));
+  if (t) animateView(t);
+  const back = data.focus || (prev && byId.has(prev) ? prev : null);
+  if (back) select(back);
+}
+// F on the focused node goes one level up
+function focusUp() {
+  const p = data.focus && parentOf.get(data.focus);
+  setFocus(p || null);
+  if (!p) toast('Showing everything again');
+}
+
+/* =====================================================================
+   DEPENDENCIES: a node can wait for other nodes ("Wait for…": pick the node that must be done first)
+   ===================================================================== */
+const hintEl = $('#hint'), hintHTML = hintEl.innerHTML;
+function startPick(id, reopen) {
+  if (!byId.has(id) || isRoot(id)) return;
+  if (cardId) closeCard();
+  finishEdit(true);
+  picking = { id, reopen: !!reopen };
+  document.body.classList.add('picking');
+  hintEl.textContent = 'Click the node that must be done before "' + byId.get(id).text + '" · Esc to cancel';
+  hintEl.classList.add('pick'); tb.hidden = true;
+}
+function endPick(target) {
+  if (!picking) return;
+  const p = picking; picking = null; pickedAt = performance.now();
+  document.body.classList.remove('picking');
+  hintEl.innerHTML = hintHTML; hintEl.classList.remove('pick');
+  if (target) addDep(p.id, target);
+  if (p.reopen && byId.has(p.id)) openCard(p.id); else placeToolbar();
+}
+// true if `a` waits for `b`, directly or through other nodes
+function dependsOn(a, b) {
+  const seen = new Set(), stack = [a];
+  while (stack.length) {
+    const x = stack.pop(); if (x === b) return true;
+    if (seen.has(x)) continue; seen.add(x);
+    const n = byId.get(x); if (n && n.deps) stack.push(...n.deps);
+  }
+  return false;
+}
+function addDep(id, from) {
+  const n = byId.get(id), f = byId.get(from); if (!n || !f) return;
+  if (from === id) return toast('A node cannot wait for itself');
+  if (ancestors(id).includes(from) || ancestors(from).includes(id)) return toast('A node cannot wait for a node of its own branch');
+  if ((n.deps || []).includes(from)) return toast('It already waits for that node');
+  if (dependsOn(from, id)) return toast('"' + f.text + '" already waits for "' + n.text + '": they would wait for each other');
+  if ((n.deps || []).length >= 20) return toast('A node can wait for 20 other nodes at most');
+  mutate(() => { n.deps = (n.deps || []).concat(from); });
+  toast('"' + n.text + '" waits for "' + f.text + '"', 'Undo', undo);
+}
+
+/* =====================================================================
+   COPY, CUT, PASTE, DUPLICATE
+   The system clipboard gets a Markdown list (pastes anywhere) plus the full data in a private format; pasting a
+   Markdown or plain-text list from another app creates nodes too. Ctrl+V pastes under the selected node (as new trees
+   when nothing is selected).
+   ===================================================================== */
+const CLIP_MIME = 'application/x-todotree+json';
+let clip = null, clipEventAt = 0;
+const textSelected = () => { const s = getSelection(); return !!s && !s.isCollapsed && s.toString().trim() !== ''; };   // then Ctrl+C copies that text
+
+// A copy of a branch with new ids. Dependencies inside the copy point at the copied nodes; the ones that point
+// outside are kept (they still make sense) unless `fresh`, which also resets the done state (templates).
+function cloneFresh(src, fresh) {
+  const c = clean(JSON.parse(JSON.stringify(src)), new Set()), map = new Map();
+  (function w(n) {
+    const nid = uid(); map.set(n.id, nid); n.id = nid;
+    if (fresh) { n.done = false; if (n.items) n.items.forEach(i => { i.d = false; }); }
+    n.children.forEach(w);
+  })(c);
+  const inside = new Set(map.values());
+  fixDeps([c], map, v => inside.has(v) || (!fresh && byId.has(v)));
+  delete c.dx; delete c.dy;
+  return c;
+}
+function copySel(cb, cut) {
+  const ids = selIds(); if (!ids.length) return false;
+  const nodes = ids.map(id => JSON.parse(JSON.stringify(byId.get(id))));
+  const md = nodes.map(n => toMd(n)).join('');
+  clip = { md, nodes };
+  if (cb) { cb.setData('text/plain', md); try { cb.setData(CLIP_MIME, JSON.stringify({ app: 'trees', nodes })); } catch (e) { /* ignore */ } }
+  else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(md).catch(() => { /* the copy still works inside the app */ });
+  const what = nodes.length === 1 ? '"' + nodes[0].text + '"' : nodes.length + ' branches';
+  if (cut && ids.every(id => !isRoot(id))) { delNodes(ids); toast('Cut ' + what + ': Ctrl+V pastes it under the selected node', 'Undo', undo); }
+  else toast('Copied ' + what + (cut ? ' (a root cannot be cut)' : ''));
+  return true;
+}
+function pasteFrom(cb) {
+  let nodes = null;
+  const txt = cb ? cb.getData('text/plain') : '';
+  if (cb) try { const j = JSON.parse(cb.getData(CLIP_MIME) || 'null'); if (j && Array.isArray(j.nodes)) nodes = j.nodes; } catch (e) { /* ignore */ }
+  if (!nodes && clip && (!txt || txt === clip.md)) nodes = clip.nodes;
+  if (!nodes && txt.trim()) nodes = parseMdNodes(txt);
+  if (!nodes || !nodes.length) return false;
+  insertCopies(nodes.slice(0, 200), selected, false);
+  return true;
+}
+// Adds copies of `nodes` under the node `pid`, or as new trees when pid is null
+function insertCopies(nodes, pid, fresh) {
+  finishEdit(true); commit();
+  const added = nodes.map(n => cloneFresh(n, fresh));
+  const p = pid && byId.get(pid);
+  if (p) { p.children.push(...added); p.collapsed = false; }
+  else {
+    data.focus = null;
+    for (const a of added) data.trees.push({ id: uid(), root: a });
+  }
+  render(); scheduleSave();
+  setSelection(added.map(a => a.id));
+  if (!p) showTree(treeIdOf.get(added[0].id)); else if (added.length === 1) centerOn(added[0].id);
+  const n = added.reduce((t, a) => t + idsOf(a).size, 0);
+  toast((n === 1 ? '1 node' : n + ' nodes') + ' pasted' + (p ? ' under "' + p.text + '"' : ' as new trees'), 'Undo', undo);
+  return added;
+}
+function duplicateSel() {
+  const ids = selIds(); if (!ids.length) return;
+  finishEdit(true); commit();
+  const added = [];
+  for (const id of ids) {
+    const c = cloneFresh(byId.get(id)); added.push(c.id);
+    if (isRoot(id)) {
+      const i = data.trees.findIndex(t => t.id === treeIdOf.get(id));
+      data.trees.splice(i + 1, 0, { id: uid(), root: c });
+    } else {
+      const p = byId.get(parentOf.get(id));
+      p.children.splice(p.children.findIndex(k => k.id === id) + 1, 0, c);
+    }
+  }
+  render(); scheduleSave();
+  setSelection(added.filter(id => els.has(id)));
+  toast(added.length === 1 ? 'Duplicated' : added.length + ' branches duplicated', 'Undo', undo);
+}
 
 /* =====================================================================
    NODE CARD (double click): title, done, priority, dates and repeat, color, checklist, tags, notes.
@@ -1307,7 +1905,7 @@ function closeCard() {
   if (!cardId) return;
   const n = cardNode();
   if (n) { const it = n.items; if (it) { n.items = it.filter(i => i.t.trim()); if (!n.items.length) delete n.items; } }   // no empty items
-  if (cardSnap && snap() !== cardSnap) pushHist(cardSnap);
+  if (cardSnap && !sameSnap(snap(), cardSnap)) pushHist(cardSnap);
   cardId = null; cardSnap = null; card.hidden = true;
   if (card.contains(document.activeElement)) document.activeElement.blur();
   if (byId.size) { render(); placeToolbar(); }
@@ -1340,7 +1938,7 @@ function fillCard() {
   const rep = $('#c-rep'); rep.value = n.rep || ''; rep.disabled = kids;
   $('#c-rephint').textContent = kids ? 'Repeating only applies to nodes without sub-nodes.' : 'When you mark the node as done, the due date moves to the next cycle.';
   card.querySelectorAll('#c-sw .sw').forEach(b => b.classList.toggle('on', (b.dataset.color || '') === (n.color || '')));
-  renderItems(); renderTags();
+  renderItems(); renderTags(); renderDeps();
   $('#c-note').value = n.note || '';
   $('#c-del').hidden = isRoot(n.id);
 }
@@ -1385,6 +1983,24 @@ function addItems(lines) {
   renderItems(); touchCard();
 }
 
+// "Waits for": the nodes that must be done first (× removes one), and the nodes that wait for this one
+function renderDeps() {
+  const n = cardNode(), box = $('#c-deps'); box.textContent = '';
+  (n.deps || []).forEach((id, i) => {
+    const d = byId.get(id); if (!d) return;
+    const s = stats.get(id), done = s.d === s.t;
+    const row = document.createElement('div'); row.className = 'drow2';
+    const t = document.createElement('span'); t.textContent = (done ? '✓ ' : '⛓ ') + d.text; t.title = done ? 'Done' : 'Not done yet';
+    if (done) t.className = 'ok';
+    const x = document.createElement('button'); x.textContent = '×'; x.title = 'Stop waiting for this node'; x.setAttribute('aria-label', 'Stop waiting for ' + d.text);
+    x.onclick = () => { n.deps.splice(i, 1); if (!n.deps.length) delete n.deps; renderDeps(); touchCard(); };
+    row.append(t, x); box.append(row);
+  });
+  const waiting = [...byId.values()].filter(x => x.deps && x.deps.includes(n.id)).map(x => x.text);
+  $('#c-blocks').textContent = waiting.length ? 'Before: ' + waiting.join(', ') : '';
+  $('#c-pick').hidden = isRoot(n.id);
+}
+
 function renderTags() {
   const n = cardNode(), box = $('#c-tags'); box.textContent = '';
   (n.tags || []).forEach((t, i) => {
@@ -1422,6 +2038,7 @@ function bindCard() {
   on('#c-title', 'keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeCard(); } });
   on('#c-title', 'blur', e => { const n = cardNode(); if (n && !e.target.value.trim()) e.target.value = n.text; });
   on('#c-close', 'click', closeCard); on('#c-ok', 'click', closeCard);
+  on('#c-pick', 'click', () => { if (cardId) startPick(cardId, true); });
   on('#c-del', 'click', () => { const id = cardId; closeCard(); if (id) delNode(id); });
   on('#c-done', 'change', e => {
     const n = cardNode(); if (!n) return;
@@ -1481,7 +2098,7 @@ function freeDrop(d, e) {
   commit();
   const p = byId.get(parentOf.get(id));
   let reordered = false;
-  if (p && p.children.length > 1) {
+  if (p && !isTop(id) && p.children.length > 1) {
     const cx = want.x + t0.w / 2, vis = new Set(vkids(p).map(c => c.id));
     const others = p.children.filter(c => c.id !== id);
     let at = 0;
@@ -1498,6 +2115,7 @@ function freeDrop(d, e) {
 // A new tree appears next to the others (or alone, when only the current tree is shown) and is brought into view
 function newTree() {
   finishEdit(true); commit();
+  data.focus = null;
   const t = { id: uid(), root: mk('New process') };
   data.trees.push(t); data.current = t.id;
   render({ instant: true }); scheduleSave();
@@ -1540,8 +2158,12 @@ stage.addEventListener('pointerdown', e => {
     tb.hidden = true; return;
   }
   if (pointers.size > 2) return;
+  if (picking) { const pn = e.target.closest('.node'); e.preventDefault(); lastTap = { id: null, t: 0 }; endPick(pn ? pn.dataset.id : null); return; }
   if (e.target.closest('.chk,.fold')) return;
   const nd = e.target.closest('.node');
+  if (nd && (e.shiftKey || e.ctrlKey || e.metaKey) && nd.dataset.id !== editing) {    // add to / remove from the selection
+    finishEdit(true); toggleMulti(nd.dataset.id); return;
+  }
   if (editing) { if (nd && nd.dataset.id === editing) return; finishEdit(true); }
   if (cardId && !(nd && nd.dataset.id === cardId)) closeCard();     // click elsewhere: the card closes
   if (nd) {
@@ -1584,7 +2206,7 @@ window.addEventListener('pointermove', e => {
     paint();
     if (!bub) bub = requestAnimationFrame(bubbleLoop);
     let tid = null;
-    if (!isRoot(drag.id)) {
+    if (!isTop(drag.id)) {
       // target = node (at its resting position) under the pointer
       const sr = stage.getBoundingClientRect();
       const px = (e.clientX - sr.left - view.x) / view.k, py = (e.clientY - sr.top - view.y) / view.k;
@@ -1627,7 +2249,7 @@ function endPointer(e, cancelled) {
     }
     return;
   }
-  if (pan) { if (!pan.moved && !cancelled) select(null); pan = null; }
+  if (pan) { if (!pan.moved && !cancelled) { select(null); lastTap = { id: null, t: 0 }; } pan = null; }
 }
 window.addEventListener('pointerup', e => endPointer(e, false));
 window.addEventListener('pointercancel', e => endPointer(e, true));
@@ -1639,7 +2261,7 @@ stage.addEventListener('wheel', e => {
 }, { passive: false });
 
 world.addEventListener('click', e => {
-  const nd = e.target.closest('.node'); if (!nd) return;
+  const nd = e.target.closest('.node'); if (!nd || performance.now() - pickedAt < 400) return;
   const id = nd.dataset.id;
   if (e.target.closest('.chk')) { select(id); toggleDone(id); }
   else if (e.target.closest('.fold')) { select(id); toggleCollapse(id); }
@@ -1652,7 +2274,11 @@ document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, t = e.target;
   if (!fld.hidden) { if (e.key === 'Escape') closeFolder(); return; }
   if (!drv.hidden) { if (e.key === 'Escape') closeDrive(); return; }   // the Drive dialog is open: keys do not reach the tree
+  if (!expDlg.hidden) { if (e.key === 'Escape') closeExport(); return; }
+  if (!tplDlg.hidden) { if (e.key === 'Escape') closeTemplates(); return; }
   if (cardId && card.contains(t)) return;     // inside the card the keys belong to its fields (Esc closes it, see bindCard)
+  if (agendaEl.contains(t) || $('#conflict').contains(t)) { if (e.key === 'Escape') closeAgenda(); return; }
+  if (picking) { if (e.key === 'Escape') { e.preventDefault(); endPick(null); } return; }
   const typing = t.matches && t.matches('input,textarea,select,[contenteditable="true"]');
   const k = e.key.toLowerCase();
   if (mod && !typing && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -1662,19 +2288,37 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && t.id === 'search') { t.value = ''; query = ''; t.blur(); render(); }
     return;
   }
-  if (mod) return;
-  const root = tree().root;
+  if (mod && !e.altKey) {
+    // copy / cut / paste also arrive as clipboard events (see bindClipboard); this is the fallback for browsers that
+    // do not send them when no text is selected
+    const at = performance.now();
+    if ((k === 'c' || k === 'x') && !textSelected()) setTimeout(() => { if (clipEventAt < at) copySel(null, k === 'x'); }, 40);
+    else if (k === 'v') setTimeout(() => { if (clipEventAt < at && clip) pasteFrom(null); }, 40);
+    else if (k === 'd') { e.preventDefault(); duplicateSel(); }
+    return;
+  }
+  if ((k === 'f') && !e.altKey) {                          // F: focus on the selected branch · Shift+F: show everything
+    e.preventDefault();
+    if (e.shiftKey) { if (data.focus) setFocus(null); }
+    else if (selected) selected === data.focus ? focusUp() : setFocus(selected);
+    return;
+  }
+  const root = (focusNode() || tree().root);
   if (!selected && ['Tab', 'Enter', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault(); select(root.id); return;
+  }
+  if (e.key === 'Escape' && !selected) {
+    if (!agendaEl.hidden) closeAgenda(); else if (data.focus) setFocus(null);
+    return;
   }
   const id = selected, n = id && byId.get(id); if (!n) return;
   switch (e.key) {
     case 'Tab': e.preventDefault(); addNode(n); break;
     case 'Enter': e.preventDefault(); addSibling(id); break;
-    case 'Delete': case 'Backspace': e.preventDefault(); delNode(id); break;
-    case ' ': e.preventDefault(); toggleDone(id); break;
+    case 'Delete': case 'Backspace': e.preventDefault(); delNodes(selIds()); break;
+    case ' ': e.preventDefault(); toggleDoneMany(selIds()); break;
     case 'F2': e.preventDefault(); openCard(id); break;
-    case 'Escape': select(null); break;
+    case 'Escape': if (multi.size) select(id); else select(null); break;
     case 'ArrowDown': { e.preventDefault(); const c = vkids(n)[0]; if (c) select(c.id); break; }
     case 'ArrowUp': { e.preventDefault(); const p = vparent.get(id); if (p) select(p); break; }
     case 'ArrowLeft': case 'ArrowRight': {
@@ -1685,7 +2329,7 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-document.addEventListener('click', e => { const b = e.target.closest('#bar button,#tb button'); if (b) b.blur(); });
+document.addEventListener('click', e => { const b = e.target.closest('#bar button,#tb button,#crumbs button'); if (b) b.blur(); });
 // After using a checkbox or the tree list in the top bar, give the keyboard back to the tree (Ctrl+Z, arrows, Space…)
 document.addEventListener('change', e => { if (e.target.closest('#bar') && e.target.matches('select,input[type=checkbox]')) e.target.blur(); });
 
@@ -1694,7 +2338,7 @@ document.addEventListener('change', e => { if (e.target.closest('#bar') && e.tar
    ===================================================================== */
 function download(name, text, type) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  a.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type })); a.download = name;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
@@ -1730,7 +2374,9 @@ function mdMeta(text) {
   if (tags.length) meta.tags = tags;
   return { text: text.trim(), meta };
 }
-function parseMd(txt, name) {
+// A Markdown (or plain text) list -> nodes: the top-level items
+function parseMdNodes(txt) { return parseMd(txt, '', true); }
+function parseMd(txt, name, asList) {
   const items = [];
   for (const l of txt.split(/\r?\n/)) {
     if (!l.trim()) continue;
@@ -1750,30 +2396,385 @@ function parseMd(txt, name) {
     while (stack[stack.length - 1].ind >= it.ind) stack.pop();
     stack[stack.length - 1].node.children.push(node); stack.push({ ind: it.ind, node });
   }
+  if (asList) return root.children;
   return root.children.length === 1 ? root.children[0] : root;
 }
 
-$('#expJson').onclick = () => {
-  const out = { app: 'trees', v: 1, exported: new Date().toISOString(), trees: data.trees.map(t => ({ id: t.id, root: t.root })) };
-  download('trees-backup-' + todayISO() + '.json', JSON.stringify(out, null, 2), 'application/json');
-};
-$('#expMd').onclick = () => download(slug(tree().root.text) + '.md', toMd(tree().root), 'text/markdown');
+// ---------- XML formats: OPML outlines and FreeMind / Freeplane mind maps ----------
+const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
+const REP_WORD = { d: 'daily', w: 'weekly', m: 'monthly' };
+const repFromWord = v => ({ daily: 'd', weekly: 'w', monthly: 'm' })[String(v || '').toLowerCase()];
+function parseXml(txt) {
+  const doc = new DOMParser().parseFromString(txt, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('invalid XML');
+  return doc;
+}
+const kids = (el, tag) => [...el.children].filter(c => c.tagName === tag);
+
+// OPML: every tree is a top-level <outline>. Workflowy-style attributes (_note, _complete) plus our own fields;
+// checklist items are child outlines with type="checklist".
+function toOpml(roots) {
+  const out = ['<?xml version="1.0" encoding="UTF-8"?>', '<opml version="2.0">',
+    '  <head><title>ToDoTree</title><ownerName>ToDoTree</ownerName><dateCreated>' + new Date().toUTCString() + '</dateCreated></head>', '  <body>'];
+  const attrs = n => {
+    let a = ' text="' + xmlEsc(n.text) + '"';
+    if (n.note) a += ' _note="' + xmlEsc(n.note) + '"';
+    if (!n.children.length && n.done) a += ' _complete="true"';
+    if (n.start) a += ' start="' + n.start + '"';
+    if (n.due) a += ' due="' + n.due + '"';
+    if (n.prio) a += ' priority="' + PRIO_MD[n.prio] + '"';
+    if (n.rep) a += ' repeat="' + REP_WORD[n.rep] + '"';
+    if (n.tags) a += ' tags="' + xmlEsc(n.tags.join(',')) + '"';
+    if (n.color) a += ' color="' + n.color + '"';
+    return a;
+  };
+  for (const r of roots) (function w(n, d) {
+    const pad = '  '.repeat(d), items = (n.items || []).map(i => pad + '  <outline type="checklist" text="' + xmlEsc(i.t) + '"' + (i.d ? ' _complete="true"' : '') + '/>');
+    if (!n.children.length && !items.length) { out.push(pad + '<outline' + attrs(n) + '/>'); return; }
+    out.push(pad + '<outline' + attrs(n) + '>', ...items);
+    n.children.forEach(k => w(k, d + 1));
+    out.push(pad + '</outline>');
+  })(r, 2);
+  out.push('  </body>', '</opml>');
+  return out.join('\n') + '\n';
+}
+// An OPML made by this app has one tree per top-level outline; any other OPML becomes a single tree
+function parseOpml(txt, name) {
+  const doc = parseXml(txt), opml = doc.documentElement, body = opml && opml.tagName === 'opml' && kids(opml, 'body')[0];
+  if (!body) throw new Error('not an OPML file');
+  const conv = el => {
+    const g = k => el.getAttribute(k);
+    const n = { text: g('text') || g('title') || '', done: g('_complete') === 'true', children: [], items: [] };
+    if (g('_note')) n.note = g('_note');
+    if (g('due')) n.due = g('due');
+    if (g('start')) n.start = g('start');
+    if (g('priority')) n.prio = PRIO_MD.indexOf(g('priority').toLowerCase());
+    if (g('repeat')) n.rep = repFromWord(g('repeat'));
+    if (g('tags')) n.tags = g('tags').split(',');
+    if (g('color')) n.color = g('color');
+    for (const c of kids(el, 'outline')) {
+      if (c.getAttribute('type') === 'checklist') n.items.push({ t: c.getAttribute('text') || '', d: c.getAttribute('_complete') === 'true' });
+      else n.children.push(conv(c));
+    }
+    return n;
+  };
+  const tops = kids(body, 'outline').map(conv);
+  if (!tops.length) throw new Error('empty outline');
+  const head = kids(opml, 'head')[0], hv = tag => { const e = head && kids(head, tag)[0]; return e ? e.textContent.trim() : ''; };
+  if (hv('ownerName') === 'ToDoTree' || tops.length === 1) return tops;
+  return [{ text: hv('title') || name || 'Imported', children: tops }];
+}
+
+// FreeMind / Freeplane (.mm), also opened by XMind, MindNode, SimpleMind and others. Dates, priority, repeat, tags
+// and checklist items are node attributes; "done" is the button_ok icon; notes are rich-content notes.
+function toMm(root) {
+  const out = ['<map version="1.0.1">', '<!-- To view this file, download free mind mapping software FreeMind or Freeplane -->'];
+  (function w(n, d) {
+    const pad = ' '.repeat(d), at = (k, v) => out.push(pad + ' <attribute NAME="' + xmlEsc(k) + '" VALUE="' + xmlEsc(v) + '"/>');
+    out.push(pad + '<node ID="ID_' + n.id.replace(/\W/g, '') + '" TEXT="' + xmlEsc(n.text) + '"' +
+      (n.collapsed && n.children.length ? ' FOLDED="true"' : '') + (n.color ? ' COLOR="' + n.color + '"' : '') + '>');
+    if (!n.children.length && n.done) out.push(pad + ' <icon BUILTIN="button_ok"/>');
+    if (n.start) at('start', n.start);
+    if (n.due) at('due', n.due);
+    if (n.prio) at('priority', PRIO_MD[n.prio]);
+    if (n.rep) at('repeat', REP_WORD[n.rep]);
+    if (n.tags) at('tags', n.tags.join(', '));
+    (n.items || []).forEach(i => at(i.d ? 'done' : 'todo', i.t));
+    if (n.note) out.push(pad + ' <richcontent TYPE="NOTE"><html><head></head><body>' + n.note.split(/\r?\n/).map(l => '<p>' + xmlEsc(l) + '</p>').join('') + '</body></html></richcontent>');
+    n.children.forEach(k => w(k, d + 1));
+    out.push(pad + '</node>');
+  })(root, 0);
+  out.push('</map>');
+  return out.join('\n') + '\n';
+}
+function parseMm(txt) {
+  const doc = parseXml(txt), map = doc.documentElement, top = map && map.tagName === 'map' && kids(map, 'node')[0];
+  if (!top) throw new Error('not a mind map');
+  const conv = el => {
+    let text = el.getAttribute('TEXT');
+    if (text == null) {                                    // long or formatted text is stored as rich content
+      const rc = kids(el, 'richcontent').find(c => (c.getAttribute('TYPE') || 'NODE') === 'NODE');
+      text = rc ? rc.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+    const n = { text, children: [], items: [], collapsed: el.getAttribute('FOLDED') === 'true' };
+    if (el.getAttribute('COLOR')) n.color = el.getAttribute('COLOR');
+    for (const c of el.children) {
+      if (c.tagName === 'node') n.children.push(conv(c));
+      else if (c.tagName === 'icon' && c.getAttribute('BUILTIN') === 'button_ok') n.done = true;
+      else if (c.tagName === 'attribute') {
+        const k = (c.getAttribute('NAME') || '').toLowerCase(), v = c.getAttribute('VALUE') || '';
+        if (k === 'due' || k === 'start') n[k] = v;
+        else if (k === 'priority') n.prio = PRIO_MD.indexOf(v.toLowerCase());
+        else if (k === 'repeat') n.rep = repFromWord(v);
+        else if (k === 'tags') n.tags = v.split(',');
+        else if (k === 'done' || k === 'todo') n.items.push({ t: v, d: k === 'done' });
+      } else if (c.tagName === 'richcontent' && c.getAttribute('TYPE') === 'NOTE') {
+        const ps = [...c.getElementsByTagName('p')].map(p => p.textContent.trim());
+        n.note = (ps.length ? ps.join('\n') : c.textContent).trim();
+      }
+    }
+    return n;
+  };
+  return [conv(top)];
+}
+
+// ---------- Mermaid flowchart ----------
+function toMermaid(root) {
+  const ids = new Map(), nid = id => { if (!ids.has(id)) ids.set(id, 'n' + ids.size); return ids.get(id); };
+  const esc = t => t.replace(/#/g, '#35;').replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;');
+  const nodes = [], edges = [], deps = [], done = [];
+  (function w(n) {
+    const s = stats.get(n.id);
+    nodes.push('  ' + nid(n.id) + '["' + esc(n.text) + '"]');
+    if (s && s.d === s.t) done.push(nid(n.id));
+    n.children.forEach(k => { edges.push('  ' + nid(n.id) + ' --> ' + nid(k.id)); w(k); });
+  })(root);
+  (function w(n) {
+    (n.deps || []).forEach(d => { if (ids.has(d)) deps.push('  ' + ids.get(d) + ' -. before .-> ' + ids.get(n.id)); });
+    n.children.forEach(w);
+  })(root);
+  const out = ['flowchart TD', ...nodes, ...edges, ...deps];
+  if (done.length) out.push('  classDef done fill:#d1fae5,stroke:#059669,color:#065f46', '  class ' + done.join(',') + ' done');
+  return out.join('\n') + '\n';
+}
+
+// ---------- Calendar (.ics): open tasks with dates, as all-day events ----------
+const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) {                                   // lines longer than 75 bytes go on, after a space, on the next line
+  const enc = new TextEncoder(); if (enc.encode(line).length <= 75) return line;
+  const parts = []; let cur = '', len = 0;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (len + b > (parts.length ? 74 : 75)) { parts.push(cur); cur = ''; len = 0; }
+    cur += ch; len += b;
+  }
+  parts.push(cur);
+  return parts.join('\r\n ');
+}
+function toIcs() {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), day = s => s.replace(/-/g, '');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ToDoTree//Trees//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:ToDoTree'];
+  let count = 0;
+  for (const tr of data.trees) (function w(n, path) {
+    const s = stats.get(n.id);
+    if ((n.due || n.start) && s.d < s.t) {
+      const first = n.start && (!n.due || n.start <= n.due) ? n.start : n.due, last = n.due || n.start;
+      const desc = [path.join(' › ')];
+      if (n.note) desc.push(n.note);
+      if (n.items) desc.push(n.items.map(i => (i.d ? '☑ ' : '☐ ') + i.t).join('\n'));
+      L.push('BEGIN:VEVENT', 'UID:' + n.id + '@todotree', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + day(first),
+        'DTEND;VALUE=DATE:' + day(addDays(last, 1)), 'SUMMARY:' + icsEsc(n.text));
+      const d = desc.filter(Boolean).join('\n\n'); if (d) L.push('DESCRIPTION:' + icsEsc(d));
+      if (n.rep) L.push('RRULE:FREQ=' + { d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY' }[n.rep]);
+      if (n.prio) L.push('PRIORITY:' + { 1: 9, 2: 5, 3: 1 }[n.prio]);
+      if (n.tags) L.push('CATEGORIES:' + n.tags.map(icsEsc).join(','));
+      L.push('END:VEVENT'); count++;
+    }
+    n.children.forEach(k => w(k, path.concat(n.text)));
+  })(tr.root, []);
+  L.push('END:VCALENDAR');
+  return { text: L.map(icsFold).join('\r\n') + '\r\n', count };
+}
+
+// ---------- Image: what is on the screen, redrawn as plain SVG shapes and text (no HTML inside) ----------
+// Plain SVG can be opened anywhere and drawn on a canvas without "tainting" it, which is what makes the PNG possible.
+const toRgb = (() => {                                    // any CSS color (color-mix, color(srgb …), …) -> rgb()/rgba()
+  const c = document.createElement('canvas'); c.width = c.height = 1;
+  const x = c.getContext('2d', { willReadFrequently: true }), memo = new Map();
+  return v => {
+    if (!v) return 'none';
+    if (memo.has(v)) return memo.get(v);
+    x.clearRect(0, 0, 1, 1); x.fillStyle = 'rgba(0,0,0,0)'; x.fillStyle = v; x.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = x.getImageData(0, 0, 1, 1).data;
+    const out = a === 0 ? 'none' : a === 255 ? 'rgb(' + r + ',' + g + ',' + b + ')' : 'rgba(' + r + ',' + g + ',' + b + ',' + (a / 255).toFixed(3) + ')';
+    memo.set(v, out); return out;
+  };
+})();
+const COLOR_RE = /(?:rgba?|hsla?|color|oklch|oklab|lab|lch|color-mix)\((?:[^()]|\([^()]*\))*\)|#[0-9a-f]{3,8}\b/gi;
+function sceneSvg() {
+  if (!order.length) return null;
+  // the selection is not part of the picture
+  const selEls = [...els.values()].filter(el => el.classList.contains('sel') || el.classList.contains('msel'));
+  selEls.forEach(el => el.classList.remove('sel', 'msel'));
+  try { return drawScene(); } finally { selEls.forEach(el => el.classList.add(multi.has(el.dataset.id) && el.dataset.id !== selected ? 'msel' : 'sel')); }
+}
+function drawScene() {
+  const k = view.k, pad = 36, out = [], defs = [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of order) { const c = cur[n.id]; x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + c.w); y1 = Math.max(y1, c.y + c.h); }
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad + 12;
+  const W = Math.ceil(x1 - x0), H = Math.ceil(y1 - y0), num = v => Math.round(v * 100) / 100;
+  const cs = el => getComputedStyle(el);
+  const font = st => 'font-family="' + xmlEsc(st.fontFamily) + '" font-size="' + parseFloat(st.fontSize) + '" font-weight="' + st.fontWeight + '"';
+  // the node's own box and the boxes of its parts, in canvas units
+  const box = (el, ref, c) => { const r = el.getBoundingClientRect(); return { x: c.x + (r.left - ref.left) / k, y: c.y + (r.top - ref.top) / k, w: r.width / k, h: r.height / k }; };
+  const fillOf = (st, id) => {                             // a solid color, or a gradient for gradient backgrounds
+    const cols = (st.backgroundImage.match(COLOR_RE) || []).map(toRgb).filter(v => v !== 'none');
+    if (cols.length >= 2) {
+      defs.push('<linearGradient id="g' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + cols[0] + '"/><stop offset="1" stop-color="' + cols[cols.length - 1] + '"/></linearGradient>');
+      return 'url(#g' + id + ')';
+    }
+    return toRgb(st.backgroundColor);
+  };
+  const hardShadows = st => (st.boxShadow.match(/(?:[^,(]|\([^)]*\))+/g) || []).map(p => {
+    const col = (p.match(COLOR_RE) || [])[0], nums = p.replace(COLOR_RE, '').trim().split(/\s+/).map(parseFloat);
+    return nums.length >= 2 && !/inset/.test(p) && !(nums[2] > 0) && !(nums[3] > 0) && (nums[0] || nums[1]) && col ? { dx: nums[0], dy: nums[1], col: toRgb(col) } : null;
+  }).filter(Boolean);
+  // The lines exactly as the browser wrapped them: every word is measured where it is on the page
+  const range = document.createRange();
+  const domLines = el => {
+    const tn = el.firstChild;
+    if (!tn || tn.nodeType !== 3 || el.childNodes.length > 1) return [el.textContent];
+    const t = tn.data, lines = [], re = /\S+\s*/g;
+    let line = '', top = null, m;
+    const at = (a, b) => { range.setStart(tn, a); range.setEnd(tn, b); return range.getClientRects(); };
+    const put = (str, y) => { if (top !== null && y != null && Math.abs(y - top) > 2) { lines.push(line.trimEnd()); line = ''; } if (y != null) top = y; line += str; };
+    while ((m = re.exec(t))) {
+      const word = m[0].trimEnd(), rs = at(m.index, m.index + word.length);
+      if (rs.length <= 1) put(m[0], rs.length ? rs[0].top : null);
+      else for (let i = 0; i < m[0].length; i++) { const r = at(m.index + i, m.index + i + 1)[0]; put(m[0][i], r ? r.top : null); }   // a word broken over lines
+    }
+    if (line.trim()) lines.push(line.trimEnd());
+    return lines.length ? lines : [''];
+  };
+  const text = (el, b, st, extra) => {                    // text placed line by line like on the page
+    const size = parseFloat(st.fontSize), lh = parseFloat(st.lineHeight) || size * 1.45, lines = domLines(el);
+    const anchor = extra === 'middle' ? ' text-anchor="middle"' : '', tx = extra === 'middle' ? b.x + b.w / 2 : b.x;
+    lines.forEach((l, i) => out.push('<text x="' + num(tx) + '" y="' + num(b.y + lh * i + lh / 2) + '" dominant-baseline="central"' + anchor + ' ' + font(st) +
+      ' fill="' + toRgb(st.color) + '"' + (st.opacity !== '1' ? ' opacity="' + st.opacity + '"' : '') +
+      (/line-through/.test(st.textDecorationLine) ? ' text-decoration="line-through"' : '') + '>' + xmlEsc(l) + '</text>'));
+  };
+  const bg = toRgb(cs(document.documentElement).backgroundColor);
+  out.push('<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" fill="' + (bg === 'none' ? '#ffffff' : bg) + '"/>');
+  for (const pa of links.querySelectorAll(':scope > path')) {   // tree links and dependency arrows (not the markers)
+    if (!pa.getAttribute('d')) continue;
+    const st = cs(pa), dep = pa.classList.contains('dep');
+    const stroke = toRgb(st.stroke !== 'none' ? st.stroke : pa.getAttribute('stroke'));
+    let marker = '';
+    if (dep) {
+      const mid = 'a' + defs.length;
+      defs.push('<marker id="' + mid + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="' + stroke + '"/></marker>');
+      marker = ' marker-end="url(#' + mid + ')"';
+    }
+    out.push('<path d="' + pa.getAttribute('d') + '" fill="none" stroke="' + stroke + '" stroke-width="' + parseFloat(st.strokeWidth) + '" stroke-linecap="round" opacity="' + st.opacity + '"' +
+      (st.strokeDasharray && st.strokeDasharray !== 'none' ? ' stroke-dasharray="' + st.strokeDasharray.replace(/px/g, '') + '"' : '') + marker + '/>');
+  }
+  order.forEach((n, i) => {
+    const el = els.get(n.id), c = cur[n.id], st = cs(el), ref = el.getBoundingClientRect();
+    const rx = Math.min(parseFloat(st.borderTopLeftRadius) || 0, c.h / 2), bw = parseFloat(st.borderTopWidth) || 0;
+    out.push('<g' + (st.opacity !== '1' ? ' opacity="' + st.opacity + '"' : '') + '>');
+    for (const sh of hardShadows(st)) out.push('<rect x="' + num(c.x + sh.dx) + '" y="' + num(c.y + sh.dy) + '" width="' + num(c.w) + '" height="' + num(c.h) + '" rx="' + rx + '" fill="' + sh.col + '"/>');
+    const stroke = bw && st.borderTopStyle !== 'none' ? toRgb(st.borderTopColor) : 'none';
+    out.push('<rect x="' + num(c.x + bw / 2) + '" y="' + num(c.y + bw / 2) + '" width="' + num(c.w - bw) + '" height="' + num(c.h - bw) + '" rx="' + rx + '" fill="' + fillOf(st, i) + '"' +
+      (stroke !== 'none' ? ' stroke="' + stroke + '" stroke-width="' + bw + '"' + (st.borderTopStyle === 'dashed' ? ' stroke-dasharray="6 4"' : '') : '') + '/>');
+    const bl = parseFloat(st.borderLeftWidth) || 0;
+    if (bl > bw + 1) out.push('<rect x="' + num(c.x) + '" y="' + num(c.y + 2) + '" width="' + bl + '" height="' + num(c.h - 4) + '" rx="2" fill="' + toRgb(st.borderLeftColor) + '"/>');
+    // checkbox
+    const chk = el.querySelector('.chk'), cst = cs(chk), cb = box(chk, ref, c), r = cb.w / 2;
+    out.push('<circle cx="' + num(cb.x + r) + '" cy="' + num(cb.y + r) + '" r="' + num(r - 1) + '" fill="' + toRgb(cst.backgroundColor) + '" stroke="' + toRgb(cst.borderTopColor) + '" stroke-width="' + (parseFloat(cst.borderTopWidth) || 2) + '"/>');
+    if (el.classList.contains('done')) out.push('<path d="M' + num(cb.x + r * 0.55) + ' ' + num(cb.y + r) + 'l' + num(r * 0.32) + ' ' + num(r * 0.34) + 'l' + num(r * 0.62) + ' ' + num(-r * 0.7) + '" fill="none" stroke="' + toRgb(getComputedStyle(chk, '::after').borderRightColor || '#fff') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
+    else if (el.classList.contains('partial')) out.push('<path d="M' + num(cb.x + r * 0.5) + ' ' + num(cb.y + r) + 'h' + num(r) + '" stroke="' + toRgb(cst.borderTopColor) + '" stroke-width="2" stroke-linecap="round"/>');
+    // number, title, chips
+    const nm = el._num; if (nm.textContent) text(nm, box(nm, ref, c), cs(nm));
+    text(el._t, box(el._t, ref, c), cs(el._t));
+    for (const ch of el._meta.querySelectorAll('.chip')) {
+      const s2 = cs(ch), b = box(ch, ref, c);
+      out.push('<rect x="' + num(b.x) + '" y="' + num(b.y) + '" width="' + num(b.w) + '" height="' + num(b.h) + '" rx="' + Math.min(parseFloat(s2.borderTopLeftRadius) || 0, b.h / 2) + '" fill="' + toRgb(s2.backgroundColor) + '"/>');
+      text(ch, { x: b.x, y: b.y + (b.h - (parseFloat(s2.lineHeight) || b.h)) / 2, w: b.w, h: b.h }, s2, 'middle');
+    }
+    // progress bar and fold button
+    const pg = el.querySelector('.prog');
+    if (cs(pg).display !== 'none') {
+      const pb = box(pg, ref, c), fill = box(el._prog, ref, c);
+      out.push('<rect x="' + num(pb.x) + '" y="' + num(pb.y) + '" width="' + num(pb.w) + '" height="' + num(pb.h) + '" rx="1.5" fill="' + toRgb(cs(pg).backgroundColor) + '"/>');
+      if (fill.w > 0.5) out.push('<rect x="' + num(fill.x) + '" y="' + num(fill.y) + '" width="' + num(fill.w) + '" height="' + num(fill.h) + '" rx="1.5" fill="' + toRgb(cs(el._prog).backgroundColor) + '"/>');
+    }
+    out.push('</g>');
+    if (!el._fold.hidden) {
+      const f = el._fold, fs = cs(f), fb = box(f, ref, c);
+      out.push('<rect x="' + num(fb.x) + '" y="' + num(fb.y) + '" width="' + num(fb.w) + '" height="' + num(fb.h) + '" rx="' + num(fb.h / 2) + '" fill="' + toRgb(fs.backgroundColor) + '" stroke="' + toRgb(fs.borderTopColor) + '" stroke-width="' + (parseFloat(fs.borderTopWidth) || 1) + '"/>');
+      text(f, { x: fb.x, y: fb.y + (fb.h - (parseFloat(fs.lineHeight) || fb.h)) / 2, w: fb.w, h: fb.h }, fs, 'middle');
+    }
+  });
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="' + num(x0) + ' ' + num(y0) + ' ' + W + ' ' + H + '">' +
+    (defs.length ? '<defs>' + defs.join('') + '</defs>' : '') + out.join('') + '</svg>';
+  return { svg, W, H };
+}
+async function scenePng(scale) {
+  const sc = sceneSvg(); if (!sc) return null;
+  const s = Math.max(0.25, Math.min(scale, 16384 / sc.W, 16384 / sc.H, Math.sqrt(1.2e8 / (sc.W * sc.H))));   // browser canvas limits
+  const url = URL.createObjectURL(new Blob([sc.svg], { type: 'image/svg+xml' })), img = new Image();
+  try {
+    await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('the image could not be drawn')); img.src = url; });
+    const c = document.createElement('canvas'); c.width = Math.round(sc.W * s); c.height = Math.round(sc.H * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(res, 'image/png'));
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// ---------- Export dialog ----------
+const expDlg = $('#exp');
+const exportRoot = () => focusNode() || tree().root;      // "the current tree": the focused branch when there is one
+const exportName = () => slug(exportRoot().text);
+function openExport() {
+  finishEdit(true); expDlg.hidden = false;
+  $('#e-info').textContent = 'Current tree: "' + exportRoot().text + '"' + (data.focus ? ' (the focused branch)' : '') + ' · all trees: ' + data.trees.length;
+  $('#expJson').focus();
+}
+function closeExport() { expDlg.hidden = true; }
+async function runExport(kind) {
+  try {
+    if (kind === 'json') download('trees-backup-' + todayISO() + '.json', JSON.stringify({ app: 'trees', v: 1, exported: new Date().toISOString(), trees: backupTrees(), templates: data.templates }, null, 2), 'application/json');
+    else if (kind === 'md') download(exportName() + '.md', toMd(exportRoot()), 'text/markdown');
+    else if (kind === 'opml') download('trees-' + todayISO() + '.opml', toOpml(data.trees.map(t => t.root)), 'text/x-opml');
+    else if (kind === 'mm') download(exportName() + '.mm', toMm(exportRoot()), 'application/x-freemind');
+    else if (kind === 'mmd') {
+      const t = toMermaid(exportRoot());
+      download(exportName() + '.mmd', t, 'text/plain');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Mermaid diagram downloaded and copied'), () => { /* the file is enough */ });
+    } else if (kind === 'ics') {
+      const r = toIcs();
+      if (!r.count) { toast('No open task has a start or due date'); return; }
+      download('trees-calendar.ics', r.text, 'text/calendar');
+      toast(r.count === 1 ? '1 task exported to the calendar file' : r.count + ' tasks exported to the calendar file');
+    } else if (kind === 'svg') { const sc = sceneSvg(); if (sc) download(exportName() + '.svg', sc.svg, 'image/svg+xml'); }
+    else if (kind === 'png') { const b = await scenePng(2); if (b) download(exportName() + '.png', b, 'image/png'); }
+    closeExport();
+  } catch (err) { toast('Export failed: ' + err.message); }
+}
+function bindExport() {
+  $('#expBtn').onclick = openExport;
+  $('#e-close').onclick = closeExport;
+  expDlg.addEventListener('pointerdown', e => { if (e.target === expDlg) closeExport(); });
+  for (const [id, kind] of [['expJson', 'json'], ['expMd', 'md'], ['expOpml', 'opml'], ['expMm', 'mm'], ['expMmd', 'mmd'], ['expIcs', 'ics'], ['expPng', 'png'], ['expSvg', 'svg']])
+    $('#' + id).onclick = () => runExport(kind);
+}
+
+// ---------- Import: JSON backup, Markdown / text list, OPML, FreeMind / Freeplane ----------
 $('#imp').onclick = () => $('#file').click();
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
-    const txt = await f.text(); let roots;
+    const txt = await f.text(), base = f.name.replace(/\.[^.]+$/, '');
+    let roots, templates = [];
     if (/\.json$/i.test(f.name) || /^\s*[\[{]/.test(txt)) {
       const j = JSON.parse(txt);
       const arr = Array.isArray(j) ? j : Array.isArray(j.trees) ? j.trees : [j];
       roots = arr.map(t => (t && t.root ? t.root : t)).filter(r => r && typeof r === 'object');
-    } else roots = [parseMd(txt, f.name.replace(/\.[^.]+$/, ''))];
+      if (j && Array.isArray(j.templates)) templates = j.templates.filter(t => t && t.root).map(cleanTemplate);
+    } else if (/\.opml$/i.test(f.name) || /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<opml[\s>]/i.test(txt)) roots = parseOpml(txt, base);
+    else if (/\.mm$/i.test(f.name) || /^\s*(<\?xml[^>]*>\s*)?<map[\s>]/i.test(txt)) roots = parseMm(txt);
+    else roots = [parseMd(txt, base)];
     if (!roots.length) throw new Error('empty');
     finishEdit(true); commit();
-    const added = roots.map(r => ({ id: uid(), root: clean(r, new Set()) }));
-    data.trees.push(...added); data.current = added[0].id;
+    const seen = new Set(byId.keys()), remap = new Map();   // ids already in use get new ones (importing a file twice)
+    const added = roots.map(r => ({ id: uid(), root: clean(r, seen, remap) }));
+    fixDeps(added.map(t => t.root), remap, v => seen.has(v));
+    data.trees.push(...added); data.current = added[0].id; data.focus = null;
+    let nt = 0;
+    for (const t of templates) if (data.templates.length < 50 && !data.templates.some(x => x.id === t.id)) { data.templates.push(t); nt++; }
     openTree(); scheduleSave(); showTree(added[0].id);
-    toast(added.length === 1 ? 'Tree imported' : added.length + ' trees imported');
+    toast((added.length === 1 ? 'Tree imported' : added.length + ' trees imported') + (nt ? ' with ' + nt + ' template' + (nt > 1 ? 's' : '') : ''));
   } catch (err) { toast('Import failed: invalid file'); }
 });
 
@@ -1808,8 +2809,8 @@ const fmtWhen = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', m
 
 // What gets backed up (the same data as the JSON export, without the zoom/pan of each tree)
 const backupTrees = () => data.trees.map(t => ({ id: t.id, root: t.root }));
-const backupHash = () => hashStr(JSON.stringify({ c: data.current, t: backupTrees() }));
-const backupText = () => JSON.stringify({ app: 'trees', v: 1, exported: new Date().toISOString(), current: data.current, theme: data.theme, numbers: data.numbers, trees: backupTrees() });
+const backupHash = () => hashStr(JSON.stringify({ c: data.current, t: backupTrees(), p: data.templates }));
+const backupText = () => JSON.stringify({ app: 'trees', v: 1, exported: new Date().toISOString(), current: data.current, theme: data.theme, numbers: data.numbers, trees: backupTrees(), templates: data.templates });
 
 function setDrive(msg, kind) { drive.msg = msg || ''; drive.state = kind || ''; renderDrive(); }
 
@@ -1962,7 +2963,8 @@ async function driveRestore() {
     const cand = normalize(parsed);
     if (!confirm('Replace all your trees with the backup stored on Google Drive' + (parsed.exported ? ' (' + fmtWhen(parsed.exported) + ')' : '') + '?\nYou can undo this with Ctrl+Z.')) { setDrive('', ''); return; }
     finishEdit(true); commit();
-    data.trees = cand.trees; data.current = cand.current;
+    data.trees = cand.trees; data.current = cand.current; data.focus = null;
+    if (Array.isArray(parsed.templates)) data.templates = cand.templates;
     openTree(); scheduleSave();
     const fitAll = fitTarget(); if (fitAll) animateView(fitAll);
     drive.cfg.hash = backupHash(); saveDriveCfg();
@@ -2042,24 +3044,6 @@ const folderHas = () => !!folder.handle || (folder.server && !!folder.dir);
 const folderCanChoose = () => folderSupported() || folder.server;
 try { Object.assign(folder.cfg, JSON.parse(localStorage.getItem(FOLDER_KEY) || '{}')); } catch (e) { /* ignore */ }
 function saveFolderCfg() { try { localStorage.setItem(FOLDER_KEY, JSON.stringify(folder.cfg)); } catch (e) { /* ignore */ } }
-
-const fsDb = () => new Promise((res, rej) => {
-  const r = indexedDB.open('trees-fs', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('kv');
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-});
-async function fsGet(k) {
-  const db = await fsDb();
-  return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
-}
-async function fsSet(k, v) {
-  const db = await fsDb();
-  return new Promise((res, rej) => {
-    const t = db.transaction('kv', 'readwrite');
-    if (v === undefined) t.objectStore('kv').delete(k); else t.objectStore('kv').put(v, k);
-    t.oncomplete = () => res(); t.onerror = () => rej(t.error);
-  });
-}
 
 function setFolder(msg, kind) { folder.msg = msg || ''; folder.state = kind || ''; renderFolder(); }
 function renderFolder() {
@@ -2151,7 +3135,7 @@ async function folderChoose() {
   }
   try {
     const h = await window.showDirectoryPicker({ id: 'todotree-backup', mode: 'readwrite' });
-    try { await fsSet('dir', h); } catch (e) { /* the folder still works for this session, it just will not be remembered */ }
+    try { await dbSet('dir', h); } catch (e) { /* the folder still works for this session, it just will not be remembered */ }
     folder.handle = h; Object.assign(folder.cfg, { name: h.name, last: '', hash: '' }); saveFolderCfg();
     setFolder('', ''); folderBackup('manual');
   } catch (e) { if (e.name !== 'AbortError') setFolder('Could not use that folder: ' + e.message, 'err'); }
@@ -2159,7 +3143,7 @@ async function folderChoose() {
 async function folderStop() {
   clearTimeout(folder.timer); folder.handle = null;
   Object.assign(folder.cfg, { name: '', last: '', hash: '' }); saveFolderCfg();
-  try { await fsSet('dir', undefined); } catch (e) { /* ignore */ }
+  try { await dbSet('dir', undefined); } catch (e) { /* ignore */ }
   if (folder.dir) { folder.dir = ''; try { await folderServerPost('/backup/dir', { dir: '' }); } catch (e) { /* ignore */ } }
   setFolder('Folder backup stopped. The files already in the folder stay there.', '');
 }
@@ -2184,7 +3168,7 @@ function bindFolder() {
   }, true);
   $('#f-path').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); folderChoose(); } });
   renderFolder();
-  if (folderSupported() && window.indexedDB) fsGet('dir').then(h => {
+  if (folderSupported() && window.indexedDB) dbGet('dir').then(h => {
     if (!h) return;
     folder.handle = h; if (!folder.cfg.name) folder.cfg.name = h.name;
     renderFolder(); folderScheduleBackup();
@@ -2197,6 +3181,184 @@ function bindFolder() {
 }
 
 /* =====================================================================
+   TEMPLATES: branches saved to be inserted again (a copy starts as not done)
+   ===================================================================== */
+const tplDlg = $('#tpl');
+const countNodes = n => idsOf(n).size;
+function openTemplates() {
+  finishEdit(true); tplDlg.hidden = false;
+  const n = selected && byId.get(selected);
+  $('#t-name').value = n ? n.text.slice(0, 80) : '';
+  renderTemplates();
+  (n ? $('#t-name') : $('#t-close')).focus();
+}
+function closeTemplates() { tplDlg.hidden = true; }
+function renderTemplates() {
+  const n = selected && byId.get(selected);
+  $('#t-save').disabled = !n; $('#t-name').disabled = !n;
+  $('#t-hint').textContent = n ? 'Branch "' + n.text + '": ' + countNodes(n) + (countNodes(n) === 1 ? ' node' : ' nodes')
+    : 'Select a node first: its whole branch becomes the template.';
+  const box = $('#t-list'); box.textContent = '';
+  data.templates.forEach(t => {
+    const row = document.createElement('div'); row.className = 'trow';
+    const nm = document.createElement('div'); nm.className = 'tname';
+    const b = document.createElement('b'); b.textContent = t.name;
+    const sm = document.createElement('small'); const c = countNodes(t.root); sm.textContent = c + (c === 1 ? ' node' : ' nodes');
+    nm.append(b, sm);
+    const ins = document.createElement('button'); ins.className = 'btn'; ins.textContent = 'Insert';
+    ins.disabled = !n; ins.title = n ? 'Insert under "' + n.text + '"' : 'Select a node to insert the template under it';
+    ins.onclick = () => useTemplate(t.id, false);
+    const nt = document.createElement('button'); nt.className = 'btn'; nt.textContent = 'New tree'; nt.title = 'Start a new tree from this template';
+    nt.onclick = () => useTemplate(t.id, true);
+    const del = document.createElement('button'); del.className = 'btn danger'; del.textContent = '×'; del.title = 'Delete the template';
+    del.setAttribute('aria-label', 'Delete the template ' + t.name);
+    del.onclick = () => deleteTemplate(t.id);
+    row.append(nm, ins, nt, del); box.append(row);
+  });
+}
+function saveTemplate() {
+  const n = selected && byId.get(selected); if (!n) return;
+  if (data.templates.length >= 50) { toast('You can keep 50 templates at most: delete one first'); return; }
+  const name = $('#t-name').value.replace(/\s+/g, ' ').trim().slice(0, 80) || n.text.slice(0, 80);
+  data.templates.push({ id: uid(), name, root: cloneFresh(n, true) });
+  scheduleSave(); renderTemplates(); toast('Template "' + name + '" saved');
+}
+function useTemplate(id, asTree) {
+  const t = data.templates.find(x => x.id === id); if (!t) return;
+  const pid = asTree ? null : selected;
+  if (!asTree && !pid) return;
+  closeTemplates();
+  insertCopies([t.root], pid, true);
+}
+function deleteTemplate(id) {
+  const i = data.templates.findIndex(x => x.id === id); if (i < 0) return;
+  const [t] = data.templates.splice(i, 1);
+  scheduleSave(); renderTemplates();
+  toast('Template "' + t.name + '" deleted', 'Undo', () => { data.templates.splice(Math.min(i, data.templates.length), 0, t); scheduleSave(); if (!tplDlg.hidden) renderTemplates(); });
+}
+function bindTemplates() {
+  $('#tplBtn').onclick = openTemplates;
+  $('#t-close').onclick = closeTemplates;
+  tplDlg.addEventListener('pointerdown', e => { if (e.target === tplDlg) closeTemplates(); });
+  $('#t-save').onclick = saveTemplate;
+  $('#t-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveTemplate(); } });
+}
+
+/* =====================================================================
+   AGENDA: open tasks with dates from every tree (late, today, next 7 days, later), plus reminders
+   ===================================================================== */
+const agendaEl = $('#agenda');
+const AGENDA_GROUPS = ['Late', 'Today', 'Next 7 days', 'Later', 'Started, no due date'];
+function agendaItems() {
+  const today = todayISO(), week = addDays(today, 7), out = [];
+  for (const tr of data.trees) (function w(n, path) {
+    const s = stats.get(n.id);
+    if (s.d < s.t && (n.due || n.start)) {
+      const g = n.due ? (n.due < today ? 0 : n.due === today ? 1 : n.due <= week ? 2 : 3) : n.start <= today ? 4 : 3;
+      out.push({ n, g, date: n.due || n.start, path });
+    }
+    n.children.forEach(k => w(k, path.concat(n.text)));
+  })(tr.root, []);
+  return out.sort((a, b) => a.g - b.g || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (b.n.prio || 0) - (a.n.prio || 0));
+}
+function whenLabel(it, today) {
+  const n = it.n;
+  if (!n.due) return 'from ' + fmtDate(n.start);
+  const d = daysBetween(today, n.due);
+  if (d < 0) return -d === 1 ? '1 day late' : -d + ' days late';
+  if (d === 0) return 'today';
+  if (d === 1) return 'tomorrow';
+  return new Date(n.due + 'T00:00').toLocaleDateString('en-GB', d < 7 ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short' });
+}
+function renderAgenda() {
+  const today = todayISO(), items = agendaItems(), box = $('#a-list');
+  const key = today + '|' + items.map(it => it.n.id + it.g + it.date + it.n.text + (it.n.prio || '') + colorOf.get(it.n.id)).join('|');
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.textContent = '';
+  if (!items.length) {
+    const p = document.createElement('div'); p.className = 'aempty';
+    p.textContent = 'Nothing planned. Give a task a due date in its card (double click) and it shows up here.';
+    box.append(p); return;
+  }
+  let g = -1;
+  for (const it of items) {
+    if (it.g !== g) {
+      g = it.g; const h = document.createElement('h4'); h.textContent = AGENDA_GROUPS[g]; if (g === 0) h.className = 'late'; box.append(h);
+    }
+    const b = document.createElement('button'); b.className = 'arow'; b.dataset.id = it.n.id;
+    b.style.setProperty('--c', colorOf.get(it.n.id));
+    const dot = document.createElement('i'), txt = document.createElement('span'), wh = document.createElement('span');
+    const t = document.createElement('b'); t.textContent = (it.n.prio === 3 ? '! ' : '') + it.n.text;
+    const sm = document.createElement('small'); sm.textContent = it.path.join(' › ') || 'Tree root';
+    txt.append(t, sm);
+    wh.className = 'when' + (it.g === 0 ? ' late' : ''); wh.textContent = whenLabel(it, today);
+    b.append(dot, txt, wh); box.append(b);
+  }
+}
+function openAgenda() {
+  agendaEl.hidden = false;
+  if (innerWidth > 700) agendaEl.style.top = Math.round($('#bar').getBoundingClientRect().bottom + 8) + 'px'; else agendaEl.style.top = '';
+  renderAgenda(); renderRemind();
+}
+function closeAgenda() { agendaEl.hidden = true; if (agendaEl.contains(document.activeElement)) document.activeElement.blur(); }
+// Shows a node wherever it is: leaves the focus if needed, opens the collapsed branches above it, selects it
+function revealNode(id) {
+  if (!byId.has(id)) return;
+  finishEdit(true);
+  if (data.focus && id !== data.focus && !ancestors(id).includes(data.focus)) data.focus = null;
+  const closed = ancestors(id).filter(a => byId.get(a).collapsed);
+  if (closed.length) { commit(); closed.forEach(a => { byId.get(a).collapsed = false; }); }
+  if (!data.all) data.current = treeIdOf.get(id);
+  render({ instant: true }); scheduleSave();
+  select(id); centerOn(id);
+}
+
+// Reminders: a system notification for the tasks that are due today or late (once a day per task, while the app is open)
+const REMIND_KEY = 'trees:remind';
+const remind = { on: false, day: '', sent: [] };
+try { Object.assign(remind, JSON.parse(localStorage.getItem(REMIND_KEY) || '{}')); } catch (e) { /* ignore */ }
+const saveRemind = () => { try { localStorage.setItem(REMIND_KEY, JSON.stringify(remind)); } catch (e) { /* ignore */ } };
+const notifySupported = () => 'Notification' in window;
+function renderRemind() {
+  const cb = $('#a-remind'), h = $('#a-hint'), perm = notifySupported() ? Notification.permission : 'unsupported';
+  cb.checked = remind.on && perm === 'granted'; cb.disabled = perm === 'unsupported';
+  h.textContent = perm === 'unsupported' ? 'This browser cannot show notifications.'
+    : perm === 'denied' ? 'Notifications are blocked for this page: allow them in the browser settings.'
+      : 'While the app is open, a notification tells you when tasks are due or late.';
+}
+async function setRemind(on) {
+  if (on && notifySupported() && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { /* ignore */ } }
+  remind.on = on && notifySupported() && Notification.permission === 'granted';
+  saveRemind(); renderRemind();
+  if (remind.on) checkReminders();
+}
+function checkReminders() {
+  if (!remind.on || !notifySupported() || Notification.permission !== 'granted') return;
+  const today = todayISO();
+  if (remind.day !== today) { remind.day = today; remind.sent = []; }
+  const sent = new Set(remind.sent), fresh = [];
+  for (const n of byId.values()) { const s = stats.get(n.id); if (n.due && n.due <= today && s.d < s.t && !sent.has(n.id)) fresh.push(n); }
+  if (!fresh.length) return;
+  fresh.forEach(n => sent.add(n.id)); remind.sent = [...sent].slice(-500); saveRemind();
+  const late = fresh.filter(n => n.due < today).length;
+  const title = fresh.length === 1 ? (late ? 'Late: ' : 'Due today: ') + fresh[0].text
+    : fresh.length + ' tasks ' + (late === fresh.length ? 'are late' : late ? 'are due today or late' : 'are due today');
+  const body = fresh.length === 1 ? 'ToDoTree' : fresh.slice(0, 4).map(n => '• ' + n.text).join('\n') + (fresh.length > 4 ? '\n…' : '');
+  try {
+    const nt = new Notification(title, { body, tag: 'todotree-' + today });
+    nt.onclick = () => { window.focus(); openAgenda(); nt.close(); };
+  } catch (e) { /* some mobile browsers only allow notifications from a service worker */ }
+}
+function bindAgenda() {
+  $('#agendaBtn').onclick = () => (agendaEl.hidden ? openAgenda() : closeAgenda());
+  $('#a-close').onclick = closeAgenda;
+  $('#a-list').addEventListener('click', e => { const b = e.target.closest('.arow'); if (!b) return; b.blur(); revealNode(b.dataset.id); });
+  $('#a-remind').onchange = e => { setRemind(e.target.checked); e.target.blur(); };
+  setInterval(checkReminders, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkReminders(); if (!agendaEl.hidden) renderAgenda(); } });
+}
+
+/* =====================================================================
    UI: toast, bar, theme
    ===================================================================== */
 function toast(msg, label, fn) {
@@ -2206,11 +3368,27 @@ function toast(msg, label, fn) {
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 5500);
 }
 
+function applyLook() { document.documentElement.dataset.theme = data.theme; document.documentElement.dataset.style = data.style; }
+
+function bindClipboard() {
+  const usable = e => !(e.target.matches && e.target.matches('input,textarea,select,[contenteditable="true"]')) &&
+    !cardId && editing == null && fld.hidden && drv.hidden && expDlg.hidden && tplDlg.hidden;
+  document.addEventListener('copy', e => { if (usable(e) && !textSelected() && copySel(e.clipboardData, false)) { e.preventDefault(); clipEventAt = performance.now(); } });
+  document.addEventListener('cut', e => { if (usable(e) && !textSelected() && copySel(e.clipboardData, true)) { e.preventDefault(); clipEventAt = performance.now(); } });
+  document.addEventListener('paste', e => { if (usable(e) && pasteFrom(e.clipboardData)) { e.preventDefault(); clipEventAt = performance.now(); } });
+}
+
 function bindUI() {
-  buildSwatches(); bindCard(); bindDrive(); bindFolder();
+  buildSwatches(); bindCard(); bindDrive(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard();
+  $('#crumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFocus(b.dataset.id || null); });
+  $('#k-theirs').onclick = () => adoptStored('Loaded the version from the other tab: Ctrl+Z brings yours back', true);
+  $('#k-mine').onclick = () => {
+    const o = readRev(); if (o) baseRev = Math.max(baseRev, o.rev);
+    conflict = false; $('#conflict').hidden = true; save(); toast('This version was saved');
+  };
   $('#treeSel').onchange = e => showTree(e.target.value);
   $('#allTrees').onchange = e => {
-    finishEdit(false); data.all = e.target.checked; scheduleSave();
+    finishEdit(false); data.all = e.target.checked; data.focus = null; scheduleSave();
     cancelViewAnim(); render({ instant: true });
     const t = fitTarget(data.all ? order : order.filter(n => treeIdOf.get(n.id) === data.current)); if (t) animateView(t);
   };
@@ -2237,21 +3415,24 @@ function bindUI() {
   };
   tb.addEventListener('click', e => {
     const sw = e.target.closest('.sw');
-    if (sw && selected) { const c = sw.dataset.color; mutate(() => { const n = byId.get(selected); if (c) n.color = c; else delete n.color; }); return; }
+    if (sw && selected) { const c = sw.dataset.color; mutate(() => { for (const id of selIds()) { const n = byId.get(id); if (c) n.color = c; else delete n.color; } }); return; }
     const b = e.target.closest('[data-a]'); if (!b || !selected) return;
     const n = byId.get(selected);
     switch (b.dataset.a) {
       case 'child': addNode(n); break;
       case 'sib': addSibling(n.id); break;
-      case 'prio': mutate(() => { const p = ((n.prio || 0) + 1) % 4; if (p) n.prio = p; else delete n.prio; }); break;
+      case 'prio': { const p = ((n.prio || 0) + 1) % 4; mutate(() => { for (const id of selIds()) { const x = byId.get(id); if (p) x.prio = p; else delete x.prio; } }); break; }
       case 'card': openCard(n.id); break;
       case 'note': noteOpen = !noteOpen; updateToolbar(); placeToolbar(); if (noteOpen) $('#note').focus(); break;
-      case 'del': delNode(n.id); break;
+      case 'focus': n.id === data.focus ? focusUp() : setFocus(n.id); break;
+      case 'link': startPick(n.id, false); break;
+      case 'tpl': openTemplates(); break;
+      case 'del': delNodes(selIds()); break;
     }
   });
   $('#due').addEventListener('change', e => {
     if (!selected) return; const v = e.target.value;
-    mutate(() => { const n = byId.get(selected); if (v) n.due = v; else delete n.due; });
+    mutate(() => { for (const id of selIds()) { const n = byId.get(id); if (v) n.due = v; else delete n.due; } });
   });
   let noteSnap = null;
   $('#note').addEventListener('focus', () => { noteSnap = snap(); });
@@ -2264,29 +3445,41 @@ function bindUI() {
     render(); scheduleSave();
   });
   $('#note').addEventListener('keydown', e => { if (e.key === 'Escape') e.target.blur(); });
-  window.addEventListener('resize', placeToolbar);
+  window.addEventListener('resize', () => { placeToolbar(); updateCrumbs(); });
   window.addEventListener('beforeunload', () => { if (saveT) save(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) save(); });
-  // If the app is open in two tabs, the other tab updates this one
+  // Another tab saved (BroadcastChannel; the storage event covers file:// pages, where channels may not connect)
+  if (chan) chan.onmessage = e => { if (e.data && e.data.tab !== TAB) onRemoteSave(+e.data.rev); };
   window.addEventListener('storage', e => {
-    if (e.key !== KEY || !e.newValue || editing != null || dragging || cardId) return;
-    try {
-      data = normalize(JSON.parse(e.newValue)); document.documentElement.dataset.theme = data.theme; document.documentElement.dataset.style = data.style;
-      hist.length = 0; redoStack.length = 0; openTree(); toast('Updated from another tab');
-    } catch (err) { /* ignore */ }
+    if (e.key !== REV_KEY || !e.newValue) return;
+    const m = /^(\d+):(.*)$/.exec(e.newValue); if (m && m[2] !== TAB) onRemoteSave(+m[1]);
   });
+  // a change from another tab that arrived while this tab was busy is handled once it is idle again
+  setInterval(() => { if (remotePending && idle()) { remotePending = false; save(); } }, 1500);
+  // ask the browser to keep the data even when the disk is almost full (first click only; some browsers ask the user)
+  document.addEventListener('pointerdown', function keep() {
+    document.removeEventListener('pointerdown', keep, true);
+    const st = navigator.storage;
+    if (st && st.persist && st.persisted) st.persisted().then(p => p || st.persist()).catch(() => { /* ignore */ });
+  }, true);
 }
 
 /* =====================================================================
    STARTUP
    ===================================================================== */
 data = load();
-document.documentElement.dataset.theme = data.theme; document.documentElement.dataset.style = data.style;
+baseRev = data.rev; baseHash = contentHash();
+applyLook();
 bindUI();
 openTree();
 if (!storageOK) setSaved('⚠ Saving unavailable: use JSON backup', true);
 else setSaved('Saved locally');
-window.__trees = { get data() { return data; }, save, render, toMd };   // handy for console debugging (also used by the tests)
+// IndexedDB may hold a newer copy than localStorage (for example when localStorage was full): use it
+readStored().then(d => { if (d && (d.rev || 0) > baseRev && idle() && contentHash() === baseHash) adoptStored('Loaded the latest copy from the browser database'); });
+checkReminders();
+// The page is served by `npm start` (which adds the manifest): it can be installed and opened offline
+if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not installable, still works */ });
+window.__trees = { get data() { return data; }, save, render, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
 })();
 </script>
 </body>

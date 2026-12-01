@@ -6,7 +6,8 @@ on:
   pull_request:
 
 jobs:
-  test:
+  chrome:
+    name: Chrome (all suites)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,5 +16,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Uses the Chrome already installed on the runner (channel "chrome" in tests/*.js)
+      # Uses the Chrome already installed on the runner (channel "chrome", see tests/browser.js)
       - run: npm test
+
+  browsers:
+    name: ${{ matrix.browser }} (main scenario, features, fuzz)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run test:browsers

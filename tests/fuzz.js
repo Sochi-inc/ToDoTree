@@ -1,6 +1,7 @@
 // Randomized (fuzz) test: performs random actions with the real mouse and keyboard and checks the invariants after each one.
 //   FUZZ_SEEDS=1,2,3  FUZZ_STEPS=40  node tests/fuzz.js        (on failure it prints the seed and the actions to reproduce it)
-const { chromium } = require('playwright');
+//   FUZZ_VERBOSE=1 also lists the actions of the seeds that pass
+const { launch } = require('./browser');
 const nodePath = require('path');
 const url = require('url').pathToFileURL(nodePath.resolve(__dirname, '..', 'index.html')).href;
 const SEEDS = (process.env.FUZZ_SEEDS || '1,2,3').split(',').map(Number);
@@ -23,20 +24,27 @@ const diff = (a, b) => {
 const snapshot = page => page.evaluate(() => {
   const A = window.__trees, d = A.data;
   const shown = d.all ? d.trees : [d.trees.find(t => t.id === d.current) || d.trees[0]];   // trees on the page
-  const ids = new Set(); let dup = 0, bad = 0, total = 0, visible = 0;
-  for (const tr of d.trees) (function w(n, hidden) {
-    total++; if (!hidden && shown.includes(tr)) visible++;
+  const ids = new Set(); let dup = 0, bad = 0, total = 0, visible = 0, focusFound = false;
+  for (const tr of d.trees) (function w(n, hidden, inFocus) {
+    // with a focused branch only that branch is on the page (its top node is shown even when collapsed)
+    const here = d.focus ? (inFocus || n.id === d.focus) : shown.includes(tr);
+    if (n.id === d.focus) { focusFound = true; hidden = false; }
+    total++; if (!hidden && here) visible++;
     if (ids.has(n.id)) dup++; ids.add(n.id);
     if (typeof n.text !== 'string' || !Array.isArray(n.children)) bad++;
     if (('dx' in n && !Number.isFinite(n.dx)) || ('dy' in n && !Number.isFinite(n.dy))) bad++;
-    n.children.forEach(c => w(c, hidden || n.collapsed));
-  })(tr.root, false);
+    n.children.forEach(c => w(c, hidden || (n.collapsed && n.id !== d.focus), here && !!d.focus));
+  })(tr.root, false, false);
+  if (d.focus && !focusFound) bad++;                                                        // focus on a node that does not exist
+  for (const tr of d.trees) (function w(n) {                                                // dependencies point at existing nodes
+    if (n.deps && n.deps.some(x => !ids.has(x) || x === n.id)) bad++; n.children.forEach(w);
+  })(tr.root);
   if (!d.trees.some(t => t.id === d.current)) bad++;                                       // the current tree must exist
   const nodes = [...document.querySelectorAll('.node')].map(el => {
     const r = el.getBoundingClientRect(), m = el.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
     return { id: el.dataset.id, t: el.querySelector('.txt').textContent, x: r.x, y: r.y, w: r.width, h: r.height, wy: m ? +m[2] : 0 };
   });
-  return { json: JSON.stringify(d.trees.map(t => ({ id: t.id, root: t.root }))), dup, bad, total, visible, nodes, trees: d.trees.length, all: d.all };
+  return { json: JSON.stringify(d.trees.map(t => ({ id: t.id, root: t.root }))), dup, bad, total, visible, nodes, trees: d.trees.length, all: d.all, focus: d.focus };
 });
 
 function check(s) {
@@ -55,7 +63,7 @@ function check(s) {
 
 async function run(seed) {
   const rand = rng(seed), pick = a => a[Math.floor(rand() * a.length)];
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 800 }, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   const errors = [], log = [];
@@ -156,11 +164,35 @@ async function run(seed) {
       await page.selectOption('#treeSel', pick(values)); return 'switch tree from the list';
     },
     async reorder() { await page.click('#reorder'); return 'tidy up'; },
+    async focus() {
+      if (rand() < 0.4) { await page.keyboard.press('Shift+F'); return 'show everything (Shift+F)'; }
+      const n = pick(await visibleNodes()); if (!(await select(n))) return null;
+      await page.keyboard.press('f'); return 'focus on "' + n.t + '"';
+    },
+    async duplicate() {
+      const n = pick(await visibleNodes()); if (!(await select(n))) return null;
+      await page.keyboard.press('ControlOrMeta+d'); return 'duplicate "' + n.t + '"';
+    },
+    async multiDelete() {
+      const ns = await visibleNodes(); if (ns.length < 8) return null;
+      const a = pick(ns.slice(1)), b = pick(ns.slice(1).filter(n => n !== a)); if (!b || !(await select(a)) || !(await reachable(b))) return null;
+      const g = grab(b); await page.keyboard.down('Shift'); await page.mouse.click(g.x, g.y); await page.keyboard.up('Shift'); await settle(100);
+      await page.keyboard.press('Delete'); return 'delete "' + a.t + '" and "' + b.t + '" together';
+    },
+    async link() {
+      const ns = await visibleNodes(); if (ns.length < 3) return null;
+      const a = pick(ns.slice(1)), b = pick(ns.filter(n => n !== a)); if (!(await select(a))) return null;
+      if (!(await page.isVisible('#tb [data-a=link]'))) return null;
+      await page.click('#tb [data-a=link]'); await settle(60);
+      const cur = (await visibleNodes()).find(x => x.id === b.id); if (!cur) { await page.keyboard.press('Escape'); return null; }
+      const g = grab(cur); await page.mouse.click(g.x, g.y);
+      return '"' + a.t + '" waits for "' + b.t + '"';
+    },
     async zoom() { await page.mouse.move(700, 450); await page.mouse.wheel(0, rand() < 0.5 ? -200 : 200); return 'zoom'; },
     async fit() { await page.click('#fit'); return 'fit'; },
   };
-  const mutating = new Set(['dragFree', 'dragOnto', 'addChild', 'addSibling', 'toggleDone', 'remove', 'fold', 'card', 'newTree', 'deleteTree']);
-  const names = Object.keys(actions), weights = { dragFree: 4, dragOnto: 3, addChild: 3, addSibling: 2, toggleDone: 1, remove: 1, fold: 1, card: 4, newTree: 2, deleteTree: 1, toggleAll: 1, switchTree: 1, reorder: 1, zoom: 1, fit: 1 };
+  const mutating = new Set(['dragFree', 'dragOnto', 'addChild', 'addSibling', 'toggleDone', 'remove', 'fold', 'card', 'newTree', 'deleteTree', 'duplicate', 'multiDelete', 'link']);
+  const names = Object.keys(actions), weights = { dragFree: 4, dragOnto: 3, addChild: 3, addSibling: 2, toggleDone: 1, remove: 1, fold: 1, card: 4, newTree: 2, deleteTree: 1, toggleAll: 1, switchTree: 1, reorder: 1, zoom: 1, fit: 1, focus: 2, duplicate: 1, multiDelete: 1, link: 2 };
   const bag = names.flatMap(n => Array(weights[n]).fill(n));
 
   let fail = null;
@@ -191,6 +223,7 @@ async function run(seed) {
     return false;
   }
   console.log('PASS fuzz seed=' + seed + ' (' + log.length + ' actions, invariants hold)');
+  if (process.env.FUZZ_VERBOSE) console.log('    ' + log.join('\n    '));
   return true;
 }
 

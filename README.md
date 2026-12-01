@@ -7,7 +7,8 @@ any browser. It works **offline** and sends nothing over the network, unless you
 
 ## Usage
 
-Open `index.html` in your browser. Your data stays in the browser's `localStorage` and is saved automatically.
+Open `index.html` in your browser. Your data stays in the browser and is saved automatically (in `localStorage`, with a
+copy in IndexedDB that takes over when `localStorage` is full).
 
 | Action | How |
 | --- | --- |
@@ -16,6 +17,11 @@ Open `index.html` in your browser. Your data stays in the browser's `localStorag
 | New child / sibling | `Tab` / `Enter` |
 | Mark as done | `Space` (on a parent it sets every leaf below it) |
 | Delete | `Delete` |
+| Select several nodes | `Shift+click` (or `Ctrl`/`Cmd+click`); `Delete`, `Space`, color and priority apply to all of them |
+| Copy / cut / paste a branch | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` (pastes under the selected node) |
+| Duplicate a branch | `Ctrl+D` |
+| Focus on a branch | `F` (again on the focused node: one level up) · `Shift+F` shows everything |
+| A node waits for another | **Wait for…** in the toolbar (or in the card), then click the node that must be done first |
 | Move between nodes | arrow keys |
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Search | `Ctrl+F` |
@@ -37,12 +43,67 @@ Double click a node to open a card where you can set, for every node:
 - **Color**;
 - **Checklist** of tickable items (`Enter` adds an item; pasting several lines creates several items);
 - **Tags** (searchable from the search box);
+- **Waits for**: the nodes that must be done first (see [Dependencies](#dependencies));
 - multi-line **Notes**.
 
 The node shows a summary (priority, dates, `☑ 2/5`, tags, note). Everything you change in a card is undone with a
 single `Ctrl+Z`. The Markdown export includes dates, priority, tags, notes and the checklist.
 
 Numbering (1, 1.1, 1.2…) is computed from the order of siblings, left to right.
+
+## Dependencies
+
+A node can **wait for** other nodes, in any tree: a dashed arrow goes from the node that must be done first to the one
+that waits. While it waits, the node has a dashed border and a `⛓ waits for N` badge; when the other node is done the
+arrow turns green. Loops (two nodes waiting for each other) and links inside the same branch are refused.
+
+## Focus
+
+`F` (or **Focus** in the toolbar) shows only the selected branch, with breadcrumbs at the top to go back up. Everything
+keeps working inside the branch: editing, dragging, search, export (the export of "the current tree" uses the branch).
+
+## Copy, paste and templates
+
+`Ctrl+C` copies the selected branches: other apps receive a Markdown list, ToDoTree receives everything (dates, notes,
+checklist, dependencies). `Ctrl+V` pastes under the selected node, or as new trees when nothing is selected. Pasting a
+Markdown or plain-text list copied from anywhere else creates the nodes too.
+
+**Templates** keep a branch to insert again and again, for example a recurring process: select its top node, open
+**Templates** and save it. Insert it under the selected node or start a new tree from it; the copy starts as not done.
+
+## Agenda and reminders
+
+**Agenda** lists the open tasks with dates from every tree: late, today, next 7 days, later. The button shows how many
+are late or due today; clicking a task opens its branch and selects it. Tick **Reminders** to get a system notification
+when tasks are due or late (once a day per task, while the app is open in a tab).
+
+## Export and import
+
+| Format | What | Opens in |
+| --- | --- | --- |
+| JSON backup | all trees and templates | ToDoTree (import restores everything) |
+| Markdown `.md` | the current tree | any editor, Obsidian, GitHub |
+| OPML `.opml` | all trees | Workflowy, Dynalist, Logseq, OmniOutliner and other outliners |
+| Mind map `.mm` | the current tree | FreeMind, Freeplane, XMind, MindNode, SimpleMind |
+| Mermaid `.mmd` | the current tree as a flowchart (also copied) | GitHub, GitLab, Notion, Obsidian |
+| Calendar `.ics` | open tasks with dates, as all-day events | Google Calendar, Apple Calendar, Outlook |
+| PNG / SVG image | what is on the screen | anywhere |
+
+**Import** reads JSON backups, Markdown or plain-text lists, OPML files and FreeMind / Freeplane maps. An OPML made by
+ToDoTree gives back one tree per outline; one from another outliner becomes a single tree. Importing the same file twice
+never mixes up the nodes.
+
+## Install it as an app
+
+Served by `npm start` (<http://localhost:5173>) the page can be **installed** (the install icon in the address bar of
+Chrome and Edge, or *Add to Dock* in Safari). The installed app opens in its own window and works even when the local
+server is not running.
+
+## Several tabs
+
+If the app is open in two tabs, a tab that is not being edited follows the other one. A tab with unsaved changes never
+overwrites a newer save from the other tab: it asks whether to load the other version (`Ctrl+Z` brings yours back) or
+keep this one.
 
 ## Folder backup
 
@@ -100,8 +161,10 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Ceiling**: no node can go above the surface of the root.
 - **Virtual 28 px grid** with snapping while dragging.
 - **Vector graphics**: borders, text and links stay sharp at any zoom level.
-- Multiple trees, undo/redo, search, "open only" filter, light/dark theme, touch support.
-- **Backup**: export to JSON or Markdown and import from a file, or let the app back up to Google Drive by itself.
+- Multiple trees, undo/redo, search, "open only" filter, light/dark theme, five visual styles, touch support.
+- **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
+  what gets selected.
+- **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
 
 ## Tests
 
@@ -112,19 +175,26 @@ npm install
 npm test
 ```
 
-`npm test` runs three Playwright suites:
+`npm test` runs these Playwright suites:
 
 - `tests/run.js`: a guided scenario (rename, drag, reattach, undo, search, zoom, saving, import…).
+- `tests/features.js`: multiple selection, dependencies, focus, copy/paste, templates, agenda and reminders, every
+  export and import format, IndexedDB storage, two tabs at once, accessibility and the installable offline app.
 - `tests/folder.js`: the folder backup against a fake folder: choose, automatic copies, lost permission, stop.
 - `tests/folder-server.js`: the same backup through the local server (the Firefox path), against the real `tools/serve.js`.
 - `tests/drive.js`: the Google Drive backup against a fake Google sign-in and a fake Drive (no credentials needed):
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
-  consistent undo/redo). Configurable with `FUZZ_SEEDS` and `FUZZ_STEPS`.
+  consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
+
+The suites run in Chrome (or Playwright's Chromium when Chrome is not installed). `BROWSER=firefox` or
+`BROWSER=webkit` runs them in the other engines (`npx playwright install firefox webkit` once); `npm run test:browsers`
+runs the suites that do not depend on Chrome-only features.
 
 `npm run bench` measures frame times while dragging, zooming and panning big trees with a throttled CPU.
 
-The tests also run on GitHub Actions on every push to `main`.
+The tests also run on GitHub Actions on every push to `main` and on pull requests: every suite in Chrome, and the
+main scenario, the features and the fuzz test in Firefox and WebKit.
 
 ## Development notes
 
@@ -132,5 +202,5 @@ See [`DEVELOPMENT.md`](DEVELOPMENT.md): data model, structure of `index.html` an
 
 ## License
 
-Copyright © 2026 Jacopo Garau. **All rights reserved.** The code is visible for viewing purposes only; it may not
+Copyright © 2026 Jacopo Garau and Antonio Tangaro. **All rights reserved.** The code is visible for viewing purposes only; it may not
 be copied, modified or distributed without written permission. See [`LICENSE`](LICENSE).
