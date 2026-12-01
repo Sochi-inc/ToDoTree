@@ -1313,7 +1313,7 @@ function bubbleLoop() {
 }
 
 function animateToTargets(instant) {
-  cancelAnimationFrame(raf);
+  cancelAnimationFrame(raf); raf = 0;
   const from = {};
   for (const n of order) {
     const id = n.id, t = tgt[id];
@@ -1348,7 +1348,7 @@ function animateToTargets(instant) {
       c.x = f.x + (t.x - f.x) * e; c.y = f.y + (t.y - f.y) * e;
     }
     paint();
-    if (k < 1) raf = requestAnimationFrame(step);
+    raf = k < 1 ? requestAnimationFrame(step) : 0;
   };
   raf = requestAnimationFrame(step);
 }
@@ -1416,7 +1416,7 @@ function drawDeps() {
 function liveLayout() { layout(); for (const n of order) cur[n.id] = { ...tgt[n.id] }; paint(); }
 
 function resetScene() {
-  cancelAnimationFrame(raf);
+  cancelAnimationFrame(raf); raf = 0;
   for (const el of els.values()) el.remove(); els.clear();
   for (const p of paths.values()) p.remove(); paths.clear();
   for (const p of depPaths.values()) p.remove(); depPaths.clear();
@@ -2190,7 +2190,7 @@ window.addEventListener('pointermove', e => {
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved) {
       if (Math.hypot(dx, dy) < 5) return;
-      drag.moved = true; dragging = true; cancelAnimationFrame(raf); tb.hidden = true;
+      drag.moved = true; dragging = true; cancelAnimationFrame(raf); raf = 0; tb.hidden = true;
       for (const i of drag.ids) { const el = els.get(i); if (el) el.classList.add('drag'); }
     }
     drag.px = e.clientX; drag.py = e.clientY; bubSettled = false;
@@ -3479,7 +3479,7 @@ readStored().then(d => { if (d && (d.rev || 0) > baseRev && idle() && contentHas
 checkReminders();
 // The page is served by `npm start` (which adds the manifest): it can be installed and opened offline
 if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not installable, still works */ });
-window.__trees = { get data() { return data; }, save, render, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
+window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
 })();
 </script>
 </body>
