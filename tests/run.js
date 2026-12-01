@@ -1,5 +1,5 @@
 ﻿// Guided end-to-end scenario: loads index.html from file:// in a real browser and exercises the main features.
-const { launch } = require('./browser');
+const { launch, settle } = require('./browser');
 const nodePath = require('path'), os = require('os'), fs = require('fs');
 const path = nodePath.resolve(__dirname, '..', 'index.html');
 let failed = 0;
@@ -28,7 +28,7 @@ const countOverlaps = ns => {
   await page.goto(require('url').pathToFileURL(path).href);
   await page.waitForTimeout(500);
 
-  const nodes = async () => page.$$eval('.node', ns => ns.map(n => { const r = n.getBoundingClientRect(); return { id: n.dataset.id, t: n.querySelector('.txt').textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
+  const nodes = async () => (await settle(page), page.$$eval('.node', ns => ns.map(n => { const r = n.getBoundingClientRect(); return { id: n.dataset.id, t: n.querySelector('.txt').textContent, x: r.x, y: r.y, w: r.width, h: r.height }; })));
   let ns = await nodes();
   log(ns.length === 16, 'initial nodes = 16 (found ' + ns.length + ')');
   const root = ns.find(n => n.t.startsWith('Process'));

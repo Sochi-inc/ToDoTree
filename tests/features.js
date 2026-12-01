@@ -1,7 +1,7 @@
 // Newer features, end to end: multiple selection, dependencies, focus, copy/paste, templates, agenda and reminders,
 // exports and imports (OPML, FreeMind, Mermaid, calendar, images), storage in IndexedDB, two tabs at once, accessibility
 // and, with Chromium, the installable offline app served by `npm start`.
-const { launch, name: browserName } = require('./browser');
+const { launch, settle, name: browserName } = require('./browser');
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), nodePath = require('path');
 const root = nodePath.resolve(__dirname, '..');
@@ -25,7 +25,7 @@ const FAKE_NOTIFICATIONS = () => {
 };
 
 function helpers(page) {
-  const nodes = () => page.$$eval('.node', ns => ns.map(n => { const r = n.getBoundingClientRect(); return { id: n.dataset.id, t: n.querySelector('.txt').textContent, x: r.x, y: r.y, w: r.width, h: r.height }; }));
+  const nodes = async () => (await settle(page), page.$$eval('.node', ns => ns.map(n => { const r = n.getBoundingClientRect(); return { id: n.dataset.id, t: n.querySelector('.txt').textContent, x: r.x, y: r.y, w: r.width, h: r.height }; })));
   const find = async text => (await nodes()).find(n => n.t === text);
   const model = text => page.evaluate(t => {
     for (const tr of window.__trees.data.trees) { const f = n => (n.text === t ? n : n.children.map(f).find(Boolean)); const r = f(tr.root); if (r) return JSON.parse(JSON.stringify(r)); }
@@ -145,7 +145,12 @@ async function newPage(ctx, errors, tag) {
     log(top.filter(t => t === 'Testing and validation').length === 2 && top.indexOf('Testing and validation') === 3 && top.lastIndexOf('Testing and validation') === 4, 'Ctrl+D duplicates next to the original');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
     await h.select('Release');
-    await page.evaluate(() => { const dt = new DataTransfer(); dt.setData('text/plain', '- Pack\n  - Label\n- Ship'); document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true })); });
+    await page.evaluate(() => {
+      // Firefox ignores clipboardData in synthetic events and reads its own dataType/data fields instead
+      const text = '- Pack\n  - Label\n- Ship', dt = new DataTransfer();
+      dt.setData('text/plain', text);
+      document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, dataType: 'text/plain', data: text, bubbles: true }));
+    });
     await page.waitForTimeout(250);
     const rel2 = await h.model('Release');
     log(rel2.children.some(c => c.text === 'Pack' && c.children[0].text === 'Label') && rel2.children.some(c => c.text === 'Ship'), 'pasting a list from another app creates nodes');

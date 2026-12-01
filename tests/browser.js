@@ -12,4 +12,9 @@ async function launch() {
   try { return await pw.chromium.launch({ channel: 'chrome' }); } catch (e) { return pw.chromium.launch(); }
 }
 
-module.exports = { launch, name };
+// Waits until no animation is running (layout, view or zoom), so positions read afterwards are final
+async function settle(page, timeout = 5000) {
+  await page.waitForFunction(() => window.__trees && !window.__trees.busy, null, { timeout, polling: 'raf' });
+}
+
+module.exports = { launch, name, settle };
