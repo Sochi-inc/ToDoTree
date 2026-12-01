@@ -8,13 +8,13 @@ sharing or syncing.
 - **A single `index.html` file** with HTML + CSS + JS: no build, no framework, no CDN.
 - **Offline and local**: no network calls, with one exception: the optional Google Drive backup, which only talks to
   Google after the user connects it. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
-  written by earlier versions is still read and migrated).
-- **Automatic** saving (350 ms debounce) plus JSON / Markdown backups so data is never lost.
+  written by earlier versions is still read and migrated) and in IndexedDB (see *Storage and tabs*).
+- **Automatic** saving (350 ms debounce) plus exports and backups so data is never lost.
 - English UI. Node text is always written with `textContent` (never `innerHTML`) for safety.
 - Touch compatible (pointer events, pinch-zoom) and light/dark theme.
 
 ## Data model
-`data = { v, trees:[{ id, root }], current, theme, numbers, all, view:{x,y,k} }`
+`data = { v, rev, trees:[{ id, root }], templates:[{ id, name, root }], current, focus, theme, numbers, all, style, view:{x,y,k} }`
 - All trees live on **one shared canvas** with a single pan/zoom `view`. `all` = show every tree side by side
   (`true`, default) or only the `current` one; `current` follows the node you last selected. Per-tree views of older
   versions are dropped by `normalize()`.
@@ -25,21 +25,85 @@ sharing or syncing.
 - After using a checkbox or the tree list in the top bar the element is blurred, so shortcuts keep working.
 
 Node: `{ id, text, done, collapsed, children[], color?, dx?, dy?, prio? (1-3), due? ('YYYY-MM-DD'), start? ('YYYY-MM-DD'),
-rep? ('d'|'w'|'m'), items? [{t, d}] (checklist, max 100), tags? [string] (max 12), note? }`
+rep? ('d'|'w'|'m'), items? [{t, d}] (checklist, max 100), tags? [string] (max 12), note?, deps? [id] (max 20) }`
+- Ids are unique across **all** trees: `normalize()` shares one `seen` set, imports seed it with the ids in use and
+  `clean(x, seen, remap)` records the replaced ids so `fixDeps()` can point the dependencies at the new ones.
 - In nodes with children the "done" state is **derived** from the leaves (`stats` in `index()`); a parent's checkbox
   sets every leaf below it.
 - `dx/dy` are manual offsets **added along the branch**: moving a node also moves its subtree.
 - The order of siblings (left → right) is the sequence of steps; the numbering 1, 1.1, 1.2… is computed.
-- Any external data goes through `clean()` / `normalize()`.
+- Any external data goes through `clean()` / `normalize()` (templates through `cleanTemplate()`).
+- `rev` grows by one at every save; `focus` is the id of the focused node (or null); `templates` are not part of the
+  undo history.
 
 ## Structure of `index.html` (commented sections in the script)
-constants and state → data and persistence → history (undo/redo with JSON snapshots) → index and visibility →
-render (DOM, tree `layout()`, animation) → view (pan/zoom/fit) → selection and node toolbar → text editing →
-node actions → node card → interaction (drag, pan, pinch) → keyboard → import/export → UI → startup.
+constants and state → data and persistence → history (undo/redo) → index and visibility → render (DOM, tree
+`layout()`, dependency arrows, animation) → view (pan/zoom/fit) → selection and node toolbar → text editing → node
+actions → focus → dependencies → copy/paste → node card → interaction (drag, pan, pinch) → keyboard → import/export
+(OPML, FreeMind, Mermaid, ICS, image) → Google Drive → folder → templates → agenda and reminders → UI → startup.
 
 Internal rules: every model change goes through `commit()` (snapshot for undo) or `mutate(fn)`, then `render()` and
 `scheduleSave()`. `render()` reuses DOM elements by id and animates the nodes with `requestAnimationFrame`.
 Every model change (including collapse/expand) must go through `commit()` to be undoable.
+
+History: `snap()` keeps every tree as a JSON string and reuses the previous string of a tree that did not change
+(`snapCache`), so 200 steps cost memory only for the trees that changed. Compare snapshots with `sameSnap()`.
+
+## Storage and tabs
+`save()` writes `localStorage` (`trees:v1`) and IndexedDB (database `trees-fs`, store `kv`, key `data`; the same
+database keeps the folder handle). If `localStorage` is full the IndexedDB copy is enough; at startup and when another
+tab saves, `readStored()` takes the copy with the higher `rev`. `navigator.storage.persist()` is requested on the first
+click.
+
+Tabs: each save also writes `trees:rev` = `rev:tabId` and posts on the `trees` BroadcastChannel (the `storage` event
+covers `file://` pages). `baseRev`/`baseHash` are the revision and content hash this tab last saved or loaded. When
+another tab saved: an idle tab with no content changes takes the new data (`adoptStored`); a tab with changes shows
+`#conflict` instead of saving (load theirs, with Ctrl+Z back to ours, or keep ours). Changes that arrive while the tab is
+busy are handled by a 1.5 s check once it is idle (`remotePending`).
+
+## Selection, focus, dependencies
+- `selected` is the main node, `multi` the extra nodes picked with Shift/Ctrl/Cmd+click; `selIds()` returns the
+  selected branches without the nodes inside another selected branch. `select(id)` clears `multi`, `select(id, true)`
+  keeps it.
+- Focus: `shownRoots()` is the focused node or the roots of `shownTrees()`; `isTop(id)` (root or focused node) is
+  what `layout()`, `relax()` ranks, links and dragging treat as a top node. `vkids()` never hides the children of the
+  focused node. `render()` drops a focus whose node no longer exists.
+- Dependencies: `index()` fills `blockers` (node → dependencies not done yet). `drawDeps()` draws the arrows (`depPaths`)
+  after the layout and on every paint that moved something. `addDep()` refuses itself, its own branch and loops
+  (`dependsOn`). Picking ("Wait for…") is a mode (`picking`): the next pointerdown on a node ends it.
+- Accessibility: `#world` is `role=tree`; `updateNode()` sets `role=treeitem`, `aria-level`, `aria-posinset`,
+  `aria-setsize`, `aria-expanded`, `aria-selected` and a label (cached in `el._aria`); `#sr` announces the selection.
+
+## Copy, paste, templates
+`copySel()` puts a Markdown list (`text/plain`) and the full nodes (`application/x-todotree+json`) on the clipboard
+and in `clip`; `pasteFrom()` prefers the full nodes, then `clip`, then parses the text as a list (`parseMdNodes`).
+Keyboard fallbacks run when the browser sends no clipboard event (`clipEventAt`). `cloneFresh(node, fresh)` gives new
+ids and remaps the dependencies inside the copy; `fresh` (templates) also clears done states and drops dependencies
+pointing outside. `insertCopies()` adds copies under a node or as new trees in one undo step.
+
+## Export and import
+`#exp` dialog: JSON (trees + templates), Markdown, OPML (`toOpml`/`parseOpml`, Workflowy attributes `_note`,
+`_complete`, our own `start`/`due`/`priority`/`repeat`/`tags`/`color`, checklist as `type="checklist"` outlines),
+FreeMind `.mm` (`toMm`/`parseMm`: attributes, `button_ok` icon = done, rich-content notes), Mermaid (`toMermaid`),
+ICS (`toIcs`: all-day VEVENTs from start to due, RRULE for repeats, lines folded at 75 bytes) and images.
+"The current tree" is `exportRoot()`: the focused branch if any. XML is parsed with `DOMParser` and only text and
+attributes are read.
+
+Images: `sceneSvg()` redraws the visible scene as plain SVG (rects, circles, paths, text) from the computed styles of
+the real elements and the browser's own line breaks (`domLines`), so it matches every visual style without
+`foreignObject`; colors go through `toRgb()` (a 1×1 canvas resolves `color-mix()` & co.). `scenePng()` draws that SVG
+on a canvas at 2× (clamped to the browser's canvas limits).
+
+## Agenda and reminders
+`#agenda` (left panel) lists `agendaItems()` (open nodes with due or start dates) in groups; `index()` counts the late
+and due-today tasks for the badge. `revealNode()` leaves the focus if needed, expands the collapsed ancestors (undoable)
+and selects. Reminders use the Notification API (`trees:remind` in localStorage: on/off and the ids already notified
+today); `checkReminders()` runs at startup, every minute and when the tab becomes visible.
+
+## Installable app
+`tools/serve.js` adds `<link rel="manifest">` and an icon to the page it serves, and serves `/manifest.webmanifest`,
+`/icon.svg` and `/sw.js` (network first, cache fallback, never `/backup`). `index.html` registers the service worker
+only when that link is present, so the file opened from disk is unchanged.
 
 ## Bubbles and ceiling
 `layout()` computes the base positions (`baseT`, used for `dx/dy`) and then `relax()` pushes them apart like bubbles
@@ -104,11 +168,14 @@ Restore goes through `normalize()` and `commit()`, so it can be undone. `npm sta
 
 ## Interactions
 Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete: delete · arrows: navigate ·
-Ctrl+Z / Ctrl+Y: undo/redo · Ctrl+F: search · drag onto a node = reattach · drag into empty space = free position
-(and reorder if you pass a sibling) · "Tidy up" resets manual moves.
+Ctrl+Z / Ctrl+Y: undo/redo · Ctrl+F: search · Shift/Ctrl+click: select more · Ctrl+C/X/V: copy/cut/paste ·
+Ctrl+D: duplicate · F / Shift+F: focus / show everything · Esc: clear the selection, then close the agenda, then leave
+the focus · drag onto a node = reattach · drag into empty space = free position (and reorder if you pass a sibling) ·
+"Tidy up" resets manual moves.
 
 ## Tests
 `npm install` then `npm test` (Playwright + an installed Chrome; or `CHROME_PATH=<exe>`).
+`tests/browser.js` picks the browser (`BROWSER=chromium|firefox|webkit`; Chromium uses Chrome when installed).
 `tests/run.js` loads `index.html` from file:// and tries editing, drag, reattach, undo, collapse, search, zoom, saving,
 offline reload, new tree, Markdown import and the node card, and checks that there are no console errors. The tests
 expose the state through `window.__trees` (debug only).
@@ -116,9 +183,14 @@ In the tests, clicks must be scaled by the current zoom (`view.k`).
 `tests/fuzz.js` (also part of `npm test`; `FUZZ_SEEDS=1,2 FUZZ_STEPS=60 npm run test:fuzz`) performs random actions
 with the real mouse and keyboard and, after each one, checks: no overlaps, no node above the ceiling, valid model,
 DOM = visible nodes, undo/redo restoring the state. On failure it prints the seed and the actions to reproduce it.
+`tests/features.js` covers the newer features (selection, dependencies, focus, clipboard, templates, agenda,
+reminders with a fake Notification, every export/import, IndexedDB with a full localStorage, two tabs, the offline app).
 `tests/drive.js` tests the Drive backup against fakes; `tests/bench.js` (`npm run bench`) measures frame times.
-CI: `.github/workflows/test.yml` runs `npm test` on every push to `main` and on pull requests.
+The fuzz test also focuses, duplicates, deletes several nodes at once and links nodes; its invariants include a valid
+focus and dependencies that point at existing nodes.
+CI: `.github/workflows/test.yml` runs `npm test` in Chrome and `npm run test:browsers` in Firefox and WebKit on every
+push to `main` and on pull requests.
 
 ## Ideas not done yet
-PNG/SVG export · cross links between nodes (graph) · process templates · Markdown notes · multiple selection ·
-File System Access API to save directly to a `.json` file.
+Kanban and timeline (Gantt) views of the same tree · weights or estimates with a weighted progress · WebDAV / Nextcloud
+sync · Markdown notes · dragging several selected nodes at once · File System Access API to edit a `.json` file in place.

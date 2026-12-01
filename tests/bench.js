@@ -1,13 +1,13 @@
 // Smoothness benchmark (not part of `npm test`): drags a node across big trees with a throttled CPU and reports frame times.
 //   node tests/bench.js            BENCH_SIZES=300,600  BENCH_THROTTLE=6
-const { chromium } = require('playwright');
+const { launch } = require('./browser');
 const nodePath = require('path');
 const url = require('url').pathToFileURL(nodePath.resolve(__dirname, '..', 'index.html')).href;
 const SIZES = (process.env.BENCH_SIZES || '100,300,600').split(',').map(Number);
 const THROTTLE = Number(process.env.BENCH_THROTTLE || 6);
 
 (async () => {
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  const browser = await launch();
   for (const N of SIZES) {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } });
     await page.goto(url); await page.waitForTimeout(400);

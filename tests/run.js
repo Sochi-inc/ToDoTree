@@ -1,5 +1,5 @@
 ﻿// Guided end-to-end scenario: loads index.html from file:// in a real browser and exercises the main features.
-const { chromium } = require('playwright');
+const { launch } = require('./browser');
 const nodePath = require('path'), os = require('os'), fs = require('fs');
 const path = nodePath.resolve(__dirname, '..', 'index.html');
 let failed = 0;
@@ -19,7 +19,7 @@ const countOverlaps = ns => {
 };
 
 (async () => {
-  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+  const browser = await launch();
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 800 } });
   const page = await ctx.newPage();
   const errors = [];

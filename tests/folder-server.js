@@ -1,6 +1,6 @@
 // Folder backup through the local server (the path used by browsers without folder access, such as Firefox).
 // The real tools/serve.js runs on a spare port and the page runs with showDirectoryPicker removed.
-const { chromium } = require('playwright');
+const { launch } = require('./browser');
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), nodePath = require('path');
 const root = nodePath.resolve(__dirname, '..');
@@ -19,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   let browser;
   try {
     for (let i = 0; i < 50; i++) { try { if ((await fetch(URL_)).ok) break; } catch (e) { await wait(100); } }
-    browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+    browser = await launch();
     const page = await (await browser.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
     const errors = [];
     page.on('pageerror', e => errors.push('pageerror: ' + e.message));
