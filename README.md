@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo.svg" width="110" alt="ToDoTree logo: a root node with two child nodes">
+  </picture>
+</p>
+
 # ToDoTree
 
 Build **process trees and to-do trees** visually: draggable cloud-shaped nodes, with the root at the top and
