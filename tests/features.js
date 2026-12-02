@@ -251,6 +251,106 @@ async function newPage(ctx, errors, tag) {
     await ctx.close();
   }
 
+  // ================= free nodes: detach, attach by pushing under a node, delete =================
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 800 }, reducedMotion: 'reduce', acceptDownloads: true });
+    const errs = [];
+    const page = await newPage(ctx, errs, 'free');
+    const h = helpers(page);
+    await page.goto(fileUrl); await page.waitForTimeout(400);
+    await page.click('#fit'); await page.waitForTimeout(200);
+    const treeCount = () => page.evaluate(() => window.__trees.data.trees.length);
+    const isRootText = t => page.evaluate(t => window.__trees.data.trees.some(x => x.root.text === t), t);
+
+    // detach: the toolbar button and the D key
+    await h.select('Prototype');
+    const before = await h.find('Prototype');
+    await page.click('#tb [data-a=detach]'); await page.waitForTimeout(300);
+    const after = await h.find('Prototype');
+    log(await treeCount() === 2 && await isRootText('Prototype') && (await h.model('Prototype')).children.length === 2, 'Detach makes the branch a free node (a tree of its own) with its children');
+    log(!!after && Math.abs(after.x - before.x) < 3 && Math.abs(after.y - before.y) < 3, 'the detached node stays where it was on the screen');
+    log(!(await h.model('Process: product development')).children.some(c => c.text === 'Prototype'), 'and it is no longer a child of its old parent');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    log(await treeCount() === 1 && (await h.model('Process: product development')).children.some(c => c.text === 'Prototype'), 'undo puts it back in the hierarchy');
+    await h.select('Assembly'); await page.keyboard.press('d'); await page.waitForTimeout(300);
+    log(await isRootText('Assembly'), 'the D key detaches too');
+    await h.select('Assembly');
+    log(await page.isHidden('#tb [data-a=detach]'), 'a free node has no Detach button');
+
+    // attach a free node by pushing it under another node
+    const pushUnder = async (what, under, extra = 0) => {
+      await page.click('#fit'); await page.waitForTimeout(250);
+      const a = await h.find(what), b = await h.find(under), gx = a.x + a.w * 0.62, gy = a.y + a.h * 0.4;
+      await h.clear();
+      await page.mouse.move(gx, gy); await page.mouse.down();
+      const tx = b.x + b.w / 2 + (gx - a.x - a.w / 2);
+      await page.mouse.move(tx, b.y + b.h + 70 + (gy - a.y), { steps: 10 });
+      await page.mouse.move(tx, b.y + b.h + extra + (gy - a.y), { steps: 8 });
+      const lit = await page.evaluate(() => { const el = document.querySelector('.node.drop'); return el && el.querySelector('.txt').textContent; });
+      await page.mouse.up(); await page.waitForTimeout(300);
+      return lit;
+    };
+    let lit = await pushUnder('Assembly', 'Gather needs', 40);
+    log(!lit && await isRootText('Assembly'), 'close under a node, but not touching it: nothing happens');
+    lit = await pushUnder('Assembly', 'Gather needs', -4);
+    log(lit === 'Gather needs', 'pushing it up against the bottom of a node marks that node as the target');
+    log(!(await isRootText('Assembly')) && (await h.model('Gather needs')).children.some(c => c.text === 'Assembly'), 'released there, the free node becomes its child');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    log(await isRootText('Assembly'), 'undo frees it again');
+
+    // a whole tree can be attached the same way, and wait links inside the same branch go away
+    await page.evaluate(() => {
+      const A = window.__trees, d = A.data, f = (n, t) => (n.text === t ? n : n.children.map(c => f(c, t)).find(Boolean));
+      const asm = d.trees.find(t => t.root.text === 'Assembly').root, tp = f(d.trees[0].root, 'Test plan');
+      tp.deps = [asm.id]; A.render(); A.save();
+    });
+    await h.select('Test plan'); await page.keyboard.press('d'); await page.waitForTimeout(300);
+    lit = await pushUnder('Assembly', 'Test plan', -4);
+    const tp2 = await h.model('Test plan');
+    log(lit === 'Test plan' && tp2.children.some(c => c.text === 'Assembly') && !tp2.deps, 'attaching drops a wait link that would point inside its own branch');
+    log(/wait link/.test(await page.textContent('#toast')), 'and says so');
+
+    // Delete works on free nodes and whole trees, and Ctrl+Z brings them back
+    const n0 = await treeCount();
+    await h.select('Test plan'); await page.keyboard.press('Delete'); await page.waitForTimeout(250);
+    log(await treeCount() === n0 - 1 && !(await h.find('Test plan')) && !(await h.find('Assembly')), 'Delete on a free node removes it (with what is under it)');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(250);
+    log(await treeCount() === n0 && !!(await h.find('Test plan')), 'Ctrl+Z brings it back');
+    await h.select('Process: product development'); await page.keyboard.press('Backspace'); await page.waitForTimeout(250);
+    log(!(await h.find('Process: product development')) && /Tree deleted/.test(await page.textContent('#toast')), 'Delete / Backspace on a root deletes its tree');
+    await page.keyboard.press('ControlOrMeta+z'); await page.waitForTimeout(250);
+    log(!!(await h.find('Process: product development')), 'and undo restores the whole tree');
+
+    // deleting a node that another one waits for removes the wait link too
+    await page.evaluate(() => {
+      const A = window.__trees, f = (n, t) => (n.text === t ? n : n.children.map(c => f(c, t)).find(Boolean)), r = A.data.trees[0].root;
+      f(r, 'Execution and report').deps = [f(r, 'Delivery').id]; A.render(); A.save();
+    });
+    await h.select('Delivery'); await page.keyboard.press('Delete'); await page.waitForTimeout(200);
+    log(!(await h.model('Execution and report')).deps, 'deleting a node also removes the links of the nodes that waited for it');
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    log(((await h.model('Execution and report')).deps || []).length === 1, 'and undo brings the link back');
+
+    // the date field of the toolbar gives the keyboard back to the tree
+    await h.select('Documentation');
+    await page.fill('#due', '2026-12-24'); await page.waitForTimeout(150);
+    log(await page.evaluate(() => document.activeElement.id !== 'due'), 'after picking a due date in the toolbar the keys reach the tree again');
+    await page.keyboard.press('Delete'); await page.waitForTimeout(200);
+    log(!(await h.find('Documentation')), 'so Delete works right away');
+
+    // an old "Undo" in a toast never undoes a later step
+    await h.select('Delivery'); await page.keyboard.press('Delete'); await page.waitForTimeout(150);
+    await h.select('Design'); await page.keyboard.press('Tab'); await page.keyboard.type('Fresh'); await page.keyboard.press('Enter'); await page.waitForTimeout(200);
+    log(await page.isHidden('#toast button'), 'the "Undo" of an older toast goes away after another change');
+
+    // calendar: semicolons are escaped
+    await page.evaluate(() => { const A = window.__trees, f = (n, t) => (n.text === t ? n : n.children.map(c => f(c, t)).find(Boolean)), x = A.data.trees.map(t => f(t.root, 'Layout and detail')).find(Boolean); x.text = 'A; B, C'; x.due = '2026-12-20'; A.render(); });
+    log(/SUMMARY:A\\; B\\, C/.test(await page.evaluate(() => window.__trees.toIcs().text)), 'calendar export escapes ";" and ","');
+
+    log(errs.length === 0, 'no console errors (free nodes)' + (errs.length ? ': ' + errs.join(' ; ') : ''));
+    await ctx.close();
+  }
+
   // ================= storage: IndexedDB when localStorage is full =================
   {
     const errs = [];

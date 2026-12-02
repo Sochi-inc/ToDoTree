@@ -39,6 +39,11 @@ const snapshot = page => page.evaluate(() => {
   for (const tr of d.trees) (function w(n) {                                                // dependencies point at existing nodes
     if (n.deps && n.deps.some(x => !ids.has(x) || x === n.id)) bad++; n.children.forEach(w);
   })(tr.root);
+  const branch = new Map();                                                                 // node id -> ids of its whole branch
+  for (const tr of d.trees) (function w(n) { const s = new Set([n.id]); n.children.forEach(c => w(c).forEach(x => s.add(x))); branch.set(n.id, s); return s; })(tr.root);
+  for (const tr of d.trees) (function w(n, up) {                                            // nobody waits for a node of its own branch
+    if (n.deps && n.deps.some(x => up.includes(x) || branch.get(n.id).has(x))) bad++; n.children.forEach(c => w(c, up.concat(n.id)));
+  })(tr.root, []);
   if (!d.trees.some(t => t.id === d.current)) bad++;                                       // the current tree must exist
   const nodes = [...document.querySelectorAll('.node')].map(el => {
     const r = el.getBoundingClientRect(), m = el.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
@@ -188,11 +193,25 @@ async function run(seed) {
       const g = grab(cur); await page.mouse.click(g.x, g.y);
       return '"' + a.t + '" waits for "' + b.t + '"';
     },
+    async detach() {
+      const ns = await visibleNodes(); if (ns.length < 3) return null;
+      const n = pick(ns); if (!(await select(n))) return null;
+      await page.keyboard.press('d'); return 'detach "' + n.t + '"';
+    },
+    async pushUnder() {                                // drag a node (a free one too) up against the bottom of another one
+      const ns = await visibleNodes(); if (ns.length < 3) return null;
+      const a = pick(ns), b = pick(ns.filter(n => n !== a)), g = grab(a);
+      if (!(await reachable(a))) return null;
+      await page.mouse.move(g.x, g.y); await page.mouse.down();
+      await page.mouse.move(b.x + b.w / 2 + (g.x - a.x - a.w / 2), b.y + b.h + 30 + (g.y - a.y), { steps: 8 });
+      await page.mouse.move(b.x + b.w / 2 + (g.x - a.x - a.w / 2), b.y + b.h - 4 + (g.y - a.y), { steps: 6 }); await page.mouse.up();
+      return 'push "' + a.t + '" under "' + b.t + '"';
+    },
     async zoom() { await page.mouse.move(700, 450); await page.mouse.wheel(0, rand() < 0.5 ? -200 : 200); return 'zoom'; },
     async fit() { await page.click('#fit'); return 'fit'; },
   };
-  const mutating = new Set(['dragFree', 'dragOnto', 'addChild', 'addSibling', 'toggleDone', 'remove', 'fold', 'card', 'newTree', 'deleteTree', 'duplicate', 'multiDelete', 'link']);
-  const names = Object.keys(actions), weights = { dragFree: 4, dragOnto: 3, addChild: 3, addSibling: 2, toggleDone: 1, remove: 1, fold: 1, card: 4, newTree: 2, deleteTree: 1, toggleAll: 1, switchTree: 1, reorder: 1, zoom: 1, fit: 1, focus: 2, duplicate: 1, multiDelete: 1, link: 2 };
+  const mutating = new Set(['dragFree', 'dragOnto', 'addChild', 'addSibling', 'toggleDone', 'remove', 'fold', 'card', 'newTree', 'deleteTree', 'duplicate', 'multiDelete', 'link', 'detach', 'pushUnder']);
+  const names = Object.keys(actions), weights = { dragFree: 4, dragOnto: 3, addChild: 3, addSibling: 2, toggleDone: 1, remove: 1, fold: 1, card: 4, newTree: 2, deleteTree: 1, toggleAll: 1, switchTree: 1, reorder: 1, zoom: 1, fit: 1, focus: 2, duplicate: 1, multiDelete: 1, link: 2, detach: 2, pushUnder: 3 };
   const bag = names.flatMap(n => Array(weights[n]).fill(n));
 
   let fail = null;

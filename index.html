@@ -574,6 +574,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" data-a="focus" title="Show only this branch (F)">Focus</button>
     <button class="btn" data-a="link" title="Pick a node that must be done before this one">Wait for…</button>
     <button class="btn" data-a="tpl" title="Save this branch as a reusable template">Save as template</button>
+    <button class="btn" data-a="detach" title="Take it out of the hierarchy: it becomes a free node (D)">Detach</button>
     <i class="sep"></i>
     <button class="btn danger" data-a="del">Delete</button>
   </div>
@@ -725,7 +726,7 @@ body.picking #stage{cursor:crosshair}
 
 <div id="sr" class="sr-only" aria-live="polite"></div>
 <div id="toast" hidden></div>
-<div id="hint"><b>Double click</b> card · <b>Tab</b> child · <b>Enter</b> sibling · <b>Space</b> done · <b>F</b> focus · <b>Shift+click</b> select more · <b>Drag</b> onto a node to move it</div>
+<div id="hint"><b>Double click</b> card · <b>Tab</b> child · <b>Enter</b> sibling · <b>Space</b> done · <b>F</b> focus · <b>Shift+click</b> select more · <b>Drag</b> under a node to attach it · <b>D</b> detach</div>
 <input type="file" id="file" accept=".json,.md,.txt,.markdown,.opml,.mm,.xml" hidden>
 
 <script>
@@ -743,6 +744,9 @@ const PALETTE = ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#a855f7', '#06b6d4
 const ROOT_COLOR = '#475569';
 const GAP_X = 26, GAP_Y = 64, GAP_TREE = 120, ANIM = 240, BUBBLE = 14, CEIL = 0, FROZEN = 100, GRID = 28;   // CEIL = ceiling: minimum y; GRID = snap grid step (same as the background)
 const toGrid = v => Math.round(v / GRID) * GRID;
+// Attaching by pushing a node under another one: within PUSH_IN px of its bottom edge it becomes the drop target;
+// within PUSH_NEAR px the other node already stops yielding, so it can be reached
+const PUSH_IN = 6, PUSH_NEAR = BUBBLE + 26;
 const PRIO = ['', 'Low', 'Medium', 'High'];
 const STYLES = ['glass', 'minimal', 'bold', 'blueprint', 'brutal'];      // visual styles (html[data-style])
 const NS = 'http://www.w3.org/2000/svg';
@@ -1011,7 +1015,7 @@ function snap() {
   return { c: data.current, t };
 }
 const sameSnap = (a, b) => !!a && !!b && a.c === b.c && a.t.length === b.t.length && a.t.every((x, i) => x.id === b.t[i].id && x.s === b.t[i].s);
-function pushHist(s) { hist.push(s); if (hist.length > 200) hist.shift(); redoStack.length = 0; }
+function pushHist(s) { hist.push(s); if (hist.length > 200) hist.shift(); redoStack.length = 0; staleUndoToast(); }
 const commit = () => pushHist(snap());
 
 function restore(s) {
@@ -1019,7 +1023,7 @@ function restore(s) {
   data.current = data.trees.some(t => t.id === s.c) ? s.c : data.trees[0].id;
   render(); scheduleSave();                          // render() adds/removes the nodes of trees that appeared/disappeared
 }
-function undo() { finishEdit(false); if (!hist.length) return; redoStack.push(snap()); restore(hist.pop()); }
+function undo() { finishEdit(false); if (!hist.length) return; staleUndoToast(); redoStack.push(snap()); restore(hist.pop()); }
 function redo() { finishEdit(false); if (!redoStack.length) return; hist.push(snap()); restore(redoStack.pop()); }
 function mutate(fn) { commit(); fn(); render(); scheduleSave(); }
 
@@ -1299,7 +1303,8 @@ function bubbleLoop() {
     if (drag.ids.has(id)) { r[id] = { ...cur[id] }; rank[id] = FROZEN; continue; }
     const t = tgt[id]; r[id] = { ...t };
     if (isTop(id)) rank[id] = FROZEN;                      // roots stay put (but still push the other nodes away)
-    else if (px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) rank[id] = FROZEN;   // reattach target: it does not run away
+    else if (id === drag.target || id === drag.near) rank[id] = FROZEN;   // (possible) attach target: it does not run away
+    else if (px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) rank[id] = FROZEN;
   }
   relax(r, ids, rank);
   let maxMove = 0;
@@ -1623,7 +1628,7 @@ function updateToolbar() {
   tb.querySelector('[data-a=focus]').textContent = n.id === data.focus ? 'Unfocus' : 'Focus';
   tb.querySelector('[data-a=link]').hidden = many || rootNode;
   tb.querySelector('[data-a=sib]').hidden = rootNode || many;
-  tb.querySelector('[data-a=del]').hidden = rootNode && !many;
+  tb.querySelector('[data-a=detach]').hidden = !selIds().some(id => !isRoot(id));
   tb.querySelector('[data-a=prio]').textContent = 'Priority: ' + (n.prio ? PRIO[n.prio] : '—');
   $('#due').value = n.due || '';
   const nt = $('#note'); nt.hidden = !noteOpen; if (document.activeElement !== nt) nt.value = n.note || '';
@@ -1688,12 +1693,7 @@ function addSibling(id) {
   if (!p) return addNode(byId.get(id));
   addNode(p, p.children.findIndex(c => c.id === id) + 1);
 }
-function delNode(id) {
-  if (isRoot(id)) { toast('The root cannot be deleted: use "Delete" at the top to remove the whole tree'); return; }
-  const p = byId.get(parentOf.get(id)), i = p.children.findIndex(c => c.id === id);
-  commit(); p.children.splice(i, 1); multi.clear(); selected = p.id; render(); scheduleSave();
-  toast('Node deleted', 'Undo', undo);
-}
+const delNode = id => delNodes([id]);
 // Sets "done" on every leaf under n; repeating leaves do not stay done: they advance to the next due date
 function applyDone(n, target) {
   const reps = [];
@@ -1713,19 +1713,32 @@ function toggleDone(id) {
 }
 function toggleCollapse(id) { const n = byId.get(id); commit(); n.collapsed = !n.collapsed; render(); scheduleSave(); }
 
-// Several selected nodes: delete them, or mark them all done (or all not done if they already are) in one undo step
+// Deletes the selected nodes with their branches in one undo step. A root (also a free node, which is the root of a
+// tree of its own) takes its whole tree with it; the canvas always keeps at least one tree.
 function delNodes(ids) {
-  const list = ids.filter(id => !isRoot(id));
-  if (list.length <= 1) { if (list.length) delNode(list[0]); else if (ids.length) delNode(ids[0]); return; }
-  commit();
-  let next = null;
+  const list = ids.filter(id => byId.has(id)); if (!list.length) return;
+  finishEdit(false); commit();
+  const lone = list.length === 1 && !byId.get(list[0]).children.length;   // a single node, maybe a free one
+  let next = null, trees = 0;
   for (const id of list) {
+    if (isRoot(id)) {
+      const i = data.trees.findIndex(t => t.id === treeIdOf.get(id));
+      if (i >= 0) { data.trees.splice(i, 1); trees++; }
+      continue;
+    }
     const p = byId.get(parentOf.get(id));
     p.children = p.children.filter(c => c.id !== id);
     if (!next && !list.includes(p.id)) next = p.id;
   }
-  multi.clear(); selected = next; render(); scheduleSave();
-  toast(list.length + ' nodes deleted' + (list.length < ids.length ? ' (roots stay)' : ''), 'Undo', undo);
+  if (!data.trees.length) data.trees.push({ id: uid(), root: mk('New process') });
+  if (!data.trees.some(t => t.id === data.current)) data.current = data.trees[0].id;
+  const gone = new Set(); list.forEach(id => idsOf(byId.get(id)).forEach(x => gone.add(x)));
+  fixDeps(data.trees.map(t => t.root), null, v => !gone.has(v));   // nobody waits for a node that no longer exists
+  multi.clear(); selected = next;
+  render(); scheduleSave();                                 // render() drops the selection if `next` went away too
+  const nodes = list.length - trees, many = (c, one) => c === 1 ? '1 ' + one : c + ' ' + one + 's';
+  toast(list.length === 1 ? (trees && !lone ? 'Tree deleted' : 'Node deleted')
+    : [nodes && many(nodes, 'node'), trees && many(trees, 'tree')].filter(Boolean).join(' and ') + ' deleted', 'Undo', undo);
 }
 function toggleDoneMany(ids) {
   if (ids.length === 1) return toggleDone(ids[0]);
@@ -1831,8 +1844,8 @@ function copySel(cb, cut) {
   if (cb) { cb.setData('text/plain', md); try { cb.setData(CLIP_MIME, JSON.stringify({ app: 'trees', nodes })); } catch (e) { /* ignore */ } }
   else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(md).catch(() => { /* the copy still works inside the app */ });
   const what = nodes.length === 1 ? '"' + nodes[0].text + '"' : nodes.length + ' branches';
-  if (cut && ids.every(id => !isRoot(id))) { delNodes(ids); toast('Cut ' + what + ': Ctrl+V pastes it under the selected node', 'Undo', undo); }
-  else toast('Copied ' + what + (cut ? ' (a root cannot be cut)' : ''));
+  if (cut) { delNodes(ids); toast('Cut ' + what + ': Ctrl+V pastes it under the selected node', 'Undo', undo); }
+  else toast('Copied ' + what);
   return true;
 }
 function pasteFrom(cb) {
@@ -1941,7 +1954,7 @@ function fillCard() {
   card.querySelectorAll('#c-sw .sw').forEach(b => b.classList.toggle('on', (b.dataset.color || '') === (n.color || '')));
   renderItems(); renderTags(); renderDeps();
   $('#c-note').value = n.note || '';
-  $('#c-del').hidden = isRoot(n.id);
+  $('#c-del').textContent = isRoot(n.id) && kids ? 'Delete tree' : 'Delete node';
 }
 
 function itemsCount() {
@@ -2083,12 +2096,66 @@ function bindCard() {
   window.addEventListener('resize', () => { if (cardId) placeCard(); });
 }
 
+// Attaches the branch `id` under `tid` as its last child. A root (a free node, or a whole tree) leaves its own tree and
+// joins the other one.
 function reparent(id, tid) {
-  const n = byId.get(id), np = byId.get(tid), op = byId.get(parentOf.get(id));
+  const n = byId.get(id), np = byId.get(tid);
+  if (!n || !np || id === tid || ancestors(tid).includes(id)) return;
   commit();
-  op.children = op.children.filter(c => c !== n); np.children.push(n); np.collapsed = false;
-  delete n.dx; delete n.dy; selected = id;
+  if (isRoot(id)) data.trees = data.trees.filter(t => t.id !== treeIdOf.get(id));
+  else { const op = byId.get(parentOf.get(id)); op.children = op.children.filter(c => c !== n); }
+  np.children.push(n); np.collapsed = false;
+  delete n.dx; delete n.dy;
+  data.current = treeIdOf.get(tid);
+  index();
+  const dropped = dropBranchDeps(n);
+  multi.clear(); selected = id;
   render(); scheduleSave();
+  toast('"' + n.text + '" is now under "' + np.text + '"' + (dropped ? ' (' + dropped + ' wait link' + (dropped > 1 ? 's' : '') + ' inside the same branch removed)' : ''), 'Undo', undo);
+}
+// A node cannot wait for a node of its own branch (see addDep): after a move, the links that became like that go away.
+// Only the moved branch can be involved: it is the only part whose ancestors changed. Needs a fresh index().
+function dropBranchDeps(branch) {
+  const inside = idsOf(branch), up = new Set(ancestors(branch.id));
+  let dropped = 0;
+  const prune = (n, bad) => {
+    if (!n.deps) return;
+    const keep = n.deps.filter(d => !bad(d)); dropped += n.deps.length - keep.length;
+    if (keep.length) n.deps = keep; else delete n.deps;
+  };
+  for (const id of inside) { const n = byId.get(id), anc = new Set(ancestors(id)); prune(n, d => anc.has(d) || ancestors(d).includes(id)); }
+  for (const id of up) prune(byId.get(id), d => inside.has(d));
+  return dropped;
+}
+
+// Takes the selected branches out of their hierarchy: each one becomes a free node (the root of a tree of its own),
+// right where it is on the screen. Dependencies stay, since they work between trees.
+function detachNodes(ids) {
+  const list = ids.filter(id => byId.has(id) && !isRoot(id));
+  if (!list.length) { if (ids.length) toast('It is already a free node'); return; }
+  finishEdit(true); commit();
+  const at = {}, keep = {};
+  for (const id of Object.keys(cur)) keep[id] = { ...cur[id] };       // where everything is now
+  if (data.focus && list.some(id => ancestors(id).includes(data.focus))) data.focus = null;   // it would leave the focused branch
+  for (const id of list) {
+    const n = byId.get(id), p = byId.get(parentOf.get(id));
+    at[id] = cur[id] ? { x: cur[id].x, y: cur[id].y } : null;
+    p.children = p.children.filter(c => c !== n);
+    delete n.dx; delete n.dy;
+    data.trees.push({ id: uid(), root: n });                            // at the end: the other trees do not shift
+  }
+  multi.clear(); selected = list[0];
+  render({ instant: true });                                            // works out where each new tree would start…
+  for (const id of list) {
+    const n = byId.get(id), b = baseT[id], a = at[id];
+    if (a && b) { n.dx = Math.round(a.x - b.x); n.dy = Math.round(Math.max(CEIL, a.y) - b.y); }   // …and keeps it in place
+  }
+  for (const id of Object.keys(keep)) if (cur[id]) Object.assign(cur[id], { x: keep[id].x, y: keep[id].y });
+  render(); scheduleSave();                                             // the rest of the old tree closes the gap smoothly
+  const shown = list.filter(id => els.has(id));                         // with "All trees" off the new trees are not on screen
+  if (shown.length) setSelection(shown);
+  toast((list.length === 1 ? '"' + byId.get(list[0]).text + '" is now a free node' : list.length + ' branches are now free nodes') +
+    (shown.length ? ': push one under another node to attach it again' : ', each one a tree of its own (see the tree list)'), 'Undo', undo);
 }
 
 // Drop in free space: the node stays where you leave it; passing a sibling changes the order.
@@ -2204,19 +2271,38 @@ window.addEventListener('pointermove', e => {
     for (const i of drag.ids) {
       const s = drag.start[i]; if (s && cur[i]) { cur[i].x = s.x + dxw; cur[i].y = s.y + dyw; }
     }
-    paint();
-    if (!bub) bub = requestAnimationFrame(bubbleLoop);
     let tid = null;
-    if (!isTop(drag.id)) {
-      // target = node (at its resting position) under the pointer
+    drag.near = null;
+    if (drag.id !== data.focus) {
       const sr = stage.getBoundingClientRect();
       const px = (e.clientX - sr.left - view.x) / view.k, py = (e.clientY - sr.top - view.y) / view.k;
-      for (let i = order.length - 1; i >= 0; i--) {
+      // 1. a node pushed from below: the top edge of the dragged node presses into the bottom of another node. This
+      //    works for free nodes and whole trees too. The unsnapped position is used, so the grid does not skip it.
+      const s = drag.start[drag.id], me = s && cur[drag.id];
+      if (me) {
+        const rx = s.x + dx / view.k, ry = Math.max(CEIL, s.y + dy / view.k);
+        let bestIn = 0, bestNear = 0;
+        for (const n of order) {
+          const id = n.id, t = tgt[id];
+          if (drag.ids.has(id) || id === parentOf.get(drag.id)) continue;
+          const ox = Math.min(rx + me.w, t.x + t.w) - Math.max(rx, t.x);
+          if (ox < 0.4 * Math.min(me.w, t.w)) continue;                    // mostly under it, not beside it
+          const depth = t.y + t.h - ry;                                     // how far it is pushed in
+          if (depth > t.h * 0.7) continue;                                  // that is on top of it, not under it
+          if (depth >= -PUSH_IN && ox > bestIn) { tid = id; bestIn = ox; }
+          else if (depth >= -PUSH_NEAR && ox > bestNear) { drag.near = id; bestNear = ox; }   // close: it stops running away
+        }
+        if (tid) drag.near = tid;
+      }
+      // 2. a child dropped right onto another node (pointer over it), as before
+      if (!tid && !isTop(drag.id)) for (let i = order.length - 1; i >= 0; i--) {
         const id = order[i].id, t = tgt[id];
         if (drag.ids.has(id) || id === parentOf.get(drag.id)) continue;
         if (px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) { tid = id; break; }
       }
     }
+    paint();
+    if (!bub) bub = requestAnimationFrame(bubbleLoop);
     if (tid !== drag.target) {
       if (drag.target && els.get(drag.target)) els.get(drag.target).classList.remove('drop');
       if (tid) els.get(tid).classList.add('drop');
@@ -2319,6 +2405,7 @@ document.addEventListener('keydown', e => {
     case 'Delete': case 'Backspace': e.preventDefault(); delNodes(selIds()); break;
     case ' ': e.preventDefault(); toggleDoneMany(selIds()); break;
     case 'F2': e.preventDefault(); openCard(id); break;
+    case 'd': case 'D': if (!e.altKey) { e.preventDefault(); detachNodes(selIds()); } break;
     case 'Escape': if (multi.size) select(id); else select(null); break;
     case 'ArrowDown': { e.preventDefault(); const c = vkids(n)[0]; if (c) select(c.id); break; }
     case 'ArrowUp': { e.preventDefault(); const p = vparent.get(id); if (p) select(p); break; }
@@ -2540,7 +2627,7 @@ function toMermaid(root) {
 }
 
 // ---------- Calendar (.ics): open tasks with dates, as all-day events ----------
-const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsEsc = t => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 function icsFold(line) {                                   // lines longer than 75 bytes go on, after a space, on the next line
   const enc = new TextEncoder(); if (enc.encode(line).length <= 75) return line;
   const parts = []; let cur = '', len = 0;
@@ -3363,11 +3450,14 @@ function bindAgenda() {
    UI: toast, bar, theme
    ===================================================================== */
 function toast(msg, label, fn) {
-  const t = $('#toast'); t.textContent = '';
+  const t = $('#toast'); t.textContent = ''; t._undo = fn === undo;
   const s = document.createElement('span'); s.textContent = msg; t.append(s);
   if (label) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); }
   t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 5500);
 }
+
+// A toast's "Undo" undoes the last step: once the history moves on it would undo something else, so it goes away
+function staleUndoToast() { const t = $('#toast'); if (t._undo && !t.hidden) { t.hidden = true; t._undo = false; } }
 
 function applyLook() { document.documentElement.dataset.theme = data.theme; document.documentElement.dataset.style = data.style; }
 
@@ -3428,12 +3518,14 @@ function bindUI() {
       case 'focus': n.id === data.focus ? focusUp() : setFocus(n.id); break;
       case 'link': startPick(n.id, false); break;
       case 'tpl': openTemplates(); break;
+      case 'detach': detachNodes(selIds()); break;
       case 'del': delNodes(selIds()); break;
     }
   });
   $('#due').addEventListener('change', e => {
     if (!selected) return; const v = e.target.value;
     mutate(() => { for (const id of selIds()) { const n = byId.get(id); if (v) n.due = v; else delete n.due; } });
+    e.target.blur();                                         // so Delete, Ctrl+Z & co. reach the tree again
   });
   let noteSnap = null;
   $('#note').addEventListener('focus', () => { noteSnap = snap(); });
