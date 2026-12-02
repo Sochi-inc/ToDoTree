@@ -16,7 +16,7 @@ copy in IndexedDB that takes over when `localStorage` is full).
 | Close the card | `Esc`, **Close**, `Enter` in the title, or click elsewhere |
 | New child / sibling | `Tab` / `Enter` |
 | Mark as done | `Space` (on a parent it sets every leaf below it) |
-| Delete | `Delete` |
+| Delete | `Delete` / `Backspace` (on a root or a free node it removes its whole tree); `Ctrl+Z` brings it back |
 | Select several nodes | `Shift+click` (or `Ctrl`/`Cmd+click`); `Delete`, `Space`, color and priority apply to all of them |
 | Copy / cut / paste a branch | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` (pastes under the selected node) |
 | Duplicate a branch | `Ctrl+D` |
@@ -25,7 +25,8 @@ copy in IndexedDB that takes over when `localStorage` is full).
 | Move between nodes | arrow keys |
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Search | `Ctrl+F` |
-| Reattach to another branch | drag a node **onto** another one |
+| Attach under another node | drag a node **under** another one and push it against its bottom edge (that node gets a dashed outline); it works for free nodes and whole trees too. Dropping a node right **onto** another one also works |
+| Detach (make it a free node) | `D` or **Detach** in the toolbar: the branch leaves its hierarchy and becomes a tree of its own, where it is |
 | Free position | drag a node into empty space (passing a sibling reorders it) |
 | Move without the grid | hold `Alt` while dragging |
 | Reset manual moves | **Tidy up** button |

@@ -167,11 +167,21 @@ Restore goes through `normalize()` and `commit()`, so it can be undone. `npm sta
 `tests/drive.js` replaces Google with Playwright routes (a stub of the sign-in script and an in-memory Drive).
 
 ## Interactions
-Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete: delete · arrows: navigate ·
+Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete/Backspace: delete (a root takes its tree) ·
+D: detach (the branch becomes a free node, i.e. a tree of its own) · arrows: navigate ·
 Ctrl+Z / Ctrl+Y: undo/redo · Ctrl+F: search · Shift/Ctrl+click: select more · Ctrl+C/X/V: copy/cut/paste ·
 Ctrl+D: duplicate · F / Shift+F: focus / show everything · Esc: clear the selection, then close the agenda, then leave
-the focus · drag onto a node = reattach · drag into empty space = free position (and reorder if you pass a sibling) ·
-"Tidy up" resets manual moves.
+the focus · drag under a node and push its bottom edge = attach (roots too) · drag onto a node = reattach (non-roots) ·
+drag into empty space = free position (and reorder if you pass a sibling) · "Tidy up" resets manual moves.
+
+Free nodes are not a separate concept: a free node is the root of a tree of its own. `detachNodes()` moves branches
+into new trees at the end of `data.trees` (so the other trees do not shift) and sets the new root's `dx/dy` so it stays
+where it was. Attaching is `reparent()`, which also accepts a root (its tree is removed) and then `dropBranchDeps()`
+removes wait links that now point inside the same branch (the rule `addDep()` enforces). While dragging, the target
+"pushed from below" is found from the unsnapped position (`PUSH_IN`); a node within `PUSH_NEAR` is `drag.near` and is
+frozen in `bubbleLoop()` so it does not run away from the node that is pushing it. `delNodes()` deletes nodes and,
+for roots, their trees (one undo step; an empty canvas gets a new tree). A toast's "Undo" disappears as soon as the
+history changes (`staleUndoToast()`), so it never undoes a later step.
 
 ## Tests
 `npm install` then `npm test` (Playwright + an installed Chrome; or `CHROME_PATH=<exe>`).
