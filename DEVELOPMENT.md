@@ -185,17 +185,7 @@ tab are not announced twice. `hookPost()` posts JSON; if the browser refuses it 
 form field `payload` with `mode: 'no-cors'` (no readable answer). Slack URLs go straight to the form. Caveat: a
 service that allows the CORS preflight but not the response gets both posts. `tests/webhook.js` uses a real local
 server for the no-CORS case, because responses faked by Playwright routes skip the browser's CORS check.
-Notion (`sendNotion`, `notionSend`): the user's internal integration secret and the link of the page that holds what
-is sent are in `trees:send` (`notion.token`, `notion.page`); `notionPageId()` takes the id from a link (or from `?p=`
-for a page opened as a preview). Calls use `Notion-Version` `NOTION_VERSION` (2026-03-11: `position` instead of
-`after`, `in_trash` instead of `archived`) and wait as asked on 429. Per sent branch `notion.pages[nodeId]` keeps
-the page id, the page it was made under (`under`: choosing another page makes a new copy) and per node the block id,
-the node it went under (`par`, `''` = the page) and the hash `h` of `notionBlock()`. Notion cannot move blocks, so
-`sendNotion` first deletes the blocks whose node left the branch or changed parent (only the topmost: the rest go
-with it), then for each level reads the real children back (`nChildren`), keeps the to-dos still there in an
-order compatible with the tree (greedy), deletes and makes again the others, patches those whose hash changed and
-adds the new ones in runs of up to 100 (`position` `start` or `after_block`). Blocks the user added in Notion are
-never touched. `tests/notion.js` fakes the API with ordered pages and blocks, cursors of 3 and a 429.
+
 
 ## Two-way sync
 Section "TWO-WAY SYNC WITH OTHER APPS". A link (`trees:sync` → `links[]`: `svc`, `node`, `remote`, `base`, `title`,
@@ -225,6 +215,14 @@ link knows are fetched from `/tasks/completed/by_completion_date`), then increme
 `item_reorder` with `child_order` = position + 1, `project_update`). Priority 1–4 ↔ none/Low/Medium/High; labels ↔
 tags; description ↔ note; `due.is_recurring` with "every day/week/month" ↔ repeat. `tests/todoist.js` fakes the
 Sync API with versions per object.
+Notion adapter: a page of nested `to_do` blocks; the user's internal integration secret and a page link are in
+`trees:sync` (`svc.notion`). `notionBlock()` writes a node (text, a date mention, then in gray repeat, priority,
+waits for, tags, and on the next lines the note and the checklist) and `notionFields()` reads it back (the checklist
+lines are left out of the note). Pull reads the page (`last_edited_time`, which counts minutes, so it is trusted only
+when older than two minutes) and walks the to-dos level by level only when it moved. Push walks the merged tree:
+Notion cannot move blocks, so to-dos still in the right order are kept (and patched when changed) and the others are
+deleted and made again with what is under them; `push` returns their new ids in `rids`. `Notion-Version` is
+`NOTION_VERSION` (2026-03-11: `position` instead of `after`, `in_trash`); 429 waits as asked.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
@@ -235,7 +233,7 @@ it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOO
 the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
 what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
 integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as
-Notion does).
+Notion and Todoist do).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
 
 ## Interactions

@@ -88,7 +88,7 @@ are planned:
 |---|---|---|
 | Google Drive, Tasks, Calendar | Sign in with Google | registers an OAuth client ID (above) |
 | Webhooks (Zapier, Make, n8n, Slack) | paste a webhook URL | nothing |
-| Notion | paste the secret of an internal integration, and the link of a page shared with it | nothing |
+| Notion (two-way sync) | paste the secret of an internal integration, and the link of a page shared with it | nothing |
 | Todoist (two-way sync) | paste the personal API token | nothing |
 | GitHub, Linear, Asana, Jira | paste a personal token | nothing |
 | Microsoft To Do / Outlook, Dropbox, Trello | sign in with the service | registers a public app ID with the service |

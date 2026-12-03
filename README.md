@@ -162,16 +162,10 @@ changed there too, without copies. Changes made inside the other app do not come
   done or reopened** to post `task.completed` / `task.reopened` on every change (also for repeating tasks, with
   their next date; many changes at once become one `tasks.bulk`). Works from a `file://` page too, with no sign-in.
   Services that do not accept calls from a web page (like Slack) get the same JSON as a form field named `payload`.
-- **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
-  priority, tags, note and checklist in gray. Set it up once: create an *internal integration* at
-  [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and copy its secret, open the Notion
-  page that will hold what you send and add the integration under **••• → Connections**, then paste the secret and the
-  page link in the dialog. Works from a `file://` page too. Notion cannot move blocks, so a node that moved is placed
-  again there; what you write yourself on those pages is left alone.
 
 Google Tasks and Calendar, like the Drive backup, need the page served over https (or `npm start`) and Google
 sign-in, set up as described in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google
-Calendar API** enabled. The ids of what was sent, the webhook URL and the Notion secret are kept in your browser
+Calendar API** enabled. The ids of what was sent and the webhook URL are kept in your browser
 (`localStorage`) and go only to that service, so sending from another browser or computer makes new copies.
 
 ## Sync with other apps
@@ -182,6 +176,13 @@ either side shows up on the other, together with dates, repeats, notes, priority
 - **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch with
   Todoist** (it makes a project named after the branch) or **Import a project…** (it becomes a new tree). Works from a
   `file://` page too.
+- **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
+  repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
+  an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
+  secret, open a Notion page and add the integration under **••• → Connections**, then paste the secret and the page
+  link in the dialog. **Sync this branch with Notion** makes a page inside that page; **Import this page** turns the
+  to-dos of that page into a new tree. Blocks other than to-dos are left alone. Notion cannot move blocks, so a task
+  moved in this app is made again in its new place (Notion comments on it stay with the old one).
 
 The synced branches are listed in the dialog, with **Stop syncing**. With **Sync automatically** (on by default) the
 app syncs when it opens, every minute while it is visible and a few seconds after each change; **Sync now** does it
@@ -217,9 +218,9 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
-- **Send to other apps**: Google Tasks, Google Calendar and Notion, updated in place when you send again, and
-  webhooks for Zapier, Make, n8n or Slack.
-- **Two-way sync** with Todoist: tasks, structure, done state, dates, repeats, notes, priority and tags.
+- **Send to other apps**: Google Tasks and Google Calendar, updated in place when you send again, and webhooks for
+  Zapier, Make, n8n or Slack.
+- **Two-way sync** with Todoist and Notion: tasks, structure, done state, dates, repeats, notes, priority and tags.
 
 ## Tests
 
@@ -245,8 +246,9 @@ npm test
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
-- `tests/notion.js`: sending to Notion against a fake Notion API from a `file://` page: first send, sending again
-  after every kind of change, blocks and pages deleted in Notion, rate limits, a refused secret, Forget.
+- `tests/notion.js`: two-way sync with a fake Notion API (ordered blocks, cursors, last edited time, a 429) from a
+  `file://` page: changes on either side and on both, blocks written by the user, an unchanged page read with one
+  request, import, a page in the trash, a refused secret.
 - `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
   sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
 - `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID, and

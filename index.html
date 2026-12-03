@@ -558,7 +558,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Send a branch to Google Tasks, Google Calendar, Notion or a webhook, or keep it in sync with Todoist"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Send a branch to Google Tasks, Google Calendar or a webhook, or keep it in sync with Notion or Todoist"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -692,8 +692,8 @@ body.picking #stage{cursor:crosshair}
       <button class="btn pri" id="s-hooksend">Send to webhook</button>
       <button class="btn" id="s-hookforget">Forget</button>
     </div>
-    <h4 class="dsec">Notion</h4>
-    <p class="dnote">The branch becomes a Notion page of nested to-dos. Once: create an internal integration at <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> and copy its secret, then open the Notion page that will hold what you send and add the integration under ••• → Connections.</p>
+    <h4 class="dsec">Notion: two-way sync</h4>
+    <p class="dnote">The branch becomes a Notion page of nested to-dos, kept in step both ways. Once: create an internal integration at <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> and copy its secret, then open a Notion page and add the integration under ••• → Connections. <b>Sync this branch</b> makes a page inside the page of the link; <b>Import this page</b> turns the page of the link (its to-dos) into a new tree.</p>
     <label class="dlab">Integration secret
       <input type="password" id="s-ntok" placeholder="ntn_…" autocomplete="off" spellcheck="false">
     </label>
@@ -701,7 +701,8 @@ body.picking #stage{cursor:crosshair}
       <input type="url" id="s-npage" placeholder="https://www.notion.so/…" autocomplete="off" spellcheck="false">
     </label>
     <div class="drow">
-      <button class="btn pri" id="s-notion">Send to Notion</button>
+      <button class="btn pri" id="s-notion">Sync this branch with Notion</button>
+      <button class="btn" id="s-nimport">Import this page</button>
       <button class="btn" id="s-nforget">Forget</button>
     </div>
     <h4 class="dsec">Todoist: two-way sync</h4>
@@ -3230,13 +3231,12 @@ const snd = $('#snd');
 
 function loadSendCfg() {
   const d = { google: { clientId: '', connected: false }, gtasks: { lists: {}, items: {} }, gcal: { calId: '', items: {} }, hook: { url: '', auto: false },
-    notion: { token: '', page: '', pages: {} } };
+  };
   try {
     const o = JSON.parse(localStorage.getItem(SEND_KEY) || '{}');
     for (const k in d) if (o[k] && typeof o[k] === 'object') Object.assign(d[k], o[k]);
   } catch (e) { /* ignore */ }
   if (typeof d.google.clientId !== 'string') d.google.clientId = '';
-  for (const k of ['token', 'page']) if (typeof d.notion[k] !== 'string') d.notion[k] = '';
   if (HOST_GOOGLE_ID && d.google.clientId !== HOST_GOOGLE_ID) setGoogleClient(d, HOST_GOOGLE_ID);
   if (!d.google.clientId && drive.cfg.clientId) d.google.clientId = drive.cfg.clientId;      // the Drive one works too
   return d;
@@ -3276,10 +3276,6 @@ function renderSend() {
   if (document.activeElement !== hu && !hu.dataset.draft) hu.value = h.url;     // keep what the user is still fixing
   $('#s-hookauto').checked = h.auto; $('#s-hookauto').disabled = !h.url;
   $('#s-hooksend').disabled = send.busy; $('#s-hookforget').disabled = !h.url || send.busy;
-  const nt = send.cfg.notion, ntok = $('#s-ntok'), npage = $('#s-npage');
-  if (document.activeElement !== ntok && !ntok.dataset.draft) ntok.value = nt.token;
-  if (document.activeElement !== npage && !npage.dataset.draft) npage.value = nt.page;
-  $('#s-notion').disabled = send.busy; $('#s-nforget').disabled = !(nt.token || nt.page) || send.busy;
   const st = $('#s-status');
   st.className = 'dstatus' + (send.state === 'err' || send.state === 'auth' ? ' err' : send.state === 'ok' ? ' ok' : '');
   st.textContent = send.msg;
@@ -3413,17 +3409,6 @@ function bindSend() {
   $('#s-hook').addEventListener('change', () => { if (hookSetUrl()) renderSend(); });
   $('#s-hook').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hookSendBranch(); } });
   $('#s-hookauto').onchange = e => { send.cfg.hook.auto = e.target.checked; saveSendCfg(); hookBaseline(); renderSend(); };
-  $('#s-notion').onclick = notionSend;
-  $('#s-nforget').onclick = () => {
-    Object.assign(send.cfg.notion, { token: '', page: '' }); saveSendCfg();
-    for (const f of ['#s-ntok', '#s-npage']) delete $(f).dataset.draft;
-    setSend('The Notion secret and page were removed from this browser. What you sent stays in Notion.', '');
-  };
-  for (const f of ['#s-ntok', '#s-npage']) {
-    $(f).addEventListener('input', e => { e.target.dataset.draft = '1'; });
-    $(f).addEventListener('change', () => { if (notionSetFields(false)) renderSend(); });
-    $(f).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); notionSend(); } });
-  }
   hookBaseline();
   bindSync();
 }
@@ -3532,150 +3517,6 @@ function hookAfterSave() {
   })();
 }
 
-/* ---------- Notion ----------
-   One Notion page per sent branch, inside a page the user shares with their own internal integration (Notion's public
-   sign-in needs a client secret, which a page without a server cannot keep, so each user pastes their integration
-   secret instead). The branch becomes nested to-do blocks. Notion cannot move a block, so a block whose parent or place
-   among its siblings changed is deleted and made again, with what is under it. The children of each level are read
-   back before it is updated, so blocks deleted, moved or retyped in Notion are noticed; blocks added there are kept.
-   Per sent branch, trees:send keeps the page id, the page it was made in (under) and, per node, the block id, the
-   node it was placed under (par, '' for the page) and the hash of what was sent (h). */
-const NOTION = 'https://api.notion.com/v1', NOTION_VERSION = '2026-03-11';
-const notionTokenOk = t => /^(ntn_|secret_)[A-Za-z0-9]{20,}$/.test(t);
-// A page link (or a bare id) -> the page id with dashes, or ''. A link to a page opened as a preview names it in ?p=
-function notionPageId(s) {
-  const id = x => { const m = String(x || '').replace(/-/g, '').match(/([0-9a-f]{32})$/i); return m ? m[1].toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : ''; };
-  s = String(s).trim();
-  try { const u = new URL(s); return id(u.searchParams.get('p')) || id(u.pathname); } catch (e) { return id(s); }
-}
-
-async function nReq(method, path, body, tries = 4) {
-  const res = await fetch(NOTION + path, { method, body: body ? JSON.stringify(body) : undefined,
-    headers: { Authorization: 'Bearer ' + send.cfg.notion.token, 'Notion-Version': NOTION_VERSION, ...(body ? { 'Content-Type': 'application/json' } : {}) } });
-  if (res.status === 429 && tries > 0) {                         // too many requests: wait as long as Notion asks
-    const s = parseFloat(res.headers.get('Retry-After'));
-    await new Promise(r => setTimeout(r, (isNaN(s) ? 1 : Math.min(s, 30)) * 1000));
-    return nReq(method, path, body, tries - 1);
-  }
-  let o = null; try { o = await res.json(); } catch (e) { /* empty answer */ }
-  if (res.status === 401) throw Object.assign(new Error('Notion did not accept the integration secret: copy it again from notion.so/profile/integrations'), { auth: true });
-  if (!res.ok) {
-    const why = (o && o.message) || '';
-    throw Object.assign(new Error('Notion answered ' + res.status + (why ? ': ' + why : '')), { status: res.status, why });
-  }
-  return o;
-}
-const nGone = e => e.status === 404 || (e.status === 400 && /archived|trash/i.test(e.why || ''));
-const nDelete = async id => { try { await nReq('DELETE', '/blocks/' + id); } catch (e) { if (!nGone(e)) throw e; } };
-async function nChildren(id) {                                   // [[block id, type], …] in order
-  const out = []; let cur = '';
-  do {
-    const r = await nReq('GET', '/blocks/' + id + '/children?page_size=100' + (cur ? '&start_cursor=' + encodeURIComponent(cur) : ''));
-    for (const b of r.results) out.push([b.id, b.type]);
-    cur = r.has_more ? r.next_cursor : '';
-  } while (cur);
-  return out;
-}
-
-// A node as a to-do: its text, its dates as a date mention, then in gray its repeat, priority, what it waits for,
-// tags, note and checklist
-function notionBlock(n) {
-  const t = (s, gray) => ({ type: 'text', text: { content: s.slice(0, 2000) }, ...(gray ? { annotations: { color: 'gray' } } : {}) });
-  const rt = [t(n.text || 'Untitled')];
-  if (n.due || n.start) {
-    const first = n.start && (!n.due || n.start <= n.due) ? n.start : n.due, last = n.due || n.start;
-    rt.push(t(' '), { type: 'mention', mention: { type: 'date', date: { start: first, ...(last !== first ? { end: last } : {}) } } });
-  }
-  const meta = [], waits = (n.deps || []).map(id => byId.get(id)).filter(Boolean);
-  if (n.rep) meta.push('every ' + { d: 'day', w: 'week', m: 'month' }[n.rep]);
-  if (n.prio) meta.push(PRIO[n.prio] + ' priority');
-  if (waits.length) meta.push('waits for ' + waits.map(x => x.text).join(', '));
-  if (n.tags && n.tags.length) meta.push(n.tags.map(x => '#' + x).join(' '));
-  if (meta.length) rt.push(t(' · ' + meta.join(' · '), true));
-  const more = [n.note, (n.items || []).map(i => (i.d ? '☑ ' : '☐ ') + i.t).join('\n')].filter(Boolean).join('\n');
-  if (more) rt.push(t('\n' + more, true));
-  return { type: 'to_do', to_do: { rich_text: rt, checked: isDone(n) } };
-}
-
-async function sendNotion(top, progress) {
-  const st = send.cfg.notion, home = notionPageId(st.page), title = { title: [{ text: { content: top.text || 'Untitled' } }] };
-  let pg = st.pages[top.id];
-  if (pg && pg.under !== home) pg = null;                        // another page was chosen: a new copy goes there
-  if (pg) {
-    let p = null; try { p = await nReq('GET', '/pages/' + pg.id); } catch (e) { if (!nGone(e)) throw e; }
-    if (!p || p.in_trash || p.archived) pg = null;              // deleted in Notion: make it again
-    else if (pg.title !== top.text) { await nReq('PATCH', '/pages/' + pg.id, { properties: { title } }); pg.title = top.text; saveSendCfg(); }
-  }
-  if (!pg) {
-    let p;
-    try { p = await nReq('POST', '/pages', { parent: { page_id: home }, icon: { type: 'emoji', emoji: '🌳' }, properties: { title } }); }
-    catch (e) { if (e.status === 404) throw new Error('Notion cannot see that page: open it in Notion and add your integration under ••• → Connections'); throw e; }
-    pg = st.pages[top.id] = { id: p.id, under: home, title: top.text, blocks: {} }; saveSendCfg();
-  }
-  const B = pg.blocks, roots = top.children.length ? top.children : [top];
-  const wantPar = new Map();                                     // node -> the node its block goes under ('' = the page)
-  (function w(list, par) { for (const n of list) { wantPar.set(n.id, par); w(n.children, n.id); } })(roots, '');
-  const forget = id => { delete B[id]; for (const k of Object.keys(B)) if (B[k] && B[k].par === id) forget(k); };
-  // What left the branch or goes under another node. A block goes away with the blocks under it, so only the topmost
-  // of them is deleted in Notion
-  const bad = new Set(Object.keys(B).filter(id => wantPar.get(id) !== B[id].par));
-  for (const id of bad) if (B[id]) { if (!bad.has(B[id].par)) await nDelete(B[id].id); forget(id); saveSendCfg(); }
-
-  const total = wantPar.size; let done = 0;
-  async function level(parBlock, parKey, kids, fresh) {
-    const real = fresh ? [] : await nChildren(parBlock);
-    const at = new Map(real.filter(r => r[1] === 'to_do').map((r, i) => [r[0], real.indexOf(r)]));
-    // Keep the blocks that are still there in the right order; the others are placed again
-    const kept = new Set(); let last = -1;
-    for (const k of kids) { const b = B[k.id], i = b ? at.get(b.id) : undefined; if (i !== undefined && i > last) { kept.add(k.id); last = i; } }
-    for (const k of kids) if (B[k.id] && !kept.has(k.id)) { if (at.has(B[k.id].id)) await nDelete(B[k.id].id); forget(k.id); saveSendCfg(); }
-    const made = new Set();
-    let prev = '', i = 0;
-    while (i < kids.length) {
-      const k = kids[i];
-      if (kept.has(k.id)) {
-        const b = B[k.id], body = notionBlock(k), h = hashStr(JSON.stringify(body));
-        if (b.h !== h) {
-          try { await nReq('PATCH', '/blocks/' + b.id, { to_do: body.to_do }); b.h = h; saveSendCfg(); }
-          catch (e) { if (!nGone(e)) throw e; forget(k.id); kept.delete(k.id); continue; }   // deleted meanwhile: made again
-        }
-        prev = b.id; i++; progress(++done, total); continue;
-      }
-      let j = i; while (j < kids.length && !kept.has(kids[j].id) && j - i < 100) j++;   // the new ones in a row, 100 at most
-      const run = kids.slice(i, j), bodies = run.map(notionBlock);
-      const r = await nReq('PATCH', '/blocks/' + parBlock + '/children', { children: bodies.map(b => ({ object: 'block', ...b })),
-        position: prev ? { type: 'after_block', after_block: { id: prev } } : { type: 'start' } });
-      run.forEach((n, x) => { B[n.id] = { id: r.results[x].id, par: parKey, h: hashStr(JSON.stringify(bodies[x])) }; made.add(n.id); });
-      prev = B[run[run.length - 1].id].id; i = j; done += run.length; saveSendCfg(); progress(done, total);
-    }
-    for (const k of kids) if (k.children.length) await level(B[k.id].id, k.id, k.children, made.has(k.id));
-  }
-  await level(pg.id, '', roots, false);
-  return total;
-}
-
-function notionSetFields(sending) {
-  const st = send.cfg.notion, tk = $('#s-ntok').value.trim(), page = $('#s-npage').value.trim();
-  if (tk && !notionTokenOk(tk)) { setSend('Paste the secret of your Notion integration (it starts with ntn_): notion.so/profile/integrations', 'err'); return false; }
-  if (page && !notionPageId(page)) { setSend('Paste the link of a Notion page (••• → Copy link)', 'err'); return false; }
-  if (tk !== st.token || page !== st.page) { st.token = tk; st.page = page; saveSendCfg(); }
-  delete $('#s-ntok').dataset.draft; delete $('#s-npage').dataset.draft;
-  if (sending && (!tk || !page)) { setSend(!tk ? 'Paste your Notion integration secret first' : 'Paste the link of the Notion page that will hold what you send', 'err'); return false; }
-  return true;
-}
-async function notionSend() {
-  if (send.busy || !notionSetFields(true)) return;
-  finishEdit(true); index();
-  const top = sendTop();
-  send.busy = true; setSend('Sending to Notion…', '');
-  try {
-    const n = await sendNotion(top, (i, k) => setSend('Sending to Notion… ' + i + '/' + k, ''));
-    setSend('Sent to Notion: ' + plural(n, 'task') + ' in the page "' + top.text + '"', 'ok');
-  } catch (e) {
-    setSend(e.auth ? e.message : 'Could not send: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err');
-  } finally { send.busy = false; renderSend(); }
-}
-
 /* =====================================================================
    TWO-WAY SYNC WITH OTHER APPS (optional)
    A link ties a branch (link.node) to a container in another app (link.remote: a Todoist project, …) and keeps the
@@ -3692,8 +3533,8 @@ async function notionSend() {
    a change; one tab at a time (Web Locks). The links, the base and the secrets are in localStorage (trees:sync), so a
    copy of the data in another browser syncs separately.
    Each app is an adapter: pull(link) -> { items: Map rid -> { p: parent rid or '', o: order, f: fields }, title,
-   cursor, gone }, push(link, ops) -> { created: Map node id -> rid, failed: Set of node ids }, plus maxDepth (deeper
-   nodes go under their ancestor at that depth there).
+   cursor, gone }, push(link, ops) -> { created: Map node id -> rid, rids (optional: new ids of items made again),
+   failed: Set of node ids }, plus maxDepth (deeper nodes go under their ancestor at that depth there).
    ===================================================================== */
 const SYNC_KEY = 'trees:sync', SYNC_EVERY = 60000, SYNC_AFTER_CHANGE = 3000;
 const SYNC_FIELDS = ['text', 'done', 'due', 'rep', 'note', 'prio', 'tags'];
@@ -3877,6 +3718,7 @@ async function syncLink(link) {
   for (const k of Object.keys(B)) delete B[k];
   for (const id of order) {
     const e = next[id];
+    if (res.rids && res.rids.has(id)) e.rid = res.rids.get(id);  // made again there (an app that cannot move things)
     if (!e.rid) e.rid = res.created.get(id) || '';
     if (!e.rid) continue;                                        // not made there: it is new again next time
     B[id] = res.failed.has(id) && old[id] ? old[id] : e;         // failed: the old base, so it is tried again
@@ -4041,14 +3883,193 @@ syncAdapters.todoist = {
   }
 };
 
+/* ---------- Notion ----------
+   A Notion page per synced branch: the branch is a tree of nested to-do blocks. Each user pastes the secret of their
+   own internal integration (Notion's public sign-in needs a client secret, which a page without a server cannot keep)
+   and shares a page with it. Pull: the page is read only when its last_edited_time moved (Notion rounds it to the
+   minute, so a recent one is read again next time); otherwise the base stands for it. Each to-do is parsed back
+   from what notionBlock() writes: text, a date mention, then in gray the repeat, priority and tags, and on the next
+   lines the note (and the checklist, which is not synced). Other blocks are left alone.
+   Push: Notion cannot move a block, so the page is walked level by level like the tree: the to-dos still in the right
+   order are kept (and patched when they changed), the others are deleted and made again, with what is under them. */
+const NOTION = 'https://api.notion.com/v1', NOTION_VERSION = '2026-03-11';
+const notionTokenOk = t => /^(ntn_|secret_)[A-Za-z0-9]{20,}$/.test(t);
+// A page link (or a bare id) -> the page id with dashes, or ''. A link to a page opened as a preview names it in ?p=
+function notionPageId(s) {
+  const id = x => { const m = String(x || '').replace(/-/g, '').match(/([0-9a-f]{32})$/i); return m ? m[1].toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5') : ''; };
+  s = String(s).trim();
+  try { const u = new URL(s); return id(u.searchParams.get('p')) || id(u.pathname); } catch (e) { return id(s); }
+}
+async function nReq(method, path, body, tries = 4) {
+  const res = await fetch(NOTION + path, { method, body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: 'Bearer ' + svcToken('notion'), 'Notion-Version': NOTION_VERSION, ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (res.status === 429 && tries > 0) {                         // too many requests: wait as long as Notion asks
+    const s = parseFloat(res.headers.get('Retry-After'));
+    await new Promise(r => setTimeout(r, (isNaN(s) ? 1 : Math.min(s, 30)) * 1000));
+    return nReq(method, path, body, tries - 1);
+  }
+  let o = null; try { o = await res.json(); } catch (e) { /* empty answer */ }
+  if (res.status === 401) throw Object.assign(new Error('Notion did not accept the integration secret: copy it again from notion.so/profile/integrations'), { auth: true });
+  if (!res.ok) {
+    const why = (o && o.message) || '';
+    throw Object.assign(new Error('Notion answered ' + res.status + (why ? ': ' + why : '')), { status: res.status, why });
+  }
+  return o;
+}
+const nGone = e => e.status === 404 || (e.status === 400 && /archived|trash/i.test(e.why || ''));
+const nDelete = async id => { try { await nReq('DELETE', '/blocks/' + id); } catch (e) { if (!nGone(e)) throw e; } };
+async function nChildren(id) {                                   // the blocks under a block, in order
+  const out = []; let cur = '';
+  do {
+    const r = await nReq('GET', '/blocks/' + id + '/children?page_size=100' + (cur ? '&start_cursor=' + encodeURIComponent(cur) : ''));
+    out.push(...r.results);
+    cur = r.has_more ? r.next_cursor : '';
+  } while (cur);
+  return out;
+}
+const nTitle = p => ((p.properties && p.properties.title && p.properties.title.title) || []).map(t => t.plain_text != null ? t.plain_text : (t.text || {}).content || '').join('');
+
+// A node as a to-do: its text, its dates as a date mention, then in gray its repeat, priority, what it waits for,
+// tags, note and checklist
+function notionBlock(n) {
+  const t = (s, gray) => ({ type: 'text', text: { content: s.slice(0, 2000) }, ...(gray ? { annotations: { color: 'gray' } } : {}) });
+  const rt = [t(n.text || 'Untitled')];
+  if (n.due || n.start) {
+    const first = n.start && (!n.due || n.start <= n.due) ? n.start : n.due, last = n.due || n.start;
+    rt.push(t(' '), { type: 'mention', mention: { type: 'date', date: { start: first, ...(last !== first ? { end: last } : {}) } } });
+  }
+  const meta = [], waits = (n.deps || []).map(id => byId.get(id)).filter(Boolean);
+  if (n.rep) meta.push('every ' + { d: 'day', w: 'week', m: 'month' }[n.rep]);
+  if (n.prio) meta.push(PRIO[n.prio] + ' priority');
+  if (waits.length) meta.push('waits for ' + waits.map(x => x.text).join(', '));
+  if (n.tags && n.tags.length) meta.push(n.tags.map(x => '#' + x).join(' '));
+  if (meta.length) rt.push(t(' · ' + meta.join(' · '), true));
+  const more = [n.note, (n.items || []).map(i => (i.d ? '☑ ' : '☐ ') + i.t).join('\n')].filter(Boolean).join('\n');
+  if (more) rt.push(t('\n' + more, true));
+  return { type: 'to_do', to_do: { rich_text: rt, checked: isDone(n) } };
+}
+// …and back, in the vocabulary of the sync
+function notionFields(b) {
+  let text = '', gray = '', due = '';
+  for (const r of b.to_do.rich_text || []) {
+    const s = r.plain_text != null ? r.plain_text : r.text ? r.text.content : '';
+    if (r.type === 'mention' && r.mention && r.mention.type === 'date') { if (!due && r.mention.date) due = String(r.mention.date.end || r.mention.date.start || '').slice(0, 10); }
+    else if (r.annotations && r.annotations.color === 'gray') gray += s;
+    else text += s;
+  }
+  const [meta, ...rest] = gray.split('\n'), m = /every (day|week|month)\b/.exec(meta), pr = /\b(Low|Medium|High) priority\b/.exec(meta);
+  return { text: text.replace(/\s+/g, ' ').trim() || 'Untitled', done: !!b.to_do.checked, due, rep: m ? { day: 'd', week: 'w', month: 'm' }[m[1]] : '',
+    note: rest.filter(l => !/^[☐☑] /.test(l)).join('\n').trim(), prio: pr ? PRIO.indexOf(pr[1]) : 0,
+    tags: (meta.match(/#[^\s#·,]+/g) || []).map(x => cleanTag(x)).filter(Boolean).join(' ') };
+}
+
+syncAdapters.notion = {
+  name: 'Notion', maxDepth: Infinity,
+  async pull(link) {
+    let p;
+    try { p = await nReq('GET', '/pages/' + link.remote); } catch (e) { if (e.status === 404) return { gone: 'Notion cannot see the page any more (deleted, or not shared with the integration)' }; throw e; }
+    if (p.in_trash || p.archived) return { gone: 'the Notion page was moved to the trash' };
+    const edited = p.last_edited_time || '', title = nTitle(p), items = new Map();
+    if (link.cursor && link.cursor === edited && Object.keys(link.base).length) {   // nothing changed there since
+      for (const id in link.base) { const b = link.base[id]; items.set(b.rid, { p: b.r.p && link.base[b.r.p] ? link.base[b.r.p].rid : '', o: b.r.o, f: Object.fromEntries(SYNC_FIELDS.map(f => [f, b.r[f]])) }); }
+      return { items, title, cursor: edited };
+    }
+    await (async function walk(id, parent) {
+      const kids = (await nChildren(id)).filter(b => b.type === 'to_do' && !b.in_trash);
+      for (const [i, b] of kids.entries()) items.set(b.id, { p: parent, o: i + 1, f: notionFields(b) });
+      for (const b of kids) if (b.has_children) await walk(b.id, b.id);
+    })(link.remote, '');
+    // last_edited_time counts minutes: a page edited in the last two minutes may change again within that minute
+    const fresh = edited && Date.now() - Date.parse(edited) < 120000;
+    return { items, title, cursor: fresh ? '' : edited };
+  },
+  async push(link, token, ops, ridOf) {
+    const rids = new Map(), root = byId.get(link.node);
+    const rid = id => rids.get(id) || ridOf(id);
+    if (ops.title != null) await nReq('PATCH', '/pages/' + link.remote, { properties: { title: { title: [{ text: { content: ops.title } }] } } });
+    for (const id of ops.deletes) await nDelete(ridOf(id));
+    for (const m of ops.moves) await nDelete(ridOf(m.id));       // made again in its new place below
+    const moved = new Set(ops.moves.map(m => m.id)), upd = new Set([...ops.updates.map(u => u.id), ...ops.done.map(d => d.id)]);
+    async function level(parBlock, kids, fresh) {
+      const real = fresh ? [] : await nChildren(parBlock), at = new Map();
+      real.forEach((b, i) => { if (b.type === 'to_do') at.set(b.id, i); });
+      const kept = new Set(); let last = -1;
+      for (const k of kids) { const b = !moved.has(k.id) && rid(k.id), i = b ? at.get(b) : undefined; if (i !== undefined && i > last) { kept.add(k.id); last = i; } }
+      for (const k of kids) { const b = rid(k.id); if (b && !kept.has(k.id) && at.has(b)) await nDelete(b); }
+      const made = new Set(); let prev = '', i = 0;
+      while (i < kids.length) {
+        const k = kids[i];
+        if (kept.has(k.id)) { if (upd.has(k.id)) await nReq('PATCH', '/blocks/' + rid(k.id), { to_do: notionBlock(k).to_do }); prev = rid(k.id); i++; continue; }
+        let j = i; while (j < kids.length && !kept.has(kids[j].id) && j - i < 100) j++;   // the new ones in a row, 100 at most
+        const run = kids.slice(i, j);
+        const r = await nReq('PATCH', '/blocks/' + parBlock + '/children', { children: run.map(x => ({ object: 'block', ...notionBlock(x) })),
+          position: prev ? { type: 'after_block', after_block: { id: prev } } : { type: 'start' } });
+        run.forEach((x, n) => { rids.set(x.id, r.results[n].id); made.add(x.id); });
+        prev = rids.get(run[run.length - 1].id); i = j;
+      }
+      for (const k of kids) if (k.children.length) await level(rid(k.id), k.children, made.has(k.id));
+    }
+    await level(link.remote, root.children, false);
+    return { created: rids, rids, failed: new Set() };
+  }
+};
+
+function notionFieldsOk(needPage) {
+  const tk = $('#s-ntok').value.trim(), page = $('#s-npage').value.trim();
+  if (tk && !notionTokenOk(tk)) { setSend('Paste the secret of your Notion integration (it starts with ntn_): notion.so/profile/integrations', 'err'); return false; }
+  if (page && !notionPageId(page)) { setSend('Paste the link of a Notion page (••• → Copy link)', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.notion = { token: tk, page }; saveSyncCfg();
+  delete $('#s-ntok').dataset.draft; delete $('#s-npage').dataset.draft;
+  if (needPage && (!tk || !page)) { setSend(!tk ? 'Paste your Notion integration secret first' : 'Paste the link of a Notion page first', 'err'); return false; }
+  return true;
+}
+async function notionLink() {
+  if (send.busy || syncBusy || !notionFieldsOk(true)) return;
+  finishEdit(true); index();
+  const top = sendTop(), inside = idsOf(top);
+  const same = syncCfg.links.find(l => l.node === top.id && l.svc === 'notion');
+  if (same) { await syncAll(true); syncResult(same, 'Synced with Notion'); return; }
+  if (syncCfg.links.some(l => inside.has(l.node) || syncLinkOf(top.id) === l)) { setSend('Part of this branch is already synced (see below): stop that sync first, or select another branch', 'err'); return; }
+  send.busy = true; setSend('Making the Notion page…', '');
+  try {
+    let p;
+    try { p = await nReq('POST', '/pages', { parent: { page_id: notionPageId(syncCfg.svc.notion.page) }, icon: { type: 'emoji', emoji: '🌳' }, properties: { title: { title: [{ text: { content: top.text } }] } } }); }
+    catch (e) { if (e.status === 404) throw new Error('Notion cannot see that page: open it in Notion and add your integration under ••• → Connections'); throw e; }
+    send.busy = false;
+    const link = await syncAddLink('notion', top.id, p.id, top.text);
+    syncResult(link, 'Synced with Notion: the page "' + top.text + '" (inside the page of the link) now follows this branch, and the other way round');
+  } catch (e) { setSend('Could not sync: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+async function notionImport() {
+  if (send.busy || syncBusy || !notionFieldsOk(true)) return;
+  const pid = notionPageId(syncCfg.svc.notion.page);
+  if (syncCfg.links.some(l => l.svc === 'notion' && l.remote === pid)) { setSend('That Notion page is already synced (see below)', 'err'); return; }
+  send.busy = true; setSend('Reading the Notion page…', '');
+  let name = '';
+  try { name = nTitle(await nReq('GET', '/pages/' + pid)) || 'Notion'; }
+  catch (e) { send.busy = false; setSend('Could not import: ' + (e.status === 404 ? 'Notion cannot see that page: add your integration under ••• → Connections' : e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); return; }
+  send.busy = false;
+  finishEdit(true); commit();
+  const t = { id: uid(), root: mk(name) };
+  data.focus = null; data.trees.push(t); data.current = t.id;
+  render({ instant: true }); scheduleSave();
+  const link = await syncAddLink('notion', t.root.id, pid, name);
+  showTree(t.id);
+  syncResult(link, 'Imported "' + name + '": ' + plural(countIn(byId.get(t.root.id) || t.root), 'to-do') + ', synced both ways from now on');
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 const svcToken = svc => (syncCfg.svc[svc] || {}).token || '';
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleString(); };
 function renderSync() {
   if (snd.hidden) return;
-  const tk = $('#s-ttok');
+  const tk = $('#s-ttok'), ntok = $('#s-ntok'), npage = $('#s-npage'), nt = syncCfg.svc.notion || {};
   if (document.activeElement !== tk && !tk.dataset.draft) tk.value = svcToken('todoist');
+  if (document.activeElement !== ntok && !ntok.dataset.draft) ntok.value = nt.token || '';
+  if (document.activeElement !== npage && !npage.dataset.draft) npage.value = nt.page || '';
   const busy = send.busy || syncBusy;
+  $('#s-notion').disabled = $('#s-nimport').disabled = busy; $('#s-nforget').disabled = busy || !(nt.token || nt.page);
   $('#s-tlink').disabled = $('#s-timport').disabled = $('#s-tdo').disabled = busy;
   $('#s-tforget').disabled = busy || !svcToken('todoist');
   $('#s-sauto').checked = syncCfg.auto;
@@ -4135,6 +4156,17 @@ function bindSync() {
     syncCfg = loadSyncCfg(); delete syncCfg.svc.todoist; saveSyncCfg(); delete $('#s-ttok').dataset.draft;
     setSend('The Todoist token was removed from this browser: its branches stop syncing until you paste it again.', '');
   };
+  $('#s-notion').onclick = notionLink;
+  $('#s-nimport').onclick = notionImport;
+  $('#s-nforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.notion; saveSyncCfg();
+    for (const f of ['#s-ntok', '#s-npage']) delete $(f).dataset.draft;
+    setSend('The Notion secret and page link were removed from this browser: its pages stop syncing until you paste the secret again.', '');
+  };
+  for (const f of ['#s-ntok', '#s-npage']) {
+    $(f).addEventListener('input', e => { e.target.dataset.draft = '1'; });
+    $(f).addEventListener('change', () => { if (notionFieldsOk(false)) renderSend(); });
+  }
   $('#s-ttok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ttok').addEventListener('change', () => { if (todoistSetToken()) renderSend(); });
   $('#s-sauto').onchange = e => { syncCfg = loadSyncCfg(); syncCfg.auto = e.target.checked; saveSyncCfg(); renderSend(); if (syncCfg.auto) syncAll(false); };
