@@ -1,16 +1,16 @@
 // Self-hosting test: the site built by tools/build.js works under a sub-path (as on GitHub Pages: /ToDoTree/), with the
-// host's Google client ID and Microsoft application ID filled in, and tools/serve.js fills them in too.
+// host's Google client ID, Microsoft application ID and Trello API key filled in, and tools/serve.js fills them in too.
 const { launch } = require('./browser');
 const { spawn, spawnSync } = require('child_process');
 const http = require('http'), fs = require('fs'), os = require('os'), nodePath = require('path');
 const root = nodePath.resolve(__dirname, '..');
-const HOST_ID = '555-hosted.apps.googleusercontent.com', MS_ID = '11111111-2222-3333-4444-555555555555';
+const HOST_ID = '555-hosted.apps.googleusercontent.com', MS_ID = '11111111-2222-3333-4444-555555555555', TR_KEY = 'abcdef0123456789abcdef0123456789';
 const PORT = 5198, SERVE_PORT = 5197;
 
 let failed = 0;
 const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + msg); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const build = (out, id, ms = '') => spawnSync(process.execPath, [nodePath.join(root, 'tools', 'build.js'), out], { env: { ...process.env, GOOGLE_CLIENT_ID: id, MICROSOFT_CLIENT_ID: ms } });
+const build = (out, id, ms = '', tk = '') => spawnSync(process.execPath, [nodePath.join(root, 'tools', 'build.js'), out], { env: { ...process.env, GOOGLE_CLIENT_ID: id, MICROSOFT_CLIENT_ID: ms, TRELLO_API_KEY: tk } });
 
 const GIS_STUB = `
 window.google = { accounts: { oauth2: {
@@ -24,18 +24,21 @@ window.google = { accounts: { oauth2: {
 (async () => {
   // ---------- build ----------
   const out = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tdt-site-'));
-  let r = build(out, HOST_ID, MS_ID);
+  let r = build(out, HOST_ID, MS_ID, TR_KEY);
   const names = fs.readdirSync(out).sort();
   log(r.status === 0 && names.join(',') === '.nojekyll,icon.svg,index.html,manifest.webmanifest,sw.js', 'npm run build writes the whole site (' + names.join(', ') + ')');
   const html = fs.readFileSync(nodePath.join(out, 'index.html'), 'utf8');
   log(html.includes('<meta name="todotree-google-client-id" content="' + HOST_ID + '">'), 'the host\'s client ID is written into the page');
   log(html.includes('<meta name="todotree-microsoft-client-id" content="' + MS_ID + '">'), 'the host\'s Microsoft application ID is written into the page');
+  log(html.includes('<meta name="todotree-trello-key" content="' + TR_KEY + '">'), 'the host\'s Trello API key is written into the page');
   const manifest = JSON.parse(fs.readFileSync(nodePath.join(out, 'manifest.webmanifest'), 'utf8'));
   log(manifest.start_url === './' && manifest.scope === './' && manifest.icons[0].src === 'icon.svg' && !/href="\//.test(html), 'every path is relative, so a sub-path works');
   r = build(fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tdt-bad-')), 'not-a-client-id');
   log(r.status !== 0 && /not a valid OAuth client ID/.test(String(r.stderr)), 'an invalid client ID stops the build with a clear message');
   r = build(fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tdt-badms-')), '', 'abc');
   log(r.status !== 0 && /MICROSOFT_CLIENT_ID is not a valid application ID/.test(String(r.stderr)), 'an invalid Microsoft application ID stops the build too');
+  r = build(fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tdt-badtr-')), '', '', 'xyz');
+  log(r.status !== 0 && /TRELLO_API_KEY is not a valid Trello API key/.test(String(r.stderr)), 'so does an invalid Trello API key');
   const plain = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tdt-plain-'));
   build(plain, '');
   log(fs.readFileSync(nodePath.join(plain, 'index.html'), 'utf8').includes('<meta name="todotree-google-client-id" content="">'), 'without a client ID the field stays empty (users enter their own)');
@@ -72,6 +75,7 @@ window.google = { accounts: { oauth2: {
     await page.click('#sendBtn');
     log(!(await page.isVisible('#s-gcid')) && !(await page.isDisabled('#s-gtasks')), 'Send: no client ID to enter, the buttons are ready');
     log(!(await page.isVisible('#s-mcid')) && !(await page.isDisabled('#s-mlink')), 'Microsoft To Do: no application ID to enter either');
+    log(!(await page.isVisible('#s-rkey')) && await page.isVisible('#s-rtok'), 'Trello: no API key to enter, only the token');
     await page.keyboard.press('Escape');
   } finally { srv.close(); }
 

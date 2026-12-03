@@ -9,6 +9,8 @@
 <meta name="todotree-google-client-id" content="">
 <!-- … and the application ID of their Microsoft app, for Microsoft To Do -->
 <meta name="todotree-microsoft-client-id" content="">
+<!-- … and the API key of their Trello Power-Up, for Trello -->
+<meta name="todotree-trello-key" content="">
 <script>
 // The Microsoft sign-in window comes back to this page with the answer in its address: the page that opened the
 // window reads it there, so the app does not start in that window
@@ -565,7 +567,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -749,6 +751,27 @@ body.picking #stage{cursor:crosshair}
     <div class="drow" id="s-mpick" hidden>
       <select id="s-mlist" aria-label="Microsoft To Do list"></select>
       <button class="btn pri" id="s-mdo">Import</button>
+    </div>
+    <h4 class="dsec">Trello: two-way sync</h4>
+    <p class="dnote">The branch becomes a Trello board kept in step both ways: the level under it becomes lists, the next one cards (title, done, due date, description and labels), and what is under a card its checklist items. Get a token for your Trello account once and paste it here.</p>
+    <div id="s-rown">
+      <label class="dlab">API key
+        <input type="text" id="s-rkey" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">The key of a Trello Power-Up of your own: <a href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin</a> → New → API key. See SELF-HOSTING.md.</div>
+    </div>
+    <label class="dlab">Token
+      <input type="password" id="s-rtok" placeholder="ATTA…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="drow">
+      <button class="btn" id="s-rget">Get a token…</button>
+      <button class="btn pri" id="s-rlink">Sync this branch with Trello</button>
+      <button class="btn" id="s-rimport">Import a board…</button>
+      <button class="btn" id="s-rforget">Forget</button>
+    </div>
+    <div class="drow" id="s-rpick" hidden>
+      <select id="s-rboard" aria-label="Trello board"></select>
+      <button class="btn pri" id="s-rdo">Import</button>
     </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
@@ -3371,7 +3394,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -4334,6 +4357,228 @@ function mstodoSignOut() {
   setSend('Signed out of Microsoft in this app: its lists stop syncing until you sign in again. Microsoft may still remember you in this browser.', '');
 }
 
+/* ---------- Trello ----------
+   A Trello board per synced branch: the level under the branch becomes its lists, the next one their cards, and
+   what is under a card the items of its checklists (maxDepth 3: deeper nodes become items of their card there and
+   keep their place here). A card holds the title, done (its "complete" tick), due date, description (= note) and
+   labels (= tags, by name; labels without a name stay on the card); a list holds only its title, a checklist item its
+   title and tick: the other fields of such a node stay here. Trello has no repeat and no priority.
+   Lists, cards and items are ordered by `pos`: the sync sets it on what has to move, the others keep theirs. A card
+   can move to another list; a node that changes kind (a list put under another one, a card that becomes an item…) or
+   an item that goes to another card is made again in its new place. Deleted here: lists and cards are archived there
+   (they can be restored), items deleted. Archived or deleted there: deleted here.
+   Sign-in: an API key and a token, no secret. The key names an app and is public: whoever hosts the copy writes theirs
+   into the page (meta tag, from TRELLO_API_KEY), otherwise each user enters the key of a Power-Up of their own. The
+   token is each user's: "Get a token" opens Trello's page that grants it for the key, and the user pastes it here.
+   Both are kept in trees:sync (svc.trello), like the secrets of the other apps. */
+const TRELLO = 'https://api.trello.com/1';
+const trKeyOk = s => /^[0-9a-f]{32}$/i.test(s), trTokenOk = s => /^[A-Za-z0-9]{40,}$/.test(s);
+const HOST_TRELLO_KEY = (() => { const m = document.querySelector('meta[name="todotree-trello-key"]'), v = m ? m.content.trim() : ''; return trKeyOk(v) ? v : ''; })();
+const trCfg = () => syncCfg.svc.trello || {};
+const trKey = () => HOST_TRELLO_KEY || trCfg().key || '';
+const trEnc = encodeURIComponent;
+async function trReq(method, path, args) {
+  const headers = { Authorization: 'OAuth oauth_consumer_key="' + trKey() + '", oauth_token="' + (trCfg().token || '') + '"' };
+  if (args) headers['Content-Type'] = 'application/json';
+  for (let i = 0; ; i++) {
+    const res = await fetch(TRELLO + path, { method, headers, ...(args ? { body: JSON.stringify(args) } : {}) });
+    if (res.status === 429 && i < 4) { await new Promise(r => setTimeout(r, Math.min(20, +res.headers.get('Retry-After') || 2) * 1000)); continue; }
+    const t = await res.text();
+    if (res.status === 401) {
+      throw Object.assign(new Error(/key/i.test(t) && !/token/i.test(t) ? 'Trello did not accept the API key: check it (see SELF-HOSTING.md)'
+        : /permission/i.test(t) && !/token/i.test(t) ? 'Trello: this token cannot open that board (' + t.trim() + ')' : 'Trello did not accept the token: get a new one with "Get a token…" and paste it'), { auth: true });
+    }
+    if (!res.ok) { let why = t.trim(); try { why = JSON.parse(t).message || why; } catch (e) { /* plain text */ } throw Object.assign(new Error('Trello answered ' + res.status + (why ? ': ' + why.slice(0, 200) : '')), { status: res.status }); }
+    return t ? JSON.parse(t) : null;
+  }
+}
+// Due dates: noon here (the same day in every time zone a few hours away), read back as the local day
+const trDue = due => due ? new Date(due + 'T12:00:00').toISOString() : null;
+const trDate = s => { if (!s) return ''; const t = new Date(s); return isNaN(t) ? '' : msDay(t); };
+const TR_COLORS = ['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink', 'black'];
+// New positions for ids, in this order: the longest run whose positions already follow it keeps them, the others go
+// between their neighbours. cur(id): the position there now, or null (new, moved, or to be set anyway).
+function trPlace(ids, cur) {
+  const c = ids.map(cur), idx = c.map((v, i) => i).filter(i => c[i] != null);
+  const len = new Map(), prev = new Map(); let best = -1;       // longest increasing run (lists are short: n²)
+  for (const i of idx) {
+    len.set(i, 1); prev.set(i, -1);
+    for (const j of idx) { if (j >= i) break; if (c[j] < c[i] && len.get(j) + 1 > len.get(i)) { len.set(i, len.get(j) + 1); prev.set(i, j); } }
+    if (best < 0 || len.get(i) > len.get(best)) best = i;
+  }
+  const keep = new Set(); for (let i = best; i >= 0; i = prev.get(i)) keep.add(i);
+  const out = new Map();
+  for (let i = 0; i < ids.length;) {
+    if (keep.has(i)) { i++; continue; }
+    let j = i; while (j < ids.length && !keep.has(j)) j++;
+    const lo = i > 0 ? c[i - 1] : 0, hi = j < ids.length ? c[j] : null;
+    for (let k = i; k < j; k++) out.set(ids[k], hi == null ? lo + (k - i + 1) * 16384 : lo + (hi - lo) * (k - i + 1) / (j - i + 1));
+    i = j;
+  }
+  return out;
+}
+syncAdapters.trello = {
+  name: 'Trello', maxDepth: 3, fields: ['text', 'done', 'due', 'note', 'tags'],
+  noToken: 'Paste your Trello token (Send dialog) to sync',
+  token: () => trKey() && trCfg().token ? 'trello' : '',
+  async boards() { return (await trReq('GET', '/members/me/boards?filter=open&fields=name')).map(b => ({ id: b.id, name: b.name })); },
+  async create(name) { return (await trReq('POST', '/boards', { name, defaultLists: false })).id; },
+  async pull(link) {
+    const B = '/boards/' + trEnc(link.remote);
+    let board;
+    try { board = await trReq('GET', B + '?fields=name,closed'); } catch (e) { if (gone(e)) return { gone: 'the Trello board was deleted' }; throw e; }
+    if (board.closed) return { gone: 'the Trello board was closed' };
+    const [lists, cards, checklists, labels] = await Promise.all([
+      trReq('GET', B + '/lists?filter=open&fields=name,pos'),
+      trReq('GET', B + '/cards?filter=open&fields=name,desc,due,dueComplete,idList,idLabels,pos'),
+      trReq('GET', B + '/checklists?fields=idCard,pos&checkItems=all&checkItem_fields=name,state,pos'),
+      trReq('GET', B + '/labels?fields=name&limit=1000')]);
+    const byRid = new Map(Object.values(link.base).map(b => [b.rid, b])), items = new Map(), keep = rid => (byRid.get(rid) || {}).r || {};
+    const rest = (rid, f) => ({ done: !!keep(rid).done, due: keep(rid).due || '', rep: '', note: keep(rid).note || '', prio: 0, tags: keep(rid).tags || '', ...f });
+    const name = s => String(s || '').trim() || 'Untitled', lname = new Map(labels.map(l => [l.id, l.name || '']));
+    const open = new Set(lists.map(l => l.id)), cardIds = new Set();
+    for (const l of lists) items.set('list:' + l.id, { p: '', o: l.pos, f: rest('list:' + l.id, { text: name(l.name) }) });
+    for (const c of cards) {
+      if (!open.has(c.idList)) continue;                        // in an archived list
+      cardIds.add(c.id);
+      items.set(c.id, { p: 'list:' + c.idList, o: c.pos, f: { text: name(c.name), done: !!c.dueComplete, due: trDate(c.due), rep: '', note: String(c.desc || '').trim(), prio: 0,
+        tags: (c.idLabels || []).map(id => cleanTag(lname.get(id))).filter(Boolean).join(' ') } });
+    }
+    const cls = new Map();                                       // card id -> its checklists, in order
+    for (const cl of checklists.filter(x => cardIds.has(x.idCard)).sort((a, b) => a.pos - b.pos)) (cls.get(cl.idCard) || cls.set(cl.idCard, []).get(cl.idCard)).push(cl);
+    for (const [card, list] of cls) {
+      let i = 0;
+      for (const cl of list) for (const it of [...(cl.checkItems || [])].sort((a, b) => a.pos - b.pos)) {
+        const rid = card + '|' + it.id;
+        items.set(rid, { p: card, o: ++i, f: rest(rid, { text: name(it.name), done: it.state === 'complete' }) });
+      }
+    }
+    return { items, title: board.name, trello: { cards: new Map(cards.map(c => [c.id, c])), labels, cls } };
+  },
+  async push(link, token, ops, ridOf, R) {
+    const T = R.trello, created = new Map(), rids = new Map(), failed = new Set(), old = [];
+    const rid = id => rids.get(id) || created.get(id) || ridOf(id);
+    const kind = r => r.startsWith('list:') ? 'list' : r.includes('|') ? 'item' : 'card';
+    const under = p => { if (!p) return 'list'; const r = rid(p); if (!r) throw new Error('its parent is not there'); return kind(r) === 'list' ? 'card' : 'item'; };
+    const run = async (id, fn) => { try { await fn(); } catch (e) { if (e.auth) throw e; failed.add(id); } };   // tried again next time
+    const labelIds = async (tags, card) => {                     // the card's labels for these tags (made when missing), plus its unnamed ones
+      const out = (card && card.idLabels || []).filter(id => !(T.labels.find(l => l.id === id) || {}).name);
+      for (const t of tags ? tags.split(' ') : []) {
+        let l = T.labels.find(x => x.name && cleanTag(x.name).toLowerCase() === t.toLowerCase());
+        if (!l) { l = await trReq('POST', '/boards/' + trEnc(link.remote) + '/labels', { name: t, color: TR_COLORS[[...t].reduce((h, ch) => h * 31 + ch.charCodeAt(0) >>> 0, 7) % TR_COLORS.length] }); T.labels.push(l); }
+        if (!out.includes(l.id)) out.push(l.id);
+      }
+      return out.join(',');
+    };
+    const cardArgs = async (f, card) => {
+      const a = {};
+      if ('text' in f) a.name = f.text;
+      if ('done' in f) a.dueComplete = !!f.done;
+      if ('due' in f) a.due = trDue(f.due);
+      if ('note' in f) a.desc = f.note || '';
+      if ('tags' in f) a.idLabels = await labelIds(f.tags, card);
+      return a;
+    };
+    const checklistOf = async card => {                          // the card's first checklist, made when it has none
+      const l = T.cls.get(card); if (l && l.length) return l[0].id;
+      const cl = await trReq('POST', '/checklists', { idCard: card, name: 'Checklist' }); T.cls.set(card, [cl]); return cl.id;
+    };
+    const itemUrl = r => { const [c, i] = r.split('|'); return '/cards/' + trEnc(c) + '/checkItem/' + trEnc(i); };
+    const make = async (p, f, pos) => {                          // a list, card or item under p, by the kind p has there
+      const k = under(p), at = pos == null ? 'bottom' : pos;
+      if (k === 'list') return 'list:' + (await trReq('POST', '/lists', { name: f.text, idBoard: link.remote, pos: at })).id;
+      if (k === 'card') { const a = await cardArgs(f); for (const x in a) if (a[x] == null) delete a[x]; return (await trReq('POST', '/cards', { ...a, idList: rid(p).slice(5), pos: at })).id; }
+      const card = rid(p);
+      return card + '|' + (await trReq('POST', '/checklists/' + trEnc(await checklistOf(card)) + '/checkItems', { name: f.text, checked: !!f.done, pos: at })).id;
+    };
+    const archive = async r => {
+      try {
+        if (kind(r) === 'list') await trReq('PUT', '/lists/' + trEnc(r.slice(5)), { closed: true });
+        else if (kind(r) === 'card') await trReq('PUT', '/cards/' + trEnc(r), { closed: true });
+        else await trReq('DELETE', itemUrl(r));
+      } catch (e) { if (!gone(e)) throw e; }
+    };
+    if (ops.title != null) await run('', () => trReq('PUT', '/boards/' + trEnc(link.remote), { name: ops.title }));
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    for (const d of ops.done) upd.set(d.id, { ...(upd.get(d.id) || {}), done: d.done });
+    const reorder = new Set(ops.orders.map(g => g.p));
+    for (const [p, ids] of ops.groups) {                         // parents first
+      const remade = !!p && rids.has(p);                         // its parent was made again: what is under it follows
+      const here = r => { const it = r && R.items.get(r); return it && !remade && it.p === (p ? ridOf(p) : '') ? it : null; };
+      let pos = new Map();
+      if (reorder.has(p) || remade) {
+        try { pos = trPlace(ids, id => creates.has(id) || moves.has(id) || !here(ridOf(id)) || kind(ridOf(id)) === 'item' ? null : here(ridOf(id)).o); }
+        catch (e) { if (e.auth) throw e; }
+      }
+      for (const id of ids) {
+        if (creates.has(id)) { await run(id, async () => created.set(id, await make(p, creates.get(id).f, pos.get(id)))); continue; }
+        const was = ridOf(id); if (!was) continue;
+        const f = upd.get(id) || {}, at = pos.get(id);
+        if (moves.has(id) || remade) {
+          await run(id, async () => {
+            const k = under(p);
+            if (k === 'card' && kind(was) === 'card') { await trReq('PUT', '/cards/' + trEnc(was), { ...(await cardArgs(f, T.cards.get(was))), idList: rid(p).slice(5), pos: at == null ? 'bottom' : at }); return; }
+            rids.set(id, await make(p, syncLocal(byId.get(id)), at)); old.push(was);
+          });
+          continue;
+        }
+        const k = kind(was);
+        if (k === 'card') {
+          const a = await cardArgs(f, T.cards.get(was)).catch(e => { if (e.auth) throw e; failed.add(id); return null; });
+          if (a && at != null) a.pos = at;
+          if (a && Object.keys(a).length) await run(id, () => trReq('PUT', '/cards/' + trEnc(was), a));
+          continue;
+        }
+        const a = {};                                            // a list holds its title, an item its title and tick
+        if ('text' in f) a.name = f.text;
+        if (k === 'item' && 'done' in f) a.state = f.done ? 'complete' : 'incomplete';
+        if (at != null) a.pos = at;
+        if (Object.keys(a).length) await run(id, () => trReq('PUT', k === 'list' ? '/lists/' + trEnc(was.slice(5)) : itemUrl(was), a));
+      }
+    }
+    for (const r of old) try { await archive(r); } catch (e) { if (e.auth) throw e; }   // what was made again: the old one
+    for (const id of ops.deletes) await run(id, () => archive(ridOf(id)));
+    return { created, rids, failed };
+  }
+};
+function trelloSetCreds() {
+  const k = $('#s-rkey').value.trim(), t = $('#s-rtok').value.trim();
+  if (!HOST_TRELLO_KEY && k && !trKeyOk(k)) { setSend('The Trello API key is 32 letters and digits: see SELF-HOSTING.md for where to find it', 'err'); return false; }
+  if (t && !trTokenOk(t)) { setSend('Paste the whole Trello token, as the page of "Get a token…" shows it', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.trello = { ...trCfg(), ...(HOST_TRELLO_KEY ? {} : { key: k }), token: t }; saveSyncCfg();
+  delete $('#s-rkey').dataset.draft; delete $('#s-rtok').dataset.draft;
+  return true;
+}
+function trelloReady() {
+  if (!trelloSetCreds()) return false;
+  if (!trKey()) { setSend('Enter the API key of your Trello Power-Up first (see SELF-HOSTING.md)', 'err'); return false; }
+  if (!trCfg().token) { setSend('Paste your Trello token first: "Get a token…" opens the page that gives it', 'err'); return false; }
+  return true;
+}
+function trelloGetToken() {
+  if (!trelloSetCreds()) return;
+  if (!trKey()) { setSend('Enter the API key of your Trello Power-Up first (see SELF-HOSTING.md)', 'err'); return; }
+  const q = new URLSearchParams({ expiration: 'never', name: 'ToDoTree', scope: 'read,write', response_type: 'token', key: trKey() });
+  window.open('https://trello.com/1/authorize?' + q, '_blank', 'noopener');
+  setSend('Allow access on the Trello page that opened, then copy the token it shows and paste it here', '');
+  $('#s-rtok').focus();
+}
+async function trelloLink() {
+  if (send.busy || syncBusy || !trelloReady()) return;
+  await syncLinkBranch('trello', top => syncAdapters.trello.create(top.text),
+    top => 'Synced with Trello: the board "' + top.text + '" now follows this branch, and the other way round');
+}
+async function trelloBoards() {
+  if (send.busy || syncBusy || !trelloReady()) return;
+  send.busy = true; setSend('Reading your Trello boards…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'trello').map(l => l.remote));
+    syncPicker('#s-rpick', '#s-rboard', (await syncAdapters.trello.boards()).filter(b => !linked.has(b.id)), 'board');
+  } catch (e) { setSend('Could not read the boards: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -4394,6 +4639,12 @@ function renderSync() {
   $('#s-mredir').textContent = msRedirect();
   $('#s-mlink').disabled = $('#s-mimport').disabled = $('#s-mdo').disabled = !msOk || busy;
   $('#s-mout').disabled = busy || !msSignedIn();
+  const rk = $('#s-rkey'), rt = $('#s-rtok');
+  $('#s-rown').hidden = !!HOST_TRELLO_KEY;
+  if (document.activeElement !== rk && !rk.dataset.draft) rk.value = trCfg().key || '';
+  if (document.activeElement !== rt && !rt.dataset.draft) rt.value = trCfg().token || '';
+  $('#s-rget').disabled = $('#s-rlink').disabled = $('#s-rimport').disabled = $('#s-rdo').disabled = busy;
+  $('#s-rforget').disabled = busy || !(trCfg().token || trCfg().key);
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -4468,6 +4719,18 @@ function bindSync() {
   $('#s-mdo').onclick = () => { const o = $('#s-mlist').selectedOptions[0]; $('#s-mpick').hidden = true; if (o) syncImport('mstodo', o.value, o.textContent, 'task'); };
   $('#s-mout').onclick = mstodoSignOut;
   $('#s-mcid').addEventListener('input', e => { e.target.dataset.draft = '1'; });
+  $('#s-rget').onclick = trelloGetToken;
+  $('#s-rlink').onclick = trelloLink;
+  $('#s-rimport').onclick = trelloBoards;
+  $('#s-rdo').onclick = () => { const o = $('#s-rboard').selectedOptions[0]; $('#s-rpick').hidden = true; if (o) syncImport('trello', o.value, o.textContent, 'item'); };
+  $('#s-rforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.trello; saveSyncCfg(); delete $('#s-rkey').dataset.draft; delete $('#s-rtok').dataset.draft;
+    setSend('The Trello key and token were removed from this browser: its boards stop syncing until you paste a token again.', '');
+  };
+  for (const f of ['#s-rkey', '#s-rtok']) {
+    $(f).addEventListener('input', e => { e.target.dataset.draft = '1'; });
+    $(f).addEventListener('change', () => { if (trelloSetCreds()) renderSend(); });
+  }
   $('#s-ttok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ttok').addEventListener('change', () => { if (todoistSetToken()) renderSend(); });
   $('#s-sauto').onchange = e => { syncCfg = loadSyncCfg(); syncCfg.auto = e.target.checked; saveSyncCfg(); renderSend(); if (syncCfg.auto) syncAll(false); };

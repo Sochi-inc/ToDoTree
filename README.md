@@ -187,6 +187,15 @@ either side shows up on the other, together with dates, repeats, notes, priority
   syncs in the background, then **Sync now** asks again. It needs the page served over https (or `npm start`) and a
   Microsoft app ID, set up once by whoever hosts the copy ([SELF-HOSTING.md](SELF-HOSTING.md)). A repeating task
   completed in To Do comes back as done, with the next one as a new task, as To Do makes it.
+- **Trello**: **Sync this branch with Trello** makes a board named after the branch; **Import a board…** turns a
+  board into a new tree. The branch's children become lists, theirs cards, and everything under a card the items of
+  its checklist. Cards keep titles, done state (the card's *complete* tick), due dates, descriptions (= notes) and
+  labels (= tags); lists keep only their title and checklist items a title and a tick. The order is synced both ways,
+  a card can move between lists, and anything else that changes level is made again in its new place. Deleted here,
+  a list or card is archived in Trello (so it can be restored); archived in Trello, it is deleted here. Paste a token
+  for your Trello account: **Get a token…** opens the Trello page that gives it. A copy hosted by someone else
+  usually has a Trello API key set up ([SELF-HOSTING.md](SELF-HOSTING.md)); otherwise enter the key of a Power-Up of
+  your own. Works from a `file://` page too.
 - **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
@@ -206,7 +215,8 @@ open: changes made elsewhere meanwhile come in the next time it opens. The links
 
 ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready workflow), on any static host
 (`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
-set up Google and Microsoft sign-in once so your users only press **Sign in**. No server and no secrets are needed.
+set up Google and Microsoft sign-in (and a Trello API key) once so your users only press **Sign in**. No server and
+no secrets are needed.
 
 ## Several trees on the same page
 
@@ -231,8 +241,8 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
 - **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
   or Slack.
-- **Two-way sync** with Todoist, Notion, Google Tasks and Microsoft To Do: tasks, structure, done state, dates and
-  notes (with Todoist, Notion and Microsoft To Do also repeats, priority and tags).
+- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do and Trello: tasks, structure, done state, dates
+  and notes (with Todoist, Notion and Microsoft To Do also repeats, priority and tags; with Trello labels).
 
 ## Tests
 
@@ -260,6 +270,9 @@ npm test
 - `tests/mstodo.js`: two-way sync with a fake Microsoft sign-in (PKCE, refresh tokens) and a fake Microsoft Graph
   (tasks and steps, pages of results, a 429, no `$expand`): changes on either side and on both, tasks made into
   steps and back, an expired sign-in, import, a deleted list, the sign-in window not starting the app.
+- `tests/trello.js`: two-way sync with a fake Trello API (boards, lists, cards, checklists, labels, positions, a
+  429): the token page, changes on either side and on both, cards moved between lists, nodes that change level,
+  archiving, a refused token, import, a closed or deleted board.
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
@@ -268,8 +281,8 @@ npm test
   request, import, a page in the trash, a refused secret.
 - `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
   sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
-- `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID and
-  Microsoft application ID, and `npm start` with `GOOGLE_CLIENT_ID`.
+- `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID,
+  Microsoft application ID and Trello API key, and `npm start` with `GOOGLE_CLIENT_ID`.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
   consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
 

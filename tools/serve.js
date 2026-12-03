@@ -9,10 +9,10 @@
 // Served from here the app can be installed (web app manifest + service worker, generated in tools/site.js, so
 // index.html stays a single file): once installed it opens even when this server is not running.
 // GOOGLE_CLIENT_ID=… npm start fills in your Google OAuth client ID, so the app shows "Sign in with Google";
-// MICROSOFT_CLIENT_ID=… does the same for "Sign in with Microsoft" (Microsoft To Do).
+// MICROSOFT_CLIENT_ID=… does the same for "Sign in with Microsoft" (Microsoft To Do), TRELLO_API_KEY=… for Trello.
 const http = require('http'), fs = require('fs'), path = require('path');
 const site = require('./site');
-try { site.files(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')); } catch (e) { console.error(e.message); process.exit(1); }   // a wrong GOOGLE_CLIENT_ID or MICROSOFT_CLIENT_ID stops here
+try { site.files(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')); } catch (e) { console.error(e.message); process.exit(1); }   // a wrong GOOGLE_CLIENT_ID, MICROSOFT_CLIENT_ID or TRELLO_API_KEY stops here
 const PORT = Number(process.env.PORT || 5173);
 const FILE = path.join(__dirname, '..', 'index.html');
 const CFG = path.join(__dirname, '..', '.backup-dir.json');

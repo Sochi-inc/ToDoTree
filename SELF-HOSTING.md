@@ -16,11 +16,13 @@ or `https`.
 
 ## 1. Choose where it runs
 
-| Where | How | Google and Microsoft sign-in |
+| Where | How | Google, Microsoft and Trello settings |
 |---|---|---|
-| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… npm start` |
-| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variables `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID` |
-| Any static host | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… npm run build`, then upload the `_site` folder | written in at build time |
+| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… TRELLO_API_KEY=… npm start` |
+| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variables `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `TRELLO_API_KEY` |
+| Any static host | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… TRELLO_API_KEY=… npm run build`, then upload the `_site` folder | written in at build time |
+
+All three are optional and public (none is a secret): without one, each user enters their own in the dialogs.
 
 `npm run build` writes `index.html` plus the files that make it installable (`manifest.webmanifest`, `sw.js`,
 `icon.svg`). Every path is relative, so the site works at the root of a domain or under a sub-path.
@@ -30,7 +32,7 @@ or `https`.
 1. Fork the repository.
 2. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
 3. *Settings → Secrets and variables → Actions → Variables*: add `DEPLOY_PAGES` = `true` and, once you have it (step 2
-   below), `GOOGLE_CLIENT_ID` = your client ID, and `MICROSOFT_CLIENT_ID` (step 3).
+   below), `GOOGLE_CLIENT_ID` = your client ID, `MICROSOFT_CLIENT_ID` (step 3) and `TRELLO_API_KEY` (step 4).
 4. Push to `main` (or run the workflow by hand from the *Actions* tab). The app is published at
    `https://<owner>.github.io/<repository>/`.
 
@@ -103,10 +105,28 @@ access to their tasks. Microsoft gives a page like this one a refresh token vali
 background keep working for a day; after that **Sync now** opens the window again. Without `MICROSOFT_CLIENT_ID`, the
 dialog asks each user for the ID of an app they registered themselves with the same steps.
 
+## 4. Trello API key (Trello)
+
+Trello identifies the app by an API key, which is public; each user then gives the app a token for their own account.
+Do this once:
+
+1. Open [trello.com/power-ups/admin](https://trello.com/power-ups/admin) and create a Power-Up (*New*): any name, a
+   Workspace of yours, and your contact details as Trello asks. It does not need to be published or installed.
+2. In the Power-Up, *API key → Generate a new API key*, and copy the **API key** (32 letters and digits). Do not use
+   the *Secret* shown next to it: the page never needs it.
+3. Put the key into your copy: the `TRELLO_API_KEY` repository variable, or the `TRELLO_API_KEY` environment variable
+   for `npm start` / `npm run build`.
+
+Users then press **Get a token…** in the Send dialog: Trello asks them to allow access to their boards (read and
+write, no expiry) and shows a token, which they paste in the dialog. The token stays in their browser; they can revoke
+it in Trello under *Settings → Applications*. Without `TRELLO_API_KEY`, the dialog asks each user for the key of a
+Power-Up of their own, made with the same steps. Trello accepts calls from any web page, so this also works from a
+`file://` page.
+
 ## Integrations with other services
 
-The same rules decide how each service connects. Google, webhooks, Notion, Todoist and Microsoft To Do are available
-now; the others are planned:
+The same rules decide how each service connects. Google, webhooks, Notion, Todoist, Microsoft To Do and Trello are
+available now; the others are planned:
 
 | Service | How users connect | What the host does |
 |---|---|---|
@@ -115,8 +135,9 @@ now; the others are planned:
 | Notion (two-way sync) | paste the secret of an internal integration, and the link of a page shared with it | nothing |
 | Todoist (two-way sync) | paste the personal API token | nothing |
 | Microsoft To Do (two-way sync) | Sign in with Microsoft | registers a public app ID (above) |
+| Trello (two-way sync) | get a token on Trello's page and paste it | registers a public API key (above) |
 | GitHub, Linear, Asana, Jira | paste a personal token | nothing |
-| Dropbox, Trello | sign in with the service | registers a public app ID with the service |
+| Dropbox | sign in with the service | registers a public app ID with the service |
 
 Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
 keep a secret. Tokens and webhook URLs stay in the user's browser (`localStorage`) and go only to that service.
