@@ -185,6 +185,17 @@ tab are not announced twice. `hookPost()` posts JSON; if the browser refuses it 
 form field `payload` with `mode: 'no-cors'` (no readable answer). Slack URLs go straight to the form. Caveat: a
 service that allows the CORS preflight but not the response gets both posts. `tests/webhook.js` uses a real local
 server for the no-CORS case, because responses faked by Playwright routes skip the browser's CORS check.
+Notion (`sendNotion`, `notionSend`): the user's internal integration secret and the link of the page that holds what
+is sent are in `trees:send` (`notion.token`, `notion.page`); `notionPageId()` takes the id from a link (or from `?p=`
+for a page opened as a preview). Calls use `Notion-Version` `NOTION_VERSION` (2026-03-11: `position` instead of
+`after`, `in_trash` instead of `archived`) and wait as asked on 429. Per sent branch `notion.pages[nodeId]` keeps
+the page id, the page it was made under (`under`: choosing another page makes a new copy) and per node the block id,
+the node it went under (`par`, `''` = the page) and the hash `h` of `notionBlock()`. Notion cannot move blocks, so
+`sendNotion` first deletes the blocks whose node left the branch or changed parent (only the topmost: the rest go
+with it), then for each level reads the real children back (`nChildren`), keeps the to-dos still there in an
+order compatible with the tree (greedy), deletes and makes again the others, patches those whose hash changed and
+adds the new ones in runs of up to 100 (`position` `start` or `after_block`). Blocks the user added in Notion are
+never touched. `tests/notion.js` fakes the API with ordered pages and blocks, cursors of 3 and a 429.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
@@ -194,7 +205,8 @@ relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/se
 it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
 the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
 what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
-integrations: no client secrets in the page; services that need one use a personal token pasted by the user.
+integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as
+Notion does).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
 
 ## Interactions

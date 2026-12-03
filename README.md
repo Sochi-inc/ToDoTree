@@ -162,10 +162,17 @@ changed there too, without copies. Changes made inside the other app do not come
   done or reopened** to post `task.completed` / `task.reopened` on every change (also for repeating tasks, with
   their next date; many changes at once become one `tasks.bulk`). Works from a `file://` page too, with no sign-in.
   Services that do not accept calls from a web page (like Slack) get the same JSON as a form field named `payload`.
+- **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
+  priority, tags, note and checklist in gray. Set it up once: create an *internal integration* at
+  [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and copy its secret, open the Notion
+  page that will hold what you send and add the integration under **••• → Connections**, then paste the secret and the
+  page link in the dialog. Works from a `file://` page too. Notion cannot move blocks, so a node that moved is placed
+  again there; what you write yourself on those pages is left alone.
 
-Like the Drive backup, it needs the page served over https (or `npm start`) and Google sign-in, set up as described
-in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google Calendar API** enabled. The ids of what was sent are kept in your browser (`localStorage`), so
-sending from another browser or computer makes new lists and events.
+Google Tasks and Calendar, like the Drive backup, need the page served over https (or `npm start`) and Google
+sign-in, set up as described in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google
+Calendar API** enabled. The ids of what was sent, the webhook URL and the Notion secret are kept in your browser
+(`localStorage`) and go only to that service, so sending from another browser or computer makes new copies.
 
 ## Host your own copy
 
@@ -194,8 +201,8 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
-- **Send to other apps**: Google Tasks and Google Calendar, updated in place when you send again, and webhooks for
-  Zapier, Make, n8n or Slack.
+- **Send to other apps**: Google Tasks, Google Calendar and Notion, updated in place when you send again, and
+  webhooks for Zapier, Make, n8n or Slack.
 
 ## Tests
 
@@ -218,6 +225,8 @@ npm test
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
 - `tests/send.js`: sending to Google Tasks and Google Calendar against fakes: first send, sending again after changes,
   deleted lists and calendars, expired sign-in, disconnect.
+- `tests/notion.js`: sending to Notion against a fake Notion API from a `file://` page: first send, sending again
+  after every kind of change, blocks and pages deleted in Notion, rate limits, a refused secret, Forget.
 - `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
   sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
 - `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID, and
