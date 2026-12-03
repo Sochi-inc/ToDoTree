@@ -252,6 +252,9 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 .dsec{margin:14px 0 0;font-size:13.5px}
 .dnote a{color:var(--accent)}
 .dlab+.dlab{margin-top:8px}
+.slink{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)}
+.slink.err span{color:var(--danger)}
+.slink .btn{flex:none}
 .dstatus{font-size:12.5px;margin-top:10px;min-height:18px;color:var(--muted)}
 .dstatus.err{color:var(--danger)}
 .dstatus.ok{color:var(--ok)}
@@ -555,7 +558,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Send a branch or the tree to Google Tasks, Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Send a branch to Google Tasks, Google Calendar, Notion or a webhook, or keep it in sync with Todoist"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -663,8 +666,8 @@ body.picking #stage{cursor:crosshair}
 </div>
 
 <div id="snd" hidden>
-  <div class="mbox" role="dialog" aria-label="Send to another app">
-    <header><h3>Send to another app</h3><button class="btn" id="s-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+  <div class="mbox" role="dialog" aria-label="Send and sync">
+    <header><h3>Send and sync</h3><button class="btn" id="s-close" title="Close (Esc)" aria-label="Close">✕</button></header>
     <p class="dnote" id="s-what"></p>
     <h4 class="dsec">Google Tasks and Google Calendar</h4>
     <p class="dnote" id="s-ginfo"></p>
@@ -701,6 +704,24 @@ body.picking #stage{cursor:crosshair}
       <button class="btn pri" id="s-notion">Send to Notion</button>
       <button class="btn" id="s-nforget">Forget</button>
     </div>
+    <h4 class="dsec">Todoist: two-way sync</h4>
+    <p class="dnote">Keeps a branch and a Todoist project in step both ways: tasks added, completed, renamed, moved or deleted on either side show up on the other. Your API token is in Todoist under Settings → Integrations → Developer.</p>
+    <label class="dlab">API token
+      <input type="password" id="s-ttok" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="drow">
+      <button class="btn pri" id="s-tlink">Sync this branch with Todoist</button>
+      <button class="btn" id="s-timport">Import a project…</button>
+      <button class="btn" id="s-tforget">Forget</button>
+    </div>
+    <div class="drow" id="s-tpick" hidden>
+      <select id="s-tproj" aria-label="Todoist project"></select>
+      <button class="btn pri" id="s-tdo">Import</button>
+    </div>
+    <h4 class="dsec">Synced branches</h4>
+    <div id="s-links"></div>
+    <label class="chkl dauto"><input type="checkbox" id="s-sauto" title="When the app opens, every minute while it is visible, and a few seconds after a change"> Sync automatically</label>
+    <div class="drow"><button class="btn" id="s-syncnow">Sync now</button></div>
     <div id="s-status" class="dstatus" aria-live="polite"></div>
   </div>
 </div>
@@ -1021,7 +1042,7 @@ function save() {
     if (!local && rev === data.rev) { storageOK = false; setSaved('⚠ Not saved: use the JSON backup', true); }
   });
   if (chan) try { chan.postMessage({ rev, tab: TAB }); } catch (e) { /* ignore */ }
-  driveScheduleBackup(); folderScheduleBackup(); hookAfterSave();
+  driveScheduleBackup(); folderScheduleBackup(); hookAfterSave(); syncAfterSave();
 }
 
 // Replaces the data in memory with the newest stored copy. With keepUndo, Ctrl+Z brings back what was on screen.
@@ -3262,6 +3283,7 @@ function renderSend() {
   const st = $('#s-status');
   st.className = 'dstatus' + (send.state === 'err' || send.state === 'auth' ? ' err' : send.state === 'ok' ? ' ok' : '');
   st.textContent = send.msg;
+  renderSync();
 }
 
 async function gReq(method, url, body) {
@@ -3376,7 +3398,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; sending again later still updates it.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage']) delete $(f).dataset.draft; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok']) delete $(f).dataset.draft; $('#s-tpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -3403,6 +3425,7 @@ function bindSend() {
     $(f).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); notionSend(); } });
   }
   hookBaseline();
+  bindSync();
 }
 
 /* ---------- Webhook (Zapier, Make, n8n, Slack…) ----------
@@ -3651,6 +3674,472 @@ async function notionSend() {
   } catch (e) {
     setSend(e.auth ? e.message : 'Could not send: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err');
   } finally { send.busy = false; renderSend(); }
+}
+
+/* =====================================================================
+   TWO-WAY SYNC WITH OTHER APPS (optional)
+   A link ties a branch (link.node) to a container in another app (link.remote: a Todoist project, …) and keeps the
+   two in step both ways: titles, done state, dates, repeat, note, priority, tags, and the structure (what is under
+   what, in which order; nodes added, moved or deleted on either side).
+   It is a three-way merge. link.base keeps, per node, the id the other app uses (rid) and what each side looked like
+   at the end of the last sync: `l` in this app, `r` in the other one (both in the same vocabulary, see syncLocal;
+   parents as node ids, '' for the linked node). A side changed a field when it differs from its own base. When both
+   changed the same field, this app wins. A node deleted on one side is deleted on the other, even if it was edited
+   there; nodes added under it meanwhile move up to its nearest remaining ancestor. Keeping a separate base per side
+   lets fields that one app cannot represent (a parent's done state is derived here, Todoist stores it) settle without
+   going back and forth.
+   Nothing runs without a link. Syncs run when asked, every minute while the page is visible, and a few seconds after
+   a change; one tab at a time (Web Locks). The links, the base and the secrets are in localStorage (trees:sync), so a
+   copy of the data in another browser syncs separately.
+   Each app is an adapter: pull(link) -> { items: Map rid -> { p: parent rid or '', o: order, f: fields }, title,
+   cursor, gone }, push(link, ops) -> { created: Map node id -> rid, failed: Set of node ids }, plus maxDepth (deeper
+   nodes go under their ancestor at that depth there).
+   ===================================================================== */
+const SYNC_KEY = 'trees:sync', SYNC_EVERY = 60000, SYNC_AFTER_CHANGE = 3000;
+const SYNC_FIELDS = ['text', 'done', 'due', 'rep', 'note', 'prio', 'tags'];
+const syncAdapters = {};
+function loadSyncCfg() {
+  const d = { svc: {}, links: [], auto: true };
+  try {
+    const o = JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
+    if (o.svc && typeof o.svc === 'object') d.svc = o.svc;
+    if (Array.isArray(o.links)) d.links = o.links.filter(l => l && l.id && l.svc && l.node && l.remote && l.base && typeof l.base === 'object');
+    if (typeof o.auto === 'boolean') d.auto = o.auto;
+  } catch (e) { /* ignore */ }
+  return d;
+}
+let syncCfg = loadSyncCfg(), syncBusy = false, syncSoonT = 0, syncHash = '', syncNote = '';
+const saveSyncCfg = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch (e) { /* ignore */ } };
+const syncIdle = () => editing == null && !drag && !cardId && !picking && !conflict;
+
+// A node in the shared vocabulary of the adapters
+function syncLocal(n) {
+  return { text: n.text, done: isDone(n), due: n.due || '', rep: n.rep || '', note: n.note || '', prio: n.prio || 0, tags: (n.tags || []).join(' ') };
+}
+function syncSet(n, f, v) {
+  if (f === 'text') n.text = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 400) || 'Untitled';
+  else if (f === 'done') {
+    if (!n.children.length) n.done = !!v;
+    else if (v) (function w(k) { k.done = true; k.children.forEach(w); })(n);  // done there: everything under it is done
+  } else if (f === 'due') { if (/^\d{4}-\d{2}-\d{2}$/.test(v)) n.due = v; else delete n.due; }
+  else if (f === 'rep') { if (['d', 'w', 'm'].includes(v)) n.rep = v; else delete n.rep; }
+  else if (f === 'note') { const s = String(v || '').trim().slice(0, 2000); if (s) n.note = s; else delete n.note; }
+  else if (f === 'prio') { if ([1, 2, 3].includes(v)) n.prio = v; else delete n.prio; }
+  else if (f === 'tags') {
+    const seen = new Set(), t = [];
+    for (const x of String(v || '').split(/\s+/)) { const c = cleanTag(x); if (c && !seen.has(c.toLowerCase()) && t.length < 12) { seen.add(c.toLowerCase()); t.push(c); } }
+    if (t.length) n.tags = t; else delete n.tags;
+  }
+}
+const syncLinkOf = id => { for (const l of syncCfg.links) { let x = id; while (x) { if (x === l.node) return l; x = parentOf.get(x); } } return null; };
+
+async function syncLink(link) {
+  const ad = syncAdapters[link.svc], token = (syncCfg.svc[link.svc] || {}).token;
+  if (!ad) throw new Error('unknown app ' + link.svc);
+  if (!token) throw Object.assign(new Error('Paste your ' + ad.name + ' token to sync'), { auth: true });
+  const R = await ad.pull(link, token);
+  if (R.gone) { link.broken = R.gone; return 0; }
+  if (!syncIdle()) throw Object.assign(new Error('busy'), { later: true });   // the user started editing: next time
+  index();
+  const root = byId.get(link.node);
+  if (!root) { link.broken = 'the branch was deleted here'; return 0; }
+  const B = link.base, old = JSON.parse(JSON.stringify(B));
+
+  // ---- both sides as node id -> { p, o, f } ----
+  const L = new Map();
+  (function w(n, p) { n.children.forEach((k, i) => { L.set(k.id, { p, o: i, f: syncLocal(k), n: k }); w(k, k.id); }); })(root, '');
+  const r2n = new Map(Object.keys(B).map(id => [B[id].rid, id]));
+  for (const rid of R.items.keys()) if (!r2n.has(rid)) r2n.set(rid, uid());        // new there: a node id for it
+  const RN = new Map();
+  for (const [rid, it] of R.items) RN.set(r2n.get(rid), { rid, p: it.p && R.items.has(it.p) ? r2n.get(it.p) : '', o: it.o, f: it.f });
+
+  // ---- deletions: deleted on one side, deleted on the other ----
+  const delL = new Set(), delR = new Set();
+  for (const id of Object.keys(B)) {
+    const inL = L.has(id), inR = RN.has(id);
+    if (!inL && !inR) delete B[id];
+    else if (!inL) delR.add(id);
+    else if (!inR) delL.add(id);
+  }
+
+  // ---- the merged tree: a parent per node, then the order of each group of siblings ----
+  const F = new Map();
+  for (const id of new Set([...L.keys(), ...RN.keys()])) {
+    if (delL.has(id) || delR.has(id)) continue;
+    const l = L.get(id), r = RN.get(id), b = B[id];
+    F.set(id, l && r && b ? (l.p !== b.l.p ? l.p : r.p !== b.r.p ? r.p : l.p) : l ? l.p : r.p);
+  }
+  const upOf = id => { const l = L.get(id), r = RN.get(id); return l ? l.p : r ? r.p : ''; };
+  for (const id of F.keys()) {                                   // a parent that went away: its nearest remaining ancestor
+    let p = F.get(id), guard = 0;
+    while (p && !F.has(p) && guard++ < 1e4) p = upOf(p);
+    F.set(id, p && F.has(p) ? p : '');
+  }
+  for (const id of F.keys()) {                                   // moves on both sides can make a loop: keep the local parent
+    for (let guard = 0; guard < 50; guard++) {
+      let x = F.get(id), n = 0;
+      while (x && x !== id && n++ < 1e4) x = F.get(x);
+      if (x !== id) break;
+      const l = L.get(id); F.set(id, l && (!l.p || F.has(l.p)) ? l.p : '');
+    }
+  }
+  const kids = new Map([['', []]]);
+  for (const id of F.keys()) kids.set(id, []);
+  for (const [id, p] of F) kids.get(p).push(id);
+  const sameOrder = (a, b) => { const s = new Set(a.filter(x => b.includes(x))); return a.filter(x => s.has(x)).join() === b.filter(x => s.has(x)).join(); };
+  for (const [p, list] of kids) {
+    const side = (m, k) => list.filter(id => m(id) && m(id).p === p).sort((a, b) => m(a).o - m(b).o);
+    const lo = side(id => L.get(id)), ro = side(id => RN.get(id));
+    const lb = side(id => B[id] && B[id].l), rb = side(id => B[id] && B[id].r);
+    const useR = sameOrder(lo, lb) && !sameOrder(ro, rb);       // only the other app changed the order
+    const [first, other] = useR ? [ro, lo] : [lo, ro], out = [...first];
+    other.forEach((id, i) => {
+      if (out.includes(id)) return;
+      const pred = other.slice(0, i).reverse().find(x => out.includes(x));
+      out.splice(pred ? out.indexOf(pred) + 1 : 0, 0, id);
+    });
+    for (const id of list) if (!out.includes(id)) out.push(id);
+    kids.set(p, out);
+  }
+
+  // ---- fields ----
+  const pull = new Map(), pushF = new Map();
+  for (const id of F.keys()) {
+    const l = L.get(id), r = RN.get(id), b = B[id];
+    if (!l || !r || !b) continue;
+    for (const f of SYNC_FIELDS) {
+      if (l.f[f] === r.f[f]) continue;
+      if (l.f[f] !== b.l[f]) (pushF.get(id) || pushF.set(id, {}).get(id))[f] = l.f[f];
+      else if (r.f[f] !== b.r[f]) (pull.get(id) || pull.set(id, []).get(id)).push(f);
+    }
+  }
+  let title = null;                                              // the linked node's text <-> the container's name
+  const t = link.title || { l: root.text, r: R.title };
+  if (R.title != null && root.text !== R.title) {
+    if (root.text !== t.l) title = root.text;
+    else if (R.title !== t.r) { pull.set('', ['text']); }
+  }
+
+  // ---- apply here, as one undo step ----
+  const before = snap(), was = JSON.stringify(root);
+  const nodes = new Map([...L].map(([id, l]) => [id, l.n]));
+  for (const id of F.keys()) if (!nodes.has(id)) {
+    const r = RN.get(id), n = mk('');
+    n.id = id;                                                   // a fresh id (see r2n above)
+    for (const f of SYNC_FIELDS) syncSet(n, f, r.f[f]);
+    nodes.set(id, n);
+  }
+  root.children = kids.get('').map(id => nodes.get(id));
+  for (const [p, list] of kids) if (p) nodes.get(p).children = list.map(id => nodes.get(id));
+  for (const [id, fs] of pull) for (const f of fs) { if (id === '') syncSet(root, 'text', R.title); else syncSet(nodes.get(id), f, RN.get(id).f[f]); }
+  const changedHere = JSON.stringify(root) !== was;
+  if (changedHere) {
+    pushHist(before);
+    index(); fixDeps(data.trees.map(x => x.root), null, v => byId.has(v));
+  }
+  index();
+
+  // ---- what to send ----
+  const depth = new Map([['', 0]]);
+  const order = [];                                              // the merged tree, parents first
+  (function w(p) { for (const id of kids.get(p)) { depth.set(id, depth.get(p) + 1); order.push(id); w(id); } })('');
+  const max = ad.maxDepth || Infinity;
+  const target = id => { let p = F.get(id); while (p && depth.get(p) >= max) p = F.get(p); return p; };   // its parent there
+  const ops = { title, creates: [], updates: [], moves: [], deletes: [], orders: [], done: [] };
+  for (const id of order) {
+    const r = RN.get(id), tp = target(id), n = nodes.get(id), lf = syncLocal(n);
+    if (!r) { ops.creates.push({ id, p: tp, f: lf }); continue; }
+    if (r.p !== tp) ops.moves.push({ id, p: tp });
+    const pf = pushF.get(id);
+    if (pf) { const { done, ...rest } = pf; if (Object.keys(rest).length) ops.updates.push({ id, f: rest, all: lf }); if ('done' in pf) ops.done.push({ id, done: pf.done, depth: depth.get(id) }); }
+  }
+  for (const id of delR) { const p = RN.get(id).p; if (!delR.has(p)) ops.deletes.push(id); }
+  const groups = new Map();                                      // the order of each group there
+  for (const id of order) { const tp = target(id); (groups.get(tp) || groups.set(tp, []).get(tp)).push(id); }
+  for (const [p, list] of groups) {
+    const now = list.filter(id => RN.get(id) && RN.get(id).p === p).sort((a, b) => RN.get(a).o - RN.get(b).o);
+    if (list.every(id => !RN.get(id))) continue;                // all new: they are made in this order
+    const moved = list.some(id => !RN.get(id) || RN.get(id).p !== p);
+    if (moved && list.length > 1 || now.join() !== list.filter(id => now.includes(id)).join()) ops.orders.push({ p, ids: list });
+  }
+
+  // ---- optimistic base (what both sides look like once the ops went through); failed ops put the old one back ----
+  const next = {};
+  for (const id of order) {
+    const r = RN.get(id), lf = syncLocal(nodes.get(id)), p = F.get(id), tp = target(id), o = kids.get(p).indexOf(id);
+    const ro = groups.get(tp).indexOf(id) + 1;                   // positions there count from 1 (see the adapters)
+    const rf = r ? { ...r.f, ...(pushF.get(id) || {}) } : { ...lf };
+    next[id] = { rid: r ? r.rid : '', l: { ...lf, p, o }, r: { ...rf, p: tp, o: ro } };
+  }
+  const hasOps = ops.title != null || ['creates', 'updates', 'moves', 'deletes', 'orders', 'done'].some(k => ops[k].length);
+  let res = { created: new Map(), failed: new Set() };
+  if (hasOps) res = await ad.push(link, token, ops, id => (next[id] && next[id].rid) || (B[id] && B[id].rid) || res.created.get(id) || '', R);
+  for (const k of Object.keys(B)) delete B[k];
+  for (const id of order) {
+    const e = next[id];
+    if (!e.rid) e.rid = res.created.get(id) || '';
+    if (!e.rid) continue;                                        // not made there: it is new again next time
+    B[id] = res.failed.has(id) && old[id] ? old[id] : e;         // failed: the old base, so it is tried again
+  }
+  for (const id of delR) if (res.failed.has(id) && old[id]) B[id] = old[id];
+  link.title = title != null ? (res.failed.has('') ? t : { l: root.text, r: title }) : { l: root.text, r: R.title != null ? R.title : t.r };
+  if (R.cursor !== undefined) link.cursor = R.cursor;
+  if (changedHere) { render(); scheduleSave(); }
+  syncHash = contentHash();
+  return (changedHere ? 1 : 0) + (hasOps ? 1 : 0);
+}
+
+async function syncAll(manual) {
+  if (syncBusy || !syncCfg.links.some(l => !l.broken)) return;
+  if (!manual && (document.hidden || !navigator.onLine || !syncIdle())) return;
+  if (manual) finishEdit(true);
+  syncBusy = true; renderSync();
+  const run = async () => {
+    syncCfg = loadSyncCfg();                                     // another tab may have synced since
+    for (const link of syncCfg.links) {
+      if (link.broken) continue;
+      try { await syncLink(link); link.err = ''; link.last = Date.now(); }
+      catch (e) {
+        if (e.later) continue;
+        const msg = e instanceof TypeError ? 'no connection' : e.message;
+        if (!link.err && !manual) toast((syncAdapters[link.svc] || {}).name + ' sync: ' + msg);
+        link.err = msg;
+      }
+      saveSyncCfg();
+    }
+  };
+  try {
+    if (navigator.locks) await navigator.locks.request('todotree-sync', { ifAvailable: true }, async lock => { if (lock) await run(); });
+    else await run();
+  } finally { syncBusy = false; renderSync(); }
+}
+function syncAfterSave() {
+  if (!syncCfg.auto || !syncCfg.links.length || baseHash === syncHash) return;
+  clearTimeout(syncSoonT); syncSoonT = setTimeout(() => syncAll(false), SYNC_AFTER_CHANGE);
+}
+function syncStart() {
+  syncHash = contentHash();
+  setInterval(() => { if (syncCfg.auto) syncAll(false); }, SYNC_EVERY);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && syncCfg.auto) syncAll(false); });
+  window.addEventListener('online', () => { if (syncCfg.auto) syncAll(false); });
+  if (syncCfg.auto) setTimeout(() => syncAll(false), 1500);
+}
+
+// Links a branch to a container that already exists there, then syncs: a branch linked to a new, empty container
+// fills it, an empty branch made for an imported container is filled from it.
+async function syncAddLink(svc, nodeId, remote, title) {
+  const link = { id: uid(), svc, node: nodeId, remote, base: {}, title: { l: byId.get(nodeId).text, r: title }, cursor: '' };
+  syncCfg.links.push(link); saveSyncCfg();
+  await syncAll(true);
+  return link;
+}
+function syncUnlink(id) {
+  syncCfg.links = syncCfg.links.filter(l => l.id !== id); saveSyncCfg(); renderSync();
+}
+
+/* ---------- Todoist (API v1, Sync endpoint) ----------
+   The personal API token (Todoist → Settings → Integrations → Developer): Todoist's sign-in for apps needs a client
+   secret, which a page without a server cannot keep. A Todoist project per linked branch; tasks and subtasks. The
+   first pull reads all active tasks, the next ones only what changed (sync_token): completed tasks come back with
+   checked, deleted ones with is_deleted. */
+const TODOIST = 'https://api.todoist.com/api/v1';
+const todoistTokenOk = t => /^[0-9a-f]{40}$/i.test(t);
+async function tdSync(token, params) {
+  const res = await fetch(TODOIST + '/sync', { method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    body: new URLSearchParams(params) });
+  let o = null; try { o = await res.json(); } catch (e) { /* empty */ }
+  if (res.status === 401 || res.status === 403) throw Object.assign(new Error('Todoist did not accept the token: copy it again from Settings → Integrations → Developer'), { auth: true });
+  if (!res.ok) throw new Error('Todoist answered ' + res.status + (o && o.error ? ': ' + o.error : ''));
+  return o;
+}
+const tdRep = due => { if (!due || !due.is_recurring) return ''; const m = /every\s+(day|week|month)\b/i.exec(due.string || ''); return m ? { day: 'd', week: 'w', month: 'm' }[m[1].toLowerCase()] : ''; };
+const tdItem = it => ({ p: it.parent_id || '', o: it.child_order, f: { text: it.content, done: !!it.checked,
+  due: it.due && it.due.date ? it.due.date.slice(0, 10) : '', rep: tdRep(it.due), note: it.description || '',
+  prio: [0, 0, 1, 2, 3][it.priority] || 0, tags: (it.labels || []).map(cleanTag).filter(Boolean).join(' ') } });
+const tdDue = f => !f.due ? null : f.rep ? { string: 'every ' + { d: 'day', w: 'week', m: 'month' }[f.rep], date: f.due, is_recurring: true, lang: 'en' } : { date: f.due };
+const tdArgs = f => {
+  const a = {};
+  if ('text' in f) a.content = f.text;
+  if ('note' in f) a.description = f.note;
+  if ('prio' in f) a.priority = (f.prio || 0) + 1;
+  if ('tags' in f) a.labels = f.tags ? f.tags.split(' ') : [];
+  return a;
+};
+syncAdapters.todoist = {
+  name: 'Todoist', maxDepth: 5,
+  async projects(token) {
+    const r = await tdSync(token, { sync_token: '*', resource_types: '["projects"]' });
+    return r.projects.filter(p => !p.is_deleted && !p.is_archived && !p.inbox_project).map(p => ({ id: p.id, name: p.name }));
+  },
+  async create(token, name) {
+    const tmp = 'p' + uid(), uuid = uid() + uid();
+    const r = await tdSync(token, { commands: JSON.stringify([{ type: 'project_add', temp_id: tmp, uuid, args: { name } }]) });
+    if (r.sync_status[uuid] !== 'ok') throw new Error('Todoist did not make the project: ' + ((r.sync_status[uuid] || {}).error || 'unknown error'));
+    return r.temp_id_mapping[tmp];
+  },
+  async pull(link, token) {
+    const r = await tdSync(token, { sync_token: link.cursor || '*', resource_types: '["projects","items"]' });
+    const proj = (r.projects || []).find(p => p.id === link.remote);
+    if (proj && (proj.is_deleted || proj.is_archived)) return { gone: 'the Todoist project was ' + (proj.is_deleted ? 'deleted' : 'archived') };
+    if (r.full_sync && !proj) return { gone: 'the Todoist project was not found' };
+    const items = new Map();
+    if (!r.full_sync) for (const id in link.base) {              // unchanged since last time: as it was then
+      const b = link.base[id]; if (!b.rid) continue;
+      items.set(b.rid, { p: b.r.p && link.base[b.r.p] ? link.base[b.r.p].rid : '', o: b.r.o, f: Object.fromEntries(SYNC_FIELDS.map(f => [f, b.r[f]])) });
+    } else {
+      // a full read lists only open tasks: the completed ones this link knows are asked for separately
+      const open = new Set((r.items || []).map(it => it.id)), miss = Object.values(link.base).filter(b => b.rid && !open.has(b.rid));
+      if (miss.length) {
+        const since = new Date(Date.now() - 89 * 864e5).toISOString(), until = new Date(Date.now() + 864e5).toISOString();
+        let cursor = '';
+        do {
+          const q = new URLSearchParams({ project_id: link.remote, since, until, limit: '200' }); if (cursor) q.set('cursor', cursor);
+          const res = await fetch(TODOIST + '/tasks/completed/by_completion_date?' + q, { headers: { Authorization: 'Bearer ' + token } });
+          if (!res.ok) break;
+          const o = await res.json();
+          for (const it of o.items || []) if (it.project_id === link.remote) items.set(it.id, tdItem({ ...it, checked: true }));
+          cursor = o.next_cursor || '';
+        } while (cursor);
+      }
+    }
+    for (const it of r.items || []) {
+      if (it.project_id !== link.remote || it.is_deleted) items.delete(it.id);
+      else items.set(it.id, tdItem(it));
+    }
+    return { items, title: proj ? proj.name : link.title ? link.title.r : null, cursor: r.sync_token };
+  },
+  async push(link, token, ops, ridOf) {
+    const cmds = [], who = new Map(), created = new Map(), failed = new Set(), temp = new Map();   // temp: node id -> temp id
+    const ref = id => id ? (ridOf(id) || temp.get(id)) : '';
+    const add = (type, args, id, tmp) => { const uuid = uid() + uid() + uid(); cmds.push({ type, uuid, args, ...(tmp ? { temp_id: tmp } : {}) }); who.set(uuid, id); };
+    if (ops.title != null) add('project_update', { id: link.remote, name: ops.title }, '');
+    for (const m of ops.moves) add('item_move', { id: ref(m.id), ...(m.p ? { parent_id: ref(m.p) } : { project_id: link.remote }) }, m.id);
+    for (const c of ops.creates) {
+      const tmp = 't' + uid() + uid(); temp.set(c.id, tmp);
+      add('item_add', { ...tdArgs(c.f), project_id: link.remote, ...(c.p ? { parent_id: ref(c.p) } : {}), ...(c.f.due ? { due: tdDue(c.f) } : {}) }, c.id, tmp);
+    }
+    for (const u of ops.updates) {
+      const a = tdArgs(u.f);
+      if ('due' in u.f || 'rep' in u.f) a.due = tdDue(u.all);
+      add('item_update', { id: ref(u.id), ...a }, u.id);
+    }
+    // done: reopen parents first (that also reopens what they are under), complete children first
+    const done = [...ops.done, ...ops.creates.filter(c => c.f.done && !c.f.rep).map(c => ({ id: c.id, done: true, depth: 0 }))];
+    for (const d of done.filter(x => !x.done).sort((a, b) => a.depth - b.depth)) add('item_uncomplete', { id: ref(d.id) }, d.id);
+    for (const d of done.filter(x => x.done).sort((a, b) => b.depth - a.depth)) add('item_complete', { id: ref(d.id) }, d.id);
+    for (const id of ops.deletes) add('item_delete', { id: ref(id) }, id);
+    for (const g of ops.orders) add('item_reorder', { items: g.ids.map((id, i) => ({ id: ref(id), child_order: i + 1 })) }, g.ids);
+    const realOf = new Map();                                    // temp id -> the id Todoist gave
+    for (let i = 0; i < cmds.length; i += 100) {
+      const batch = cmds.slice(i, i + 100).map(c => ({ ...c, args: JSON.parse(JSON.stringify(c.args), (k, v) => typeof v === 'string' && realOf.has(v) ? realOf.get(v) : v) }));
+      const r = await tdSync(token, { commands: JSON.stringify(batch) });
+      for (const [tmp, real] of Object.entries(r.temp_id_mapping || {})) realOf.set(tmp, real);
+      for (const c of batch) if (!r.sync_status || r.sync_status[c.uuid] !== 'ok') for (const x of [].concat(who.get(c.uuid))) failed.add(x);
+    }
+    for (const [id, tmp] of temp) if (realOf.has(tmp)) created.set(id, realOf.get(tmp));
+    return { created, failed };
+  }
+};
+
+/* ---------- the sync part of the Send dialog ---------- */
+const svcToken = svc => (syncCfg.svc[svc] || {}).token || '';
+const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleString(); };
+function renderSync() {
+  if (snd.hidden) return;
+  const tk = $('#s-ttok');
+  if (document.activeElement !== tk && !tk.dataset.draft) tk.value = svcToken('todoist');
+  const busy = send.busy || syncBusy;
+  $('#s-tlink').disabled = $('#s-timport').disabled = $('#s-tdo').disabled = busy;
+  $('#s-tforget').disabled = busy || !svcToken('todoist');
+  $('#s-sauto').checked = syncCfg.auto;
+  $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
+  $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
+  index();
+  const box = $('#s-links'); box.textContent = '';
+  if (!syncCfg.links.length) { const p = document.createElement('div'); p.className = 'dnote'; p.textContent = 'No branch is synced yet.'; box.append(p); }
+  for (const l of syncCfg.links) {
+    const row = document.createElement('div'), txt = document.createElement('span'), stop = document.createElement('button');
+    const n = byId.get(l.node), ad = syncAdapters[l.svc] || { name: l.svc };
+    row.className = 'slink' + (l.broken || l.err ? ' err' : '');
+    txt.textContent = '"' + (n ? n.text : '(deleted)') + '" ⇄ ' + ad.name + ' "' + (l.title ? l.title.r : '') + '" · ' +
+      (l.broken ? 'stopped: ' + l.broken : l.err ? l.err : l.last ? 'synced ' + ago(l.last) : 'not synced yet');
+    stop.className = 'btn'; stop.textContent = 'Stop syncing'; stop.disabled = busy;
+    stop.onclick = () => { syncUnlink(l.id); setSend('Not synced any more. Both copies stay as they are.', ''); };
+    row.append(txt, stop); box.append(row);
+  }
+}
+function todoistSetToken() {
+  const v = $('#s-ttok').value.trim();
+  if (v && !todoistTokenOk(v)) { setSend('Paste your Todoist API token (40 letters and digits): Todoist → Settings → Integrations → Developer', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.todoist = { ...(syncCfg.svc.todoist || {}), token: v }; saveSyncCfg();
+  delete $('#s-ttok').dataset.draft;
+  return true;
+}
+function syncResult(link, what) {
+  const l = syncCfg.links.find(x => x.id === link.id) || link;
+  if (l.broken) setSend('Could not sync: ' + l.broken, 'err');
+  else if (l.err) setSend('Could not sync: ' + l.err, 'err');
+  else setSend(what, 'ok');
+}
+async function todoistLink() {
+  if (send.busy || syncBusy || !todoistSetToken()) return;
+  const token = svcToken('todoist'); if (!token) { setSend('Paste your Todoist API token first', 'err'); return; }
+  finishEdit(true); index();
+  const top = sendTop(), inside = idsOf(top);
+  const same = syncCfg.links.find(l => l.node === top.id && l.svc === 'todoist');
+  if (same) { await syncAll(true); syncResult(same, 'Synced with Todoist'); return; }
+  const clash = syncCfg.links.find(l => inside.has(l.node) || syncLinkOf(top.id) === l);
+  if (clash) { setSend('Part of this branch is already synced (see below): stop that sync first, or select another branch', 'err'); return; }
+  send.busy = true; setSend('Making the Todoist project…', '');
+  try {
+    const pid = await syncAdapters.todoist.create(token, top.text);
+    send.busy = false;
+    const link = await syncAddLink('todoist', top.id, pid, top.text);
+    syncResult(link, 'Synced with Todoist: the project "' + top.text + '" now follows this branch, and the other way round');
+  } catch (e) { setSend('Could not sync: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+async function todoistProjects() {
+  if (send.busy || syncBusy || !todoistSetToken()) return;
+  const token = svcToken('todoist'); if (!token) { setSend('Paste your Todoist API token first', 'err'); return; }
+  send.busy = true; setSend('Reading your Todoist projects…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'todoist').map(l => l.remote));
+    const list = (await syncAdapters.todoist.projects(token)).filter(p => !linked.has(p.id));
+    const sel = $('#s-tproj'); sel.textContent = '';
+    for (const p of list) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.append(o); }
+    $('#s-tpick').hidden = !list.length;
+    setSend(list.length ? 'Choose the project to import: it becomes a new tree, synced both ways' : 'No other Todoist project to import', list.length ? '' : 'err');
+    if (list.length) sel.focus();
+  } catch (e) { setSend('Could not read the projects: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+async function todoistImport() {
+  const sel = $('#s-tproj'), id = sel.value, name = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+  if (!id || send.busy || syncBusy) return;
+  finishEdit(true); commit();
+  const t = { id: uid(), root: mk(name || 'Todoist') };
+  data.focus = null; data.trees.push(t); data.current = t.id;
+  render({ instant: true }); scheduleSave();
+  $('#s-tpick').hidden = true;
+  setSend('Importing…', '');
+  const link = await syncAddLink('todoist', t.root.id, id, name);
+  showTree(t.id);
+  syncResult(link, 'Imported "' + name + '": ' + plural(countIn(byId.get(t.root.id) || t.root), 'task') + ', synced both ways from now on');
+}
+function bindSync() {
+  $('#s-tlink').onclick = todoistLink;
+  $('#s-timport').onclick = todoistProjects;
+  $('#s-tdo').onclick = todoistImport;
+  $('#s-tforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.todoist; saveSyncCfg(); delete $('#s-ttok').dataset.draft;
+    setSend('The Todoist token was removed from this browser: its branches stop syncing until you paste it again.', '');
+  };
+  $('#s-ttok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
+  $('#s-ttok').addEventListener('change', () => { if (todoistSetToken()) renderSend(); });
+  $('#s-sauto').onchange = e => { syncCfg = loadSyncCfg(); syncCfg.auto = e.target.checked; saveSyncCfg(); renderSend(); if (syncCfg.auto) syncAll(false); };
+  $('#s-syncnow').onclick = async () => { setSend('Syncing…', ''); await syncAll(true); const bad = syncCfg.links.find(l => l.err || l.broken); if (bad) syncResult(bad, ''); else setSend('Everything is in sync', 'ok'); };
+  syncStart();
 }
 
 /* =====================================================================
@@ -4109,7 +4598,7 @@ readStored().then(d => { if (d && (d.rev || 0) > baseRev && idle() && contentHas
 checkReminders();
 // The page is served by `npm start` (which adds the manifest): it can be installed and opened offline
 if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not installable, still works */ });
-window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
+window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, sync: () => syncAll(true), toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
 })();
 </script>
 </body>

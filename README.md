@@ -174,6 +174,22 @@ sign-in, set up as described in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Go
 Calendar API** enabled. The ids of what was sent, the webhook URL and the Notion secret are kept in your browser
 (`localStorage`) and go only to that service, so sending from another browser or computer makes new copies.
 
+## Sync with other apps
+
+Some apps can stay **in sync both ways** with a branch: what you add, complete, rename, move, reorder or delete on
+either side shows up on the other, together with dates, repeats, notes, priority and tags. Open **Send**:
+
+- **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch with
+  Todoist** (it makes a project named after the branch) or **Import a project…** (it becomes a new tree). Works from a
+  `file://` page too.
+
+The synced branches are listed in the dialog, with **Stop syncing**. With **Sync automatically** (on by default) the
+app syncs when it opens, every minute while it is visible and a few seconds after each change; **Sync now** does it
+at once. Each sync is one step of `Ctrl+Z`, and undoing it is synced back too.
+When the same field changed on both sides since the last sync, this app wins. A task deleted on one side is deleted on
+the other (tasks added under it meanwhile move up a level). The app has no server, so it can only sync while it is
+open: changes made elsewhere meanwhile come in the next time it opens. The links and tokens are kept in this browser.
+
 ## Host your own copy
 
 ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready workflow), on any static host
@@ -203,6 +219,7 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
 - **Send to other apps**: Google Tasks, Google Calendar and Notion, updated in place when you send again, and
   webhooks for Zapier, Make, n8n or Slack.
+- **Two-way sync** with Todoist: tasks, structure, done state, dates, repeats, notes, priority and tags.
 
 ## Tests
 
@@ -225,6 +242,9 @@ npm test
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
 - `tests/send.js`: sending to Google Tasks and Google Calendar against fakes: first send, sending again after changes,
   deleted lists and calendars, expired sign-in, disconnect.
+- `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
+  linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
+  a deleted project, errors, stop.
 - `tests/notion.js`: sending to Notion against a fake Notion API from a `file://` page: first send, sending again
   after every kind of change, blocks and pages deleted in Notion, rate limits, a refused secret, Forget.
 - `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
