@@ -185,6 +185,8 @@ history changes (`staleUndoToast()`), so it never undoes a later step.
 
 ## Tests
 `npm install` then `npm test` (Playwright + an installed Chrome; or `CHROME_PATH=<exe>`).
+`tests/all.js` runs the suites in parallel, one process and browser each (up to the CPU cores, `TEST_JOBS` to change it),
+and prints each suite's output when it ends.
 `tests/browser.js` picks the browser (`BROWSER=chromium|firefox|webkit`; Chromium uses Chrome when installed).
 `tests/run.js` loads `index.html` from file:// and tries editing, drag, reattach, undo, collapse, search, zoom, saving,
 offline reload, new tree, Markdown import and the node card, and checks that there are no console errors. The tests
@@ -193,6 +195,8 @@ In the tests, clicks must be scaled by the current zoom (`view.k`).
 `tests/fuzz.js` (also part of `npm test`; `FUZZ_SEEDS=1,2 FUZZ_STEPS=60 npm run test:fuzz`) performs random actions
 with the real mouse and keyboard and, after each one, checks: no overlaps, no node above the ceiling, valid model,
 DOM = visible nodes, undo/redo restoring the state. On failure it prints the seed and the actions to reproduce it.
+The seeds run in parallel, and after every action the fuzz waits for the animations to end (`settle()` in
+`tests/browser.js`) instead of fixed pauses, so the same actions take seconds.
 `tests/features.js` covers the newer features (selection, dependencies, focus, clipboard, templates, agenda,
 reminders with a fake Notification, every export/import, IndexedDB with a full localStorage, two tabs, the offline app).
 `tests/drive.js` tests the Drive backup against fakes; `tests/bench.js` (`npm run bench`) measures frame times.
@@ -200,6 +204,8 @@ The fuzz test also focuses, duplicates, deletes several nodes at once and links 
 focus and dependencies that point at existing nodes.
 CI: `.github/workflows/test.yml` runs `npm test` in Chrome and `npm run test:browsers` in Firefox and WebKit on every
 push to `main` and on pull requests.
+The Firefox and WebKit jobs run inside Playwright's Docker image, which already has the browsers: when Playwright is
+updated in `package-lock.json`, update the image tag in the workflow too (a step fails with a clear message otherwise).
 
 ## Ideas not done yet
 Kanban and timeline (Gantt) views of the same tree · weights or estimates with a weighted progress · WebDAV / Nextcloud

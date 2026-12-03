@@ -22,20 +22,25 @@ jobs:
   browsers:
     name: ${{ matrix.browser }} (main scenario, features, fuzz)
     runs-on: ubuntu-latest
+    # Playwright's image already has the browsers and their system libraries, so nothing is installed at run time.
+    # Its tag must match the Playwright version in package-lock.json (the first step checks it).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
         browser: [firefox, webkit]
     env:
       BROWSER: ${{ matrix.browser }}
+      HOME: /root          # Firefox refuses to start as root when HOME belongs to another user
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+      - name: Playwright version matches the image
+        run: |
+          want=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          [ "$want" = "1.65.0" ] || { echo "::error::package-lock.json has Playwright $want: update the container image tag"; exit 1; }
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:browsers
 
   attribution:

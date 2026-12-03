@@ -183,7 +183,8 @@ npm install
 npm test
 ```
 
-`npm test` runs these Playwright suites:
+`npm test` runs these Playwright suites side by side (`tests/all.js`; `TEST_JOBS=1` runs them one at a time,
+`node tests/all.js run fuzz` runs only some):
 
 - `tests/run.js`: a guided scenario (rename, drag, reattach, undo, search, zoom, saving, import…).
 - `tests/features.js`: multiple selection, dependencies, focus, copy/paste, templates, agenda and reminders, every

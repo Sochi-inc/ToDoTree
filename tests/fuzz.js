@@ -1,7 +1,7 @@
 // Randomized (fuzz) test: performs random actions with the real mouse and keyboard and checks the invariants after each one.
 //   FUZZ_SEEDS=1,2,3  FUZZ_STEPS=40  node tests/fuzz.js        (on failure it prints the seed and the actions to reproduce it)
 //   FUZZ_VERBOSE=1 also lists the actions of the seeds that pass
-const { launch } = require('./browser');
+const { launch, settle: idle } = require('./browser');
 const nodePath = require('path');
 const url = require('url').pathToFileURL(nodePath.resolve(__dirname, '..', 'index.html')).href;
 const SEEDS = (process.env.FUZZ_SEEDS || '1,2,3').split(',').map(Number);
@@ -75,19 +75,20 @@ async function run(seed) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('dialog', d => d.accept());                          // "Delete the tree …?" confirmation
-  await page.goto(url); await page.waitForTimeout(400);
-  await page.click('#fit'); await page.waitForTimeout(200);
+  // Waits two frames (so whatever the last input started is under way) and then until no animation is running
+  const settle = async () => { await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); await idle(page); };
+  await page.goto(url); await settle();
+  await page.click('#fit'); await settle();
 
-  const settle = ms => page.waitForTimeout(ms || 250);
   const visibleNodes = async () => (await snapshot(page)).nodes;
   const grab = n => ({ x: n.x + n.w * 0.62, y: n.y + n.h * 0.4 });      // safe point: neither the checkbox nor the fold button
   // true if the node's grab point can really be clicked (not covered by bars, not off screen)
   const reachable = n => page.evaluate(({ x, y, id }) => { const e = document.elementFromPoint(x, y), nd = e && e.closest('.node'); return !!nd && nd.dataset.id === id; }, { ...grab(n), id: n.id });
   const select = async n => {
-    await page.mouse.click(1390, 790); await settle(80);      // click on empty space: hides the floating toolbar that could cover the node
+    await page.mouse.click(1390, 790); await settle();      // click on empty space: hides the floating toolbar that could cover the node
     const cur = (await visibleNodes()).find(x => x.id === n.id) || n;
     if (!(await reachable(cur))) return false;
-    const g = grab(cur); await page.mouse.click(g.x, g.y); await settle(120); return true;
+    const g = grab(cur); await page.mouse.click(g.x, g.y); await settle(); return true;
   };
 
   const actions = {
@@ -110,13 +111,13 @@ async function run(seed) {
     },
     async addChild() {
       const ns = await visibleNodes(), n = pick(ns); if (!(await select(n))) return null;
-      await page.keyboard.press('Tab'); await settle(100); await page.keyboard.type('fz' + Math.floor(rand() * 1000)); await page.keyboard.press('Enter');
+      await page.keyboard.press('Tab'); await settle(); await page.keyboard.type('fz' + Math.floor(rand() * 1000)); await page.keyboard.press('Enter');
       return 'child of "' + n.t + '"';
     },
     async addSibling() {
       const ns = await visibleNodes(); if (ns.length < 2) return null;
       const n = pick(ns.slice(1)); if (!(await select(n))) return null;
-      await page.keyboard.press('Enter'); await settle(100); await page.keyboard.type('fs' + Math.floor(rand() * 1000)); await page.keyboard.press('Enter');
+      await page.keyboard.press('Enter'); await settle(); await page.keyboard.type('fs' + Math.floor(rand() * 1000)); await page.keyboard.press('Enter');
       return 'sibling of "' + n.t + '"';
     },
     async toggleDone() { const n = pick(await visibleNodes()); if (!(await select(n))) return null; await page.keyboard.press('Space'); return 'done "' + n.t + '"'; },
@@ -128,8 +129,8 @@ async function run(seed) {
       const n = pick(await visibleNodes());
       if (!(await reachable(n))) return null;
       const g = grab(n);
-      await page.mouse.click(1390, 790); await settle(60);
-      await page.mouse.dblclick(g.x, g.y); await settle(250);
+      await page.mouse.click(1390, 790); await settle();
+      await page.mouse.dblclick(g.x, g.y); await settle();
       if (!(await page.isVisible('#card'))) return 'card not opened by double click on "' + n.t + '"';
       const did = [];
       for (let k = 1 + Math.floor(rand() * 3); k > 0; k--) {
@@ -144,7 +145,7 @@ async function run(seed) {
         else if (op === 'rep' && await page.isEnabled('#c-rep')) { await page.selectOption('#c-rep', pick(['', 'd', 'w', 'm'])); did.push('repeat'); }
         else if (op === 'done') { await page.click('#c-done'); did.push('done'); }
         else if (op === 'title') { await page.fill('#c-title', 'T' + Math.floor(rand() * 1000)); did.push('title'); }
-        await settle(80);
+        await settle();
       }
       if (rand() < 0.5) await page.keyboard.press('Escape'); else await page.click('#c-ok');
       return 'card of "' + n.t + '": ' + did.join(', ');
@@ -155,7 +156,7 @@ async function run(seed) {
       return 'collapse/expand a branch';
     },
     async newTree() {
-      await page.click('#newTree'); await settle(150);
+      await page.click('#newTree'); await settle();
       await page.keyboard.type('tr' + Math.floor(rand() * 1000)); await page.keyboard.press('Enter');
       return 'new tree';
     },
@@ -181,14 +182,14 @@ async function run(seed) {
     async multiDelete() {
       const ns = await visibleNodes(); if (ns.length < 8) return null;
       const a = pick(ns.slice(1)), b = pick(ns.slice(1).filter(n => n !== a)); if (!b || !(await select(a)) || !(await reachable(b))) return null;
-      const g = grab(b); await page.keyboard.down('Shift'); await page.mouse.click(g.x, g.y); await page.keyboard.up('Shift'); await settle(100);
+      const g = grab(b); await page.keyboard.down('Shift'); await page.mouse.click(g.x, g.y); await page.keyboard.up('Shift'); await settle();
       await page.keyboard.press('Delete'); return 'delete "' + a.t + '" and "' + b.t + '" together';
     },
     async link() {
       const ns = await visibleNodes(); if (ns.length < 3) return null;
       const a = pick(ns.slice(1)), b = pick(ns.filter(n => n !== a)); if (!(await select(a))) return null;
       if (!(await page.isVisible('#tb [data-a=link]'))) return null;
-      await page.click('#tb [data-a=link]'); await settle(60);
+      await page.click('#tb [data-a=link]'); await settle();
       const cur = (await visibleNodes()).find(x => x.id === b.id); if (!cur) { await page.keyboard.press('Escape'); return null; }
       const g = grab(cur); await page.mouse.click(g.x, g.y);
       return '"' + a.t + '" waits for "' + b.t + '"';
@@ -221,14 +222,14 @@ async function run(seed) {
     try { desc = await actions[name](); } catch (e) { desc = name + ' (action could not be performed: ' + e.message.split('\n')[0] + ')'; }
     if (desc === null) continue;
     log.push(i + '. ' + desc);
-    await settle(350);
+    await settle();
     const s = await snapshot(page), problems = check(s);
     if (errors.length) problems.push(...errors.splice(0));
     if (!problems.length && mutating.has(name) && s.json !== before) {   // undo/redo must restore the state
-      await page.keyboard.press('Control+z'); await settle(300);
+      await page.keyboard.press('Control+z'); await settle();
       const afterUndo = (await snapshot(page)).json;
       if (afterUndo !== before) problems.push('undo does not restore the previous state' + diff(before, afterUndo) + '\n      after the action: ' + outline(s.json).join(' | '));
-      await page.keyboard.press('Control+y'); await settle(300);
+      await page.keyboard.press('Control+y'); await settle();
       if ((await snapshot(page)).json !== s.json) problems.push('redo does not restore the state');
     }
     if (problems.length) {
@@ -247,7 +248,7 @@ async function run(seed) {
 }
 
 (async () => {
-  let ok = true;
-  for (const s of SEEDS) ok = (await run(s)) && ok;
-  process.exit(ok ? 0 : 1);
+  // Each seed has its own browser and random sequence, so they run side by side
+  const results = await Promise.all(SEEDS.map(run));
+  process.exit(results.every(Boolean) ? 0 : 1);
 })();
