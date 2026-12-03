@@ -151,9 +151,6 @@ The **Send** button sends the selected branch (or the current tree, when nothing
 Sending the same branch again **updates** what was sent before: renamed, moved, completed and deleted nodes are
 changed there too, without copies. Changes made inside the other app do not come back to ToDoTree.
 
-- **Google Tasks**: a task list named after the branch. Its children become tasks, everything under them becomes their
-  subtasks (Google Tasks has a single level of subtasks, so deeper nodes get the nodes in between in their title).
-  Due dates, done state, notes, checklist, priority, tags and what a node waits for are carried over.
 - **Google Calendar**: the open tasks with a date become all-day events (over the start–due range, with the repeat) in
   a **ToDoTree** calendar that the app creates. Done tasks and tasks without dates are removed from it. The app asks
   only for the `calendar.app.created` permission, so it cannot see your other calendars.
@@ -163,7 +160,7 @@ changed there too, without copies. Changes made inside the other app do not come
   their next date; many changes at once become one `tasks.bulk`). Works from a `file://` page too, with no sign-in.
   Services that do not accept calls from a web page (like Slack) get the same JSON as a form field named `payload`.
 
-Google Tasks and Calendar, like the Drive backup, need the page served over https (or `npm start`) and Google
+Google Calendar and Google Tasks (below), like the Drive backup, need the page served over https (or `npm start`) and Google
 sign-in, set up as described in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google
 Calendar API** enabled. The ids of what was sent and the webhook URL are kept in your browser
 (`localStorage`) and go only to that service, so sending from another browser or computer makes new copies.
@@ -176,6 +173,11 @@ either side shows up on the other, together with dates, repeats, notes, priority
 - **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch with
   Todoist** (it makes a project named after the branch) or **Import a project…** (it becomes a new tree). Works from a
   `file://` page too.
+- **Google Tasks**: **Sync this branch with Google Tasks** makes a task list named after the branch; **Import a
+  list…** turns a list into a new tree. Its children are tasks and everything under them their subtasks (Google Tasks
+  has one level of subtasks: deeper nodes keep their place here). Titles, done state, due dates and notes are synced;
+  priority, tags and repeats stay here. It needs Google sign-in (above); a sync in the background uses the sign-in
+  while it lasts (an hour), then **Sync now** asks Google again.
 - **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
@@ -218,9 +220,10 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
-- **Send to other apps**: Google Tasks and Google Calendar, updated in place when you send again, and webhooks for
-  Zapier, Make, n8n or Slack.
-- **Two-way sync** with Todoist and Notion: tasks, structure, done state, dates, repeats, notes, priority and tags.
+- **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
+  or Slack.
+- **Two-way sync** with Todoist, Notion and Google Tasks: tasks, structure, done state, dates and notes (with Todoist
+  and Notion also repeats, priority and tags).
 
 ## Tests
 
@@ -241,8 +244,10 @@ npm test
 - `tests/folder-server.js`: the same backup through the local server (the Firefox path), against the real `tools/serve.js`.
 - `tests/drive.js`: the Google Drive backup against a fake Google sign-in and a fake Drive (no credentials needed):
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
-- `tests/send.js`: sending to Google Tasks and Google Calendar against fakes: first send, sending again after changes,
-  deleted lists and calendars, expired sign-in, disconnect.
+- `tests/send.js`: sending to Google Calendar against a fake sign-in and a fake Calendar: first send, sending again
+  after changes, a deleted calendar, expired sign-in, disconnect.
+- `tests/gtasks.js`: two-way sync with a fake Google Tasks (ordered tasks and subtasks, pages of results): changes on
+  either side and on both, nodes deeper than one level of subtasks, an expired sign-in, import, a deleted list.
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
