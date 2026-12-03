@@ -19,6 +19,7 @@
     "test:notion": "node tests/notion.js",
     "test:todoist": "node tests/todoist.js",
     "test:gtasks": "node tests/gtasks.js",
+    "test:mstodo": "node tests/mstodo.js",
     "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",

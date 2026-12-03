@@ -7,6 +7,13 @@
 <title>Trees — process maps</title>
 <!-- Whoever hosts this copy can put their Google OAuth client ID here, so users just sign in (see SELF-HOSTING.md) -->
 <meta name="todotree-google-client-id" content="">
+<!-- … and the application ID of their Microsoft app, for Microsoft To Do -->
+<meta name="todotree-microsoft-client-id" content="">
+<script>
+// The Microsoft sign-in window comes back to this page with the answer in its address: the page that opened the
+// window reads it there, so the app does not start in that window
+if (window.opener && /[?&]state=todotree-ms-/.test(location.search)) window.__todotreeSignIn = true;
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='104' fill='%23fafaf9'/%3E%3Cpath d='M256 170V250M176 250H336M176 250V300M336 250V300' fill='none' stroke='%2318181b' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='146' r='50' fill='%2318181b'/%3E%3Crect x='130' y='292' width='92' height='92' rx='22' fill='%2318181b'/%3E%3Crect x='290' y='292' width='92' height='92' rx='22' fill='%23f2545b'/%3E%3C/svg%3E">
 <style>
 /* ---------- Design tokens ---------- */
@@ -558,7 +565,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Send a branch to Google Tasks, Google Calendar or a webhook, or keep it in sync with Notion or Todoist"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -726,6 +733,23 @@ body.picking #stage{cursor:crosshair}
       <select id="s-tproj" aria-label="Todoist project"></select>
       <button class="btn pri" id="s-tdo">Import</button>
     </div>
+    <h4 class="dsec">Microsoft To Do: two-way sync</h4>
+    <p class="dnote" id="s-minfo"></p>
+    <div id="s-mown">
+      <label class="dlab">Application (client) ID
+        <input type="text" id="s-mcid" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">The ID of a Microsoft app registered as a single-page application, with <code id="s-mredir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
+    </div>
+    <div class="drow">
+      <button class="btn pri" id="s-mlink">Sync this branch with Microsoft To Do</button>
+      <button class="btn" id="s-mimport">Import a list…</button>
+      <button class="btn" id="s-mout">Sign out</button>
+    </div>
+    <div class="drow" id="s-mpick" hidden>
+      <select id="s-mlist" aria-label="Microsoft To Do list"></select>
+      <button class="btn pri" id="s-mdo">Import</button>
+    </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
     <label class="chkl dauto"><input type="checkbox" id="s-sauto" title="When the app opens, every minute while it is visible, and a few seconds after a change"> Sync automatically</label>
@@ -812,6 +836,7 @@ body.picking #stage{cursor:crosshair}
 <script>
 (() => {
 'use strict';
+if (window.__todotreeSignIn) return;                            // the Microsoft sign-in window (see the script in <head>)
 
 /* =====================================================================
    CONSTANTS AND STATE
@@ -3346,7 +3371,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -3635,6 +3660,12 @@ async function syncLink(link, manual) {
     index(); fixDeps(data.trees.map(x => x.root), null, v => byId.has(v));
   }
   index();
+  // a done state taken for a parent ticks everything under it here: those ticks go there too
+  if (FIELDS.includes('done')) for (const id of F.keys()) {
+    const l = L.get(id), r = RN.get(id); if (!l || !r || !B[id]) continue;
+    const d = syncLocal(nodes.get(id)).done;
+    if (d !== l.f.done && d !== r.f.done && !(pull.get(id) || []).includes('done')) (pushF.get(id) || pushF.set(id, {}).get(id)).done = d;
+  }
 
   // ---- what to send ----
   const depth = new Map([['', 0]]);
@@ -4074,6 +4105,235 @@ async function gtasksLists() {
   finally { send.busy = false; renderSend(); }
 }
 
+/* ---------- Microsoft To Do (Microsoft Graph) ----------
+   A To Do list per synced branch. To Do has tasks and, inside a task, steps (a title and a tick), so maxDepth 2:
+   deeper nodes become steps of their top-level ancestor there and keep their place here. A task holds the title, done
+   state, due date, repeat (every day, week or month), note, importance (high = High or Medium priority here, low =
+   Low) and categories (= tags); a step only its title and tick, the other fields of such a node stay here. To Do has
+   no order an app can set: the order of this app is kept, tasks added there come after the others. A task cannot be
+   moved under another one, nor a step to another task: such a node is made again in its new place.
+   Sign-in: OAuth 2.0 with PKCE in a small window, no secret. Whoever hosts the copy registers a Microsoft app (a
+   "single-page application" whose redirect URI is the address of this page) and writes its application ID into the
+   page (meta tag, from MICROSOFT_CLIENT_ID); without one each user enters the ID of an app of their own. Microsoft
+   gives pages a refresh token valid for 24 hours: background syncs work for a day, then "Sync now" or a sign-in
+   button opens the window again. The tokens are kept in trees:sync (svc.mstodo), like the secrets of the other apps.
+   The sign-in window comes back to this page with ?code=…&state=todotree-ms-…: the script in <head> stops the app
+   there, and the page that opened the window reads the answer. */
+const MS_LOGIN = 'https://login.microsoftonline.com/common/oauth2/v2.0', GRAPH = 'https://graph.microsoft.com/v1.0';
+const MS_SCOPE = 'Tasks.ReadWrite offline_access', MS_STATE = 'todotree-ms-';
+const msIdOk = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+const HOST_MS_ID = (() => { const m = document.querySelector('meta[name="todotree-microsoft-client-id"]'), v = m ? m.content.trim() : ''; return msIdOk(v) ? v : ''; })();
+const msRedirect = () => location.origin + location.pathname;
+const msCfg = () => syncCfg.svc.mstodo || {};
+const msClient = () => HOST_MS_ID || msCfg().clientId || '';
+const msSignedIn = () => { const c = msCfg(); return !!msClient() && c.clientFor === msClient() && !!(c.refresh || c.access && c.exp > Date.now() + 60000); };
+function msStore(o) { syncCfg.svc.mstodo = { ...msCfg(), ...o }; saveSyncCfg(); }
+const msAuthError = () => Object.assign(new Error('Sign in with Microsoft again (Send dialog) to continue'), { auth: true });
+const b64url = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function msTokenCall(params) {
+  const res = await fetch(MS_LOGIN + '/token', { method: 'POST', body: new URLSearchParams({ client_id: msClient(), scope: MS_SCOPE, ...params }) });
+  let o = {}; try { o = await res.json(); } catch (e) { /* empty */ }
+  if (!res.ok || !o.access_token) {
+    const why = o.error_description ? ': ' + String(o.error_description).split(/\r?\n/)[0] : o.error ? ': ' + o.error : '';
+    throw Object.assign(new Error('Microsoft did not sign you in' + why), { auth: res.status === 400 || res.status === 401 });
+  }
+  msStore({ access: o.access_token, exp: Date.now() + (o.expires_in || 3600) * 1000, refresh: o.refresh_token || '', clientFor: msClient() });
+  return o.access_token;
+}
+// A valid access token, renewed with the refresh token (no window) when it ran out
+async function msToken() {
+  const c = msCfg();
+  if (!msClient() || c.clientFor !== msClient()) throw msAuthError();
+  if (c.access && c.exp > Date.now() + 60000) return c.access;
+  if (!c.refresh) throw msAuthError();
+  try { return await msTokenCall({ grant_type: 'refresh_token', refresh_token: c.refresh }); }
+  catch (e) { if (e.auth) { msStore({ access: '', refresh: '', exp: 0 }); throw msAuthError(); } throw e; }
+}
+// Inside a click (the window may only open there): signs in when there is no usable token
+async function msSignIn() {
+  if (msSignedIn()) return true;
+  const w = window.open('about:blank', 'todotree-ms', 'popup,width=520,height=680');
+  if (!w) { setSend('Allow pop-ups for this page: Microsoft signs you in in a small window', 'err'); return false; }
+  setSend('Waiting for Microsoft…', '');
+  try {
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), state = MS_STATE + uid() + uid();
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    w.location.href = MS_LOGIN + '/authorize?' + new URLSearchParams({ client_id: msClient(), response_type: 'code', redirect_uri: msRedirect(),
+      response_mode: 'query', scope: MS_SCOPE, state, code_challenge: challenge, code_challenge_method: 'S256', prompt: 'select_account' });
+    const q = await new Promise((ok, no) => {
+      const t = setInterval(() => {
+        let href = ''; try { href = w.location.href; } catch (e) { /* still at Microsoft */ }
+        if (href.startsWith(msRedirect()) && /[?&](code|error)=/.test(href)) { clearInterval(t); w.close(); ok(new URL(href).searchParams); }
+        else if (w.closed) { clearInterval(t); no(new Error('The Microsoft sign-in window was closed')); }
+      }, 100);
+    });
+    if (q.get('state') !== state) throw new Error('Microsoft answered another sign-in: try again');
+    if (q.get('error')) throw new Error('Microsoft did not sign you in: ' + (q.get('error_description') || q.get('error')));
+    await msTokenCall({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: msRedirect(), code_verifier: verifier });
+    return true;
+  } catch (e) {
+    if (!w.closed) w.close();
+    setSend(e instanceof TypeError ? 'Could not sign in: no connection' : e.message, 'auth');
+    return false;
+  }
+}
+async function msReq(method, path, body) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(/^https:/.test(path) ? path : GRAPH + path, { method, body: body ? JSON.stringify(body) : undefined,
+      headers: { Authorization: 'Bearer ' + await msToken(), ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+    if (res.status === 401 && i === 0) { msStore({ access: '', exp: 0 }); continue; }   // ended early: a new one, once
+    if (res.status === 401) throw msAuthError();
+    if ((res.status === 429 || res.status === 503) && i < 4) { await new Promise(r => setTimeout(r, Math.min(20, +res.headers.get('Retry-After') || 2) * 1000)); continue; }
+    if (!res.ok) {
+      let why = ''; try { why = (await res.json()).error.message || ''; } catch (e) { /* ignore */ }
+      throw Object.assign(new Error('Microsoft answered ' + res.status + (why ? ': ' + why : '')), { status: res.status });
+    }
+    const t = await res.text(); return t ? JSON.parse(t) : null;
+  }
+}
+const msEnc = encodeURIComponent;
+const msDay = t => new Date(t.getTime() - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// Due dates: midnight here, sent as the UTC time it is; read back as the local day of that time (To Do itself stores
+// midnight of the user's time zone, which Graph gives in UTC)
+const msDate = d => {
+  if (!d || !d.dateTime) return '';
+  if (!/^utc$/i.test(d.timeZone || 'UTC')) return d.dateTime.slice(0, 10);
+  const t = new Date(d.dateTime.slice(0, 19) + 'Z'); return isNaN(t) ? '' : msDay(t);
+};
+const msDue = due => ({ dateTime: new Date(due + 'T00:00:00').toISOString().slice(0, 19), timeZone: 'UTC' });
+const MS_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const msRec = f => {
+  if (!f.rep) return null;
+  const start = f.due || todayISO(), d = new Date(start + 'T00:00:00');
+  const pattern = f.rep === 'd' ? { type: 'daily', interval: 1 } : f.rep === 'w' ? { type: 'weekly', interval: 1, daysOfWeek: [MS_DAYS[d.getDay()]], firstDayOfWeek: 'sunday' }
+    : { type: 'absoluteMonthly', interval: 1, dayOfMonth: d.getDate() };
+  return { pattern, range: { type: 'noEnd', startDate: start } };
+};
+const msRep = r => { const p = r && r.pattern; return p && p.interval === 1 ? { daily: 'd', weekly: 'w', absoluteMonthly: 'm', relativeMonthly: 'm' }[p.type] || '' : ''; };
+const msImp = p => p >= 2 ? 'high' : p === 1 ? 'low' : 'normal';
+const msNote = b => {
+  if (!b || !b.content) return '';
+  const s = /html/i.test(b.contentType || '') ? new DOMParser().parseFromString(b.content, 'text/html').body.textContent : b.content;
+  return String(s || '').replace(/\r\n?/g, '\n').trim();
+};
+// A task in the shared vocabulary; br is what the last sync saw there, to keep a priority To Do cannot tell apart
+const msFields = (t, br) => {
+  const imp = t.importance || 'normal';
+  return { text: String(t.title || '').trim() || 'Untitled', done: t.status === 'completed', due: msDate(t.dueDateTime), rep: msRep(t.recurrence),
+    note: msNote(t.body), prio: br && msImp(br.prio || 0) === imp ? br.prio || 0 : { high: 3, low: 1 }[imp] || 0,
+    tags: (t.categories || []).map(cleanTag).filter(Boolean).join(' ') };
+};
+// What a task body holds of the fields in f (all: every field of the node, for the due date and repeat that go together)
+const msBody = (f, all) => {
+  const b = {};
+  if ('text' in f) b.title = f.text;
+  if ('done' in f) b.status = f.done ? 'completed' : 'notStarted';
+  if ('due' in f || 'rep' in f) { b.dueDateTime = all.due ? msDue(all.due) : null; b.recurrence = msRec(all); }
+  if ('note' in f) b.body = { content: f.note || '', contentType: 'text' };
+  if ('prio' in f) b.importance = msImp(f.prio || 0);
+  if ('tags' in f) b.categories = f.tags ? f.tags.split(' ') : [];
+  return b;
+};
+let msNoExpand = false;                                          // Graph refused $expand=checklistItems: one request per task
+syncAdapters.mstodo = {
+  name: 'Microsoft To Do', maxDepth: 2,
+  noToken: 'Sign in with Microsoft (Send dialog) to sync',
+  token: () => msClient() && msCfg().clientFor === msClient() && (msCfg().refresh || msCfg().access) ? 'microsoft' : '',
+  async lists() {
+    const out = []; let url = '/me/todo/lists';
+    while (url) { const r = await msReq('GET', url); out.push(...(r.value || [])); url = r['@odata.nextLink'] || ''; }
+    return out.filter(l => l.wellknownListName !== 'flaggedEmails').map(l => ({ id: l.id, name: l.displayName }));
+  },
+  async create(name) { return (await msReq('POST', '/me/todo/lists', { displayName: name })).id; },
+  async pull(link) {
+    const L = '/me/todo/lists/' + msEnc(link.remote);
+    let list;
+    try { list = await msReq('GET', L); } catch (e) { if (gone(e)) return { gone: 'the Microsoft To Do list was deleted' }; throw e; }
+    const tasks = [];
+    for (let url = L + '/tasks' + (msNoExpand ? '' : '?$expand=checklistItems'); url;) {
+      let r;
+      try { r = await msReq('GET', url); }
+      catch (e) { if (e.status === 400 && !msNoExpand && !tasks.length) { msNoExpand = true; url = L + '/tasks'; continue; } throw e; }
+      tasks.push(...(r.value || [])); url = r['@odata.nextLink'] || '';
+    }
+    for (const t of tasks) if (!Array.isArray(t.checklistItems)) {
+      const steps = []; for (let url = L + '/tasks/' + msEnc(t.id) + '/checklistItems'; url;) { const r = await msReq('GET', url); steps.push(...(r.value || [])); url = r['@odata.nextLink'] || ''; }
+      t.checklistItems = steps;
+    }
+    const byRid = new Map(Object.values(link.base).map(b => [b.rid, b])), items = new Map();
+    const o = (rid, i) => { const b = byRid.get(rid); return b ? b.r.o : 1e6 + i; };   // no order there: the last one seen
+    tasks.forEach((t, i) => {
+      const b = byRid.get(t.id);
+      items.set(t.id, { p: '', o: o(t.id, i), f: msFields(t, b && b.r) });
+      t.checklistItems.forEach((c, k) => {
+        const rid = t.id + '|' + c.id, bc = byRid.get(rid), keep = bc ? bc.r : { due: '', rep: '', note: '', prio: 0, tags: '' };
+        items.set(rid, { p: t.id, o: o(rid, k), f: { ...Object.fromEntries(SYNC_FIELDS.map(f => [f, keep[f]])), text: String(c.displayName || '').trim() || 'Untitled', done: !!c.isChecked } });
+      });
+    });
+    return { items, title: list.displayName };
+  },
+  async push(link, token, ops, ridOf) {
+    const L = '/me/todo/lists/' + msEnc(link.remote), created = new Map(), rids = new Map(), failed = new Set(), old = [];
+    const rid = id => rids.get(id) || created.get(id) || ridOf(id);
+    const step = r => r.includes('|'), stepUrl = r => { const [t, c] = r.split('|'); return L + '/tasks/' + msEnc(t) + '/checklistItems/' + msEnc(c); };
+    const del = async r => { try { await msReq('DELETE', step(r) ? stepUrl(r) : L + '/tasks/' + msEnc(r)); } catch (e) { if (!gone(e)) throw e; } };
+    const run = async (id, fn) => { try { await fn(); } catch (e) { if (e.auth) throw e; failed.add(id); } };   // tried again next time
+    const make = async (p, f) => {                               // a task (p = '') or a step of the task p
+      if (!p) { const b = msBody(f, f); for (const k in b) if (b[k] == null) delete b[k]; return (await msReq('POST', L + '/tasks', b)).id; }
+      const pr = rid(p); if (!pr) throw new Error('its task is not there');
+      return pr + '|' + (await msReq('POST', L + '/tasks/' + msEnc(pr) + '/checklistItems', { displayName: f.text, isChecked: !!f.done })).id;
+    };
+    if (ops.title != null) await run('', () => msReq('PATCH', L, { displayName: ops.title }));
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    for (const d of ops.done) upd.set(d.id, { ...(upd.get(d.id) || {}), done: d.done });
+    for (const [p, ids] of ops.groups) for (const id of ids) {   // tasks first, then steps
+      if (creates.has(id)) { await run(id, async () => created.set(id, await make(p, creates.get(id).f))); continue; }
+      if (moves.has(id)) { await run(id, async () => { const was = ridOf(id); rids.set(id, await make(p, syncLocal(byId.get(id)))); old.push(was); }); continue; }
+      const f = upd.get(id), r = rid(id);
+      if (!f || !r) continue;
+      if (!step(r)) { await run(id, () => msReq('PATCH', L + '/tasks/' + msEnc(r), msBody(f, syncLocal(byId.get(id))))); continue; }
+      const b = {};                                              // a step holds only its title and tick
+      if ('text' in f) b.displayName = f.text;
+      if ('done' in f) b.isChecked = !!f.done;
+      if (Object.keys(b).length) await run(id, () => msReq('PATCH', stepUrl(r), b));
+    }
+    for (const r of old) try { await del(r); } catch (e) { if (e.auth) throw e; }   // what was moved: the copy in its old place
+    for (const id of ops.deletes) await run(id, () => del(ridOf(id)));
+    return { created, rids, failed };
+  }
+};
+async function msReady() {                                       // inside a click: the app ID, then a sign-in if needed
+  if (!driveSupported()) { setSend('Microsoft sign-in does not work from a file:// page: start the local server (npm start) or host the page over https', 'err'); return false; }
+  if (!HOST_MS_ID) {
+    const v = $('#s-mcid').value.trim();
+    if (!msIdOk(v)) { setSend('Enter the application (client) ID of your Microsoft app (36 characters, like 12345678-abcd-…): see SELF-HOSTING.md', 'err'); return false; }
+    syncCfg = loadSyncCfg();
+    if (v !== msCfg().clientId) msStore({ clientId: v, access: '', refresh: '', exp: 0, clientFor: '' });
+    delete $('#s-mcid').dataset.draft;
+  }
+  return msSignIn();
+}
+async function mstodoLink() {
+  if (send.busy || syncBusy || !(await msReady())) return;
+  await syncLinkBranch('mstodo', top => syncAdapters.mstodo.create(top.text),
+    top => 'Synced with Microsoft To Do: the list "' + top.text + '" now follows this branch, and the other way round');
+}
+async function mstodoLists() {
+  if (send.busy || syncBusy || !(await msReady())) return;
+  send.busy = true; setSend('Reading your Microsoft To Do lists…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'mstodo').map(l => l.remote));
+    syncPicker('#s-mpick', '#s-mlist', (await syncAdapters.mstodo.lists()).filter(l => !linked.has(l.id)), 'list');
+  } catch (e) { setSend('Could not read the lists: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+function mstodoSignOut() {
+  syncCfg = loadSyncCfg(); msStore({ access: '', refresh: '', exp: 0, clientFor: '' });
+  setSend('Signed out of Microsoft in this app: its lists stop syncing until you sign in again. Microsoft may still remember you in this browser.', '');
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -4124,6 +4384,16 @@ function renderSync() {
   $('#s-notion').disabled = $('#s-nimport').disabled = busy; $('#s-nforget').disabled = busy || !(nt.token || nt.page);
   $('#s-tlink').disabled = $('#s-timport').disabled = $('#s-tdo').disabled = busy;
   $('#s-tforget').disabled = busy || !svcToken('todoist');
+  const msOk = driveSupported(), mc = $('#s-mcid');
+  $('#s-minfo').textContent = msOk
+    ? 'A To Do list kept in step with the branch both ways: titles, done, due dates, repeats, notes, importance and categories; the level under a task becomes its steps (a title and a tick). ' +
+      (msSignedIn() ? 'Signed in with Microsoft.' : 'You sign in with your Microsoft account in a small window.')
+    : 'Microsoft sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
+  $('#s-mown').hidden = !!HOST_MS_ID;
+  if (document.activeElement !== mc && !mc.dataset.draft) mc.value = msCfg().clientId || '';
+  $('#s-mredir').textContent = msRedirect();
+  $('#s-mlink').disabled = $('#s-mimport').disabled = $('#s-mdo').disabled = !msOk || busy;
+  $('#s-mout').disabled = busy || !msSignedIn();
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -4193,12 +4463,18 @@ function bindSync() {
     $(f).addEventListener('input', e => { e.target.dataset.draft = '1'; });
     $(f).addEventListener('change', () => { if (notionFieldsOk(false)) renderSend(); });
   }
+  $('#s-mlink').onclick = mstodoLink;
+  $('#s-mimport').onclick = mstodoLists;
+  $('#s-mdo').onclick = () => { const o = $('#s-mlist').selectedOptions[0]; $('#s-mpick').hidden = true; if (o) syncImport('mstodo', o.value, o.textContent, 'task'); };
+  $('#s-mout').onclick = mstodoSignOut;
+  $('#s-mcid').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ttok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ttok').addEventListener('change', () => { if (todoistSetToken()) renderSend(); });
   $('#s-sauto').onchange = e => { syncCfg = loadSyncCfg(); syncCfg.auto = e.target.checked; saveSyncCfg(); renderSend(); if (syncCfg.auto) syncAll(false); };
   $('#s-syncnow').onclick = async () => {
     // still inside the click: Google may need its sign-in window
     if (syncCfg.links.some(l => l.svc === 'gtasks' && !l.broken) && gsend.cfg.clientId && !tokenValid(gsend)) { try { await getToken(true, gsend); } catch (e) { /* reported by the sync */ } }
+    if (syncCfg.links.some(l => l.svc === 'mstodo' && !l.broken) && msClient() && !msSignedIn()) await msSignIn();   // reported by the sync if it fails
     setSend('Syncing…', ''); await syncAll(true); const bad = syncCfg.links.find(l => l.err || l.broken); if (bad) syncResult(bad, ''); else setSend('Everything is in sync', 'ok'); };
   syncStart();
 }
@@ -4659,7 +4935,7 @@ readStored().then(d => { if (d && (d.rev || 0) > baseRev && idle() && contentHas
 checkReminders();
 // The page is served by `npm start` (which adds the manifest): it can be installed and opened offline
 if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not installable, still works */ });
-window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, sync: () => syncAll(true), toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
+window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, sync: async () => { while (syncBusy) await new Promise(r => setTimeout(r, 20)); return syncAll(true); }, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg };   // handy for console debugging (also used by the tests)
 })();
 </script>
 </body>
