@@ -132,17 +132,10 @@ every change (a few seconds after you stop editing), and lets you restore them l
 `todotree-backup.json`, updated in place (Drive keeps its revision history). Restoring replaces your trees and can be
 undone with `Ctrl+Z`.
 
-Google sign-in does not work from a `file://` page, so for this feature serve the page over `http://localhost` (or
-https) and create your own OAuth client once:
-
-1. In the [Google Cloud Console](https://console.cloud.google.com/) create a project and **enable the Google Drive API**.
-2. *APIs & Services → OAuth consent screen*: choose **External**, fill in the basics and add your own Google account
-   under **Test users**.
-3. *Credentials → Create credentials → OAuth client ID → Web application*. Under **Authorized JavaScript origins** add
-   `http://localhost:5173` (and your https address if you host the page). No redirect URI is needed.
-4. Copy the client ID (it ends with `.apps.googleusercontent.com`).
-5. Run `npm start` and open <http://localhost:5173>. Click **☁ Drive**, paste the client ID, press **Connect**, sign in
-   and tick **Back up automatically after every change**.
+Google sign-in does not work from a `file://` page: open a copy served over https (or `npm start` on your computer).
+If whoever hosts the copy has set it up, click **☁ Drive → Sign in with Google** and tick **Back up automatically
+after every change**. Otherwise paste your own OAuth client ID in the dialog: [SELF-HOSTING.md](SELF-HOSTING.md)
+explains how to create one (and how to set it up once for all the users of your copy).
 
 Good to know:
 
@@ -165,10 +158,15 @@ changed there too, without copies. Changes made inside the other app do not come
   a **ToDoTree** calendar that the app creates. Done tasks and tasks without dates are removed from it. The app asks
   only for the `calendar.app.created` permission, so it cannot see your other calendars.
 
-Like the Drive backup, it needs the page served over `http://localhost` (or https) and an OAuth client ID: you can
-use the same one, after enabling the **Google Tasks API** and the **Google Calendar API** in the same Google Cloud
-project (step 1 of the Drive setup above). The ids of what was sent are kept in your browser (`localStorage`), so
+Like the Drive backup, it needs the page served over https (or `npm start`) and Google sign-in, set up as described
+in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google Calendar API** enabled. The ids of what was sent are kept in your browser (`localStorage`), so
 sending from another browser or computer makes new lists and events.
+
+## Host your own copy
+
+ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready workflow), on any static host
+(`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
+set up Google sign-in once so your users only press **Sign in with Google**. No server and no secrets are needed.
 
 ## Several trees on the same page
 
@@ -214,6 +212,8 @@ npm test
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
 - `tests/send.js`: sending to Google Tasks and Google Calendar against fakes: first send, sending again after changes,
   deleted lists and calendars, expired sign-in, disconnect.
+- `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID, and
+  `npm start` with `GOOGLE_CLIENT_ID`.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
   consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
 

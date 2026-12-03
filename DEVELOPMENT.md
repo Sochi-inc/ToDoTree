@@ -178,6 +178,17 @@ a 404/410 (deleted on the other side) means "create it again". `nodeDetails()` b
 (path, note, checklist; with `more` also priority, waits for, tags) and is shared with the `.ics` export.
 `tests/send.js` replaces Google with Playwright routes (the sign-in stub and in-memory Tasks and Calendar).
 
+## Self-hosting
+See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
+repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` and adds the manifest, service worker and icon (all with
+relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/serve.js` (`npm start`) and
+`tools/build.js` (`npm run build` → `_site/`) both use it; `.github/workflows/pages.yml` runs the build and publishes
+it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
+the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
+what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
+integrations: no client secrets in the page; services that need one use a personal token pasted by the user.
+`tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
+
 ## Interactions
 Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete/Backspace: delete (a root takes its tree) ·
 D: detach (the branch becomes a free node, i.e. a tree of its own) · arrows: navigate ·

@@ -1,0 +1,94 @@
+# Host your own ToDoTree
+
+ToDoTree is a template: one static page, no server, no accounts. Anyone can publish their own copy, and the features
+that talk to other services follow two rules:
+
+1. **No server and no secrets.** The page only uses sign-in methods that need a *public* identifier (an OAuth client
+   ID), or a personal token that each user pastes into their own browser. Nothing secret is ever stored in the
+   repository or in the page.
+2. **Whoever hosts a copy registers it once** with each provider (for example a Google OAuth client ID) and writes
+   that identifier into their copy. Their users then just press **Sign in with Google**. A copy without an
+   identifier still works: each user can enter their own in the dialogs.
+
+Without any of this, the app works fully offline: open `index.html` with a double click. Only the Google features
+(Drive backup, Google Tasks, Google Calendar) need the page to be served over `http://localhost` or `https`.
+
+## 1. Choose where it runs
+
+| Where | How | Google sign-in |
+|---|---|---|
+| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… npm start` |
+| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variable `GOOGLE_CLIENT_ID` |
+| Any static host | `GOOGLE_CLIENT_ID=… npm run build`, then upload the `_site` folder | written in at build time |
+
+`npm run build` writes `index.html` plus the files that make it installable (`manifest.webmanifest`, `sw.js`,
+`icon.svg`). Every path is relative, so the site works at the root of a domain or under a sub-path.
+
+### GitHub Pages
+
+1. Fork the repository.
+2. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
+3. *Settings → Secrets and variables → Actions → Variables*: add `DEPLOY_PAGES` = `true` and, once you have it (step 2
+   below), `GOOGLE_CLIENT_ID` = your client ID.
+4. Push to `main` (or run the workflow by hand from the *Actions* tab). The app is published at
+   `https://<owner>.github.io/<repository>/`.
+
+The workflow does nothing in repositories without `DEPLOY_PAGES`, so forks never publish by accident.
+
+## 2. Google sign-in (Drive backup, Google Tasks, Google Calendar)
+
+Do this once, with the Google account that will own the app:
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project.
+2. *APIs & Services → Library*: enable the APIs of the features you want: **Google Drive API** (backup),
+   **Google Tasks API** and **Google Calendar API** (Send).
+3. *Google Auth Platform* (called *OAuth consent screen* in older consoles):
+   - **Branding**: app name, support email, and later the links to your home page and privacy policy.
+   - **Audience**: *External*. While the app is in *Testing*, add the Google accounts that may use it under
+     **Test users** (up to 100).
+   - **Data access**: add the scopes the app asks for:
+
+     | Scope | Used by | What it allows |
+     |---|---|---|
+     | `https://www.googleapis.com/auth/drive.file` | Drive backup | only the files the app created itself |
+     | `https://www.googleapis.com/auth/tasks` | Send → Google Tasks | the user's task lists |
+     | `https://www.googleapis.com/auth/calendar.app.created` | Send → Google Calendar | only the calendars the app created itself |
+
+4. *Clients → Create client → Web application*. Under **Authorized JavaScript origins** add where your copy runs,
+   origin only, without a path: for example `https://<owner>.github.io` and `http://localhost:5173`. No redirect URI
+   is needed.
+5. Copy the client ID (it ends with `.apps.googleusercontent.com`) into your copy: the `GOOGLE_CLIENT_ID` repository
+   variable, or the `GOOGLE_CLIENT_ID` environment variable for `npm start` / `npm run build`.
+
+The client ID is public by design: it identifies your app to Google, it does not give access to anything.
+The page asks for each permission only when a feature needs it (the Drive backup does not ask for Tasks or Calendar).
+
+### Opening it to everyone
+
+In *Testing* only the test users can sign in. Switching the app to *In production* lets anyone sign in, but until
+Google has **verified** it, users see a "Google hasn't verified this app" warning, and Google limits how many people
+can use the scopes it considers sensitive. The console shows, under *Data access*, which of your scopes are sensitive.
+
+Verification is free. Google asks for a home page and a privacy policy on a domain you own (a custom domain on
+GitHub Pages is the simplest way), and reviews how the app uses each scope; it can take from a few days to a few
+weeks. For the privacy policy, the facts about ToDoTree are short: the trees stay in the user's browser, the page has
+no server, and it sends data only to the user's own Google account, when the user asks for it.
+
+### Without a host client ID
+
+If a copy has no `GOOGLE_CLIENT_ID`, the Drive and Send dialogs show a field where each user pastes their own client
+ID, created with the same steps above (origin: where they open the page).
+
+## Integrations with other services
+
+The same rules decide how each service connects. Google is available now; the others are planned:
+
+| Service | How users connect | What the host does |
+|---|---|---|
+| Google Drive, Tasks, Calendar | Sign in with Google | registers an OAuth client ID (above) |
+| Webhooks (Zapier, Make, n8n, Slack) | paste a webhook URL | nothing |
+| Notion, Todoist, GitHub, Linear, Asana, Jira | paste a personal token | nothing |
+| Microsoft To Do / Outlook, Dropbox, Trello | sign in with the service | registers a public app ID with the service |
+
+Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
+keep a secret. Tokens and webhook URLs stay in the user's browser (`localStorage`) and go only to that service.

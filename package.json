@@ -10,10 +10,12 @@
   "description": "Interactive cloud-node trees for process flows and to-dos (single HTML file, offline).",
   "scripts": {
     "start": "node tools/serve.js",
+    "build": "node tools/build.js",
     "test": "node tests/all.js",
     "test:features": "node tests/features.js",
     "test:drive": "node tests/drive.js",
     "test:send": "node tests/send.js",
+    "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",
     "test:fuzz": "node tests/fuzz.js",

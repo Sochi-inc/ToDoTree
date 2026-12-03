@@ -1,0 +1,15 @@
+// Builds the site to publish (GitHub Pages or any static host): `npm run build` -> _site/
+//   GOOGLE_CLIENT_ID=…apps.googleusercontent.com npm run build     with your Google sign-in (see SELF-HOSTING.md)
+//   node tools/build.js <folder>                                   another output folder
+const fs = require('fs'), path = require('path');
+const { files } = require('./site');
+
+const out = path.resolve(process.argv[2] || path.join(__dirname, '..', '_site'));
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+let all;
+try { all = files(html, process.env); } catch (e) { console.error(e.message); process.exit(1); }   // e.g. an invalid GOOGLE_CLIENT_ID
+fs.mkdirSync(out, { recursive: true });
+for (const [name, [, body]] of Object.entries(all)) fs.writeFileSync(path.join(out, name), body);
+fs.writeFileSync(path.join(out, '.nojekyll'), '');          // GitHub Pages: publish the files as they are
+console.log('Built ' + Object.keys(all).join(', ') + ' in ' + out +
+  (process.env.GOOGLE_CLIENT_ID ? ' (Google sign-in: ' + process.env.GOOGLE_CLIENT_ID.trim() + ')' : ' (no Google client ID: users enter their own)'));

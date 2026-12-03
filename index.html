@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#f3f5fb">
 <title>Trees — process maps</title>
+<!-- Whoever hosts this copy can put their Google OAuth client ID here, so users just sign in (see SELF-HOSTING.md) -->
+<meta name="todotree-google-client-id" content="">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='104' fill='%23fafaf9'/%3E%3Cpath d='M256 170V250M176 250H336M176 250V300M336 250V300' fill='none' stroke='%2318181b' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='146' r='50' fill='%2318181b'/%3E%3Crect x='130' y='292' width='92' height='92' rx='22' fill='%2318181b'/%3E%3Crect x='290' y='292' width='92' height='92' rx='22' fill='%23f2545b'/%3E%3C/svg%3E">
 <style>
 /* ---------- Design tokens ---------- */
@@ -639,10 +641,12 @@ body.picking #stage{cursor:crosshair}
   <div class="mbox" role="dialog" aria-label="Google Drive backup">
     <header><h3>Google Drive backup</h3><button class="btn" id="d-close" title="Close (Esc)" aria-label="Close">✕</button></header>
     <p class="dnote" id="d-info"></p>
-    <label class="dlab">OAuth client ID
-      <input type="text" id="d-cid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="dnote">Create one in the Google Cloud Console (Web application, Google Drive API enabled). See the README for the steps.</div>
+    <div id="d-own">
+      <label class="dlab">OAuth client ID
+        <input type="text" id="d-cid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">Create one in the Google Cloud Console (Web application, Google Drive API enabled). See SELF-HOSTING.md for the steps.</div>
+    </div>
     <div class="drow">
       <button class="btn pri" id="d-connect">Connect</button>
       <button class="btn" id="d-disconnect">Disconnect</button>
@@ -662,10 +666,12 @@ body.picking #stage{cursor:crosshair}
     <p class="dnote" id="s-what"></p>
     <h4 class="dsec">Google Tasks and Google Calendar</h4>
     <p class="dnote" id="s-ginfo"></p>
-    <label class="dlab">OAuth client ID
-      <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See the README for the steps.</div>
+    <div id="s-own">
+      <label class="dlab">OAuth client ID
+        <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
+    </div>
     <div class="drow">
       <button class="btn pri" id="s-gtasks">Send to Google Tasks</button>
       <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
@@ -2913,10 +2919,19 @@ const DRIVE_KEY = 'trees:drive', DRIVE_FOLDER = 'ToDoTree', DRIVE_FILE = 'todotr
 const DRIVE_DELAY = typeof window.__DRIVE_DELAY_MS === 'number' ? window.__DRIVE_DELAY_MS : 8000;   // wait before an automatic backup
 const drv = $('#drv');
 
+// The Google OAuth client ID of whoever hosts this copy (meta tag filled in by tools/site.js, see SELF-HOSTING.md).
+// When there is one, users just sign in; otherwise each user enters their own client ID.
+const HOST_GOOGLE_ID = (() => {
+  const m = document.querySelector('meta[name="todotree-google-client-id"]'), v = m ? m.content.trim() : '';
+  return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(v) ? v : '';
+})();
+
 function loadDriveCfg() {
   const d = { clientId: '', connected: false, auto: false, folderId: '', fileId: '', last: '', hash: '' };
   try { Object.assign(d, JSON.parse(localStorage.getItem(DRIVE_KEY) || '{}')); } catch (e) { /* ignore */ }
   d.clientId = typeof d.clientId === 'string' ? d.clientId.trim() : '';
+  // another client ID cannot see the files of the previous one (drive.file): find or create them again, after a new sign-in
+  if (HOST_GOOGLE_ID && d.clientId !== HOST_GOOGLE_ID) Object.assign(d, { clientId: HOST_GOOGLE_ID, connected: false, folderId: '', fileId: '' });
   d.connected = !!d.connected && !!d.clientId; d.auto = !!d.auto;
   return d;
 }
@@ -2949,8 +2964,9 @@ function renderDrive() {
     ? 'Your trees are saved to a "' + DRIVE_FOLDER + '" folder in your own Google Drive. The app can only see the files it created itself.'
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https, then come back here.';
   const cid = $('#d-cid'); if (document.activeElement !== cid) cid.value = c.clientId;
+  $('#d-own').hidden = !!HOST_GOOGLE_ID;
   const idle = supported && !drive.busy;
-  $('#d-connect').textContent = c.connected ? 'Reconnect' : 'Connect';
+  $('#d-connect').textContent = c.connected ? 'Reconnect' : HOST_GOOGLE_ID ? 'Sign in with Google' : 'Connect';
   $('#d-connect').disabled = !idle;
   $('#d-disconnect').disabled = !c.connected;
   $('#d-auto').checked = c.auto; $('#d-auto').disabled = !c.connected;
@@ -3100,7 +3116,7 @@ async function driveRestore() {
 }
 
 async function driveConnect() {
-  const id = $('#d-cid').value.trim();
+  const id = HOST_GOOGLE_ID || $('#d-cid').value.trim();
   if (!validClientId(id)) { setDrive('Enter a valid OAuth client ID (it ends with .apps.googleusercontent.com)', 'err'); return; }
   if (id !== drive.cfg.clientId) { drive.cfg.clientId = id; drive.cfg.folderId = ''; drive.cfg.fileId = ''; drive.token = null; }
   saveDriveCfg();
@@ -3124,7 +3140,7 @@ function driveDisconnect() {
   setDrive('Disconnected. Your backup stays on Google Drive.', '');
 }
 
-function openDrive() { finishEdit(true); drv.hidden = false; renderDrive(); $('#d-cid').focus(); }
+function openDrive() { finishEdit(true); drv.hidden = false; renderDrive(); (HOST_GOOGLE_ID ? $('#d-connect') : $('#d-cid')).focus(); }
 function closeDrive() { drv.hidden = true; renderDrive(); }
 
 function bindDrive() {
@@ -3173,8 +3189,15 @@ function loadSendCfg() {
     for (const k in d) if (o[k] && typeof o[k] === 'object') Object.assign(d[k], o[k]);
   } catch (e) { /* ignore */ }
   if (typeof d.google.clientId !== 'string') d.google.clientId = '';
+  if (HOST_GOOGLE_ID && d.google.clientId !== HOST_GOOGLE_ID) setGoogleClient(d, HOST_GOOGLE_ID);
   if (!d.google.clientId && drive.cfg.clientId) d.google.clientId = drive.cfg.clientId;      // the Drive one works too
   return d;
+}
+// A different client ID is a different app for Google: sign in again, and the calendar it created is not visible any
+// more (calendar.app.created), so a new one is made. Task lists stay reachable (the tasks scope covers them all).
+function setGoogleClient(c, id) {
+  Object.assign(c.google, { clientId: id, connected: false });
+  Object.assign(c.gcal, { calId: '', items: {} });
 }
 const send = { cfg: loadSendCfg(), busy: false, state: '', msg: '' };
 // The token slot for Tasks + Calendar (see getToken); its cfg is the same object as send.cfg.google
@@ -3198,6 +3221,7 @@ function renderSend() {
     ? 'Google Tasks gets a task list named after the branch. Google Calendar gets the open tasks with dates, as all-day events in a "ToDoTree" calendar; the app cannot see your other calendars.'
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
   const cid = $('#s-gcid'); if (document.activeElement !== cid) cid.value = gsend.cfg.clientId;
+  $('#s-own').hidden = !!HOST_GOOGLE_ID;
   $('#s-gtasks').disabled = $('#s-gcal').disabled = !supported || send.busy;
   $('#s-gdisc').disabled = !gsend.cfg.connected || send.busy;
   const st = $('#s-status');
@@ -3293,9 +3317,9 @@ async function sendGCal(top, progress) {
 
 async function sendTo(kind) {
   if (send.busy) return;
-  const id = $('#s-gcid').value.trim();
+  const id = HOST_GOOGLE_ID || $('#s-gcid').value.trim();
   if (!validClientId(id)) { setSend('Enter a valid OAuth client ID (it ends with .apps.googleusercontent.com)', 'err'); return; }
-  if (id !== gsend.cfg.clientId) { gsend.cfg.clientId = id; gsend.cfg.connected = false; gsend.token = null; }
+  if (id !== gsend.cfg.clientId) { setGoogleClient(send.cfg, id); gsend.token = null; }
   saveSendCfg();
   const top = sendTop(), name = kind === 'gtasks' ? 'Google Tasks' : 'Google Calendar';
   send.busy = true; setSend('Waiting for Google…', '');
@@ -3317,7 +3341,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; sending again later still updates it.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; snd.hidden = false; renderSend(); $('#s-gcid').focus(); }
+function openSend() { finishEdit(true); send.msg = ''; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
