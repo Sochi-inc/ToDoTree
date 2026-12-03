@@ -13,6 +13,7 @@
     "test": "node tests/all.js",
     "test:features": "node tests/features.js",
     "test:drive": "node tests/drive.js",
+    "test:send": "node tests/send.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",
     "test:fuzz": "node tests/fuzz.js",

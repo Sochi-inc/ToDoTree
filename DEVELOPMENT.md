@@ -6,8 +6,8 @@ sharing or syncing.
 
 ## Constraints
 - **A single `index.html` file** with HTML + CSS + JS: no build, no framework, no CDN.
-- **Offline and local**: no network calls, with one exception: the optional Google Drive backup, which only talks to
-  Google after the user connects it. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
+- **Offline and local**: no network calls, with two exceptions: the optional Google Drive backup and *Send to other
+  apps*, which only talk to Google after the user connects them. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
   written by earlier versions is still read and migrated) and in IndexedDB (see *Storage and tabs*).
 - **Automatic** saving (350 ms debounce) plus exports and backups so data is never lost.
 - English UI. Node text is always written with `textContent` (never `innerHTML`) for safety.
@@ -165,6 +165,18 @@ renews it (`driveBackup('gesture')`). The backup is `{app, v, exported, current,
 Restore goes through `normalize()` and `commit()`, so it can be undone. `npm start` (`tools/serve.js`) serves
 `index.html` on http://localhost:5173 because Google sign-in does not work from `file://`.
 `tests/drive.js` replaces Google with Playwright routes (a stub of the sign-in script and an in-memory Drive).
+
+## Send to other apps
+Section "SEND TO OTHER APPS" of the script. The *Send* dialog (`#snd`) sends `sendTop()` (the selected node, or the
+current tree's root) to Google Tasks (`sendGTasks`) or Google Calendar (`sendGCal`). Sign-in reuses `getToken()` with
+its own token slot `gsend` (scopes `tasks` and `calendar.app.created`); `getToken(allowPopup, slot)` works for any
+slot with `{cfg: {clientId, connected}, scope, token, exp, …}`, the Drive one being the default.
+Sending again updates instead of copying: `localStorage` key `trees:send` keeps, per node, the id the other app gave
+back plus a hash of what was sent (`h`), so unchanged items are skipped. For Google Tasks it also keeps the parent and
+previous sibling sent last time: an item is moved only when they change. Items that left the branch are deleted;
+a 404/410 (deleted on the other side) means "create it again". `nodeDetails()` builds the text another app shows
+(path, note, checklist; with `more` also priority, waits for, tags) and is shared with the `.ics` export.
+`tests/send.js` replaces Google with Playwright routes (the sign-in stub and in-memory Tasks and Calendar).
 
 ## Interactions
 Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete/Backspace: delete (a root takes its tree) ·

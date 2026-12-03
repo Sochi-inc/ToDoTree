@@ -10,7 +10,7 @@
 Build **process trees and to-do trees** visually: draggable cloud-shaped nodes, with the root at the top and
 the branches growing downwards. It is a single file, [`index.html`](index.html): open it with a double click in
 any browser. It works **offline** and sends nothing over the network, unless you turn on the optional
-[Google Drive backup](#google-drive-backup).
+[Google Drive backup](#google-drive-backup) or [send a tree to another app](#send-to-other-apps).
 
 ## Usage
 
@@ -152,6 +152,24 @@ Good to know:
 - Disconnecting stops the backups and revokes the token; the backup stays on your Drive.
 - Everything else in the app keeps working offline; the Drive code only talks to Google after you connect it.
 
+## Send to other apps
+
+The **Send** button sends the selected branch (or the current tree, when nothing is selected) to another app.
+Sending the same branch again **updates** what was sent before: renamed, moved, completed and deleted nodes are
+changed there too, without copies. Changes made inside the other app do not come back to ToDoTree.
+
+- **Google Tasks**: a task list named after the branch. Its children become tasks, everything under them becomes their
+  subtasks (Google Tasks has a single level of subtasks, so deeper nodes get the nodes in between in their title).
+  Due dates, done state, notes, checklist, priority, tags and what a node waits for are carried over.
+- **Google Calendar**: the open tasks with a date become all-day events (over the start–due range, with the repeat) in
+  a **ToDoTree** calendar that the app creates. Done tasks and tasks without dates are removed from it. The app asks
+  only for the `calendar.app.created` permission, so it cannot see your other calendars.
+
+Like the Drive backup, it needs the page served over `http://localhost` (or https) and an OAuth client ID: you can
+use the same one, after enabling the **Google Tasks API** and the **Google Calendar API** in the same Google Cloud
+project (step 1 of the Drive setup above). The ids of what was sent are kept in your browser (`localStorage`), so
+sending from another browser or computer makes new lists and events.
+
 ## Several trees on the same page
 
 Every tree you create is shown **side by side on the same canvas**, so you can keep a whole workspace in view:
@@ -173,6 +191,7 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
+- **Send to other apps**: Google Tasks and Google Calendar, updated in place when you send again.
 
 ## Tests
 
@@ -193,6 +212,8 @@ npm test
 - `tests/folder-server.js`: the same backup through the local server (the Firefox path), against the real `tools/serve.js`.
 - `tests/drive.js`: the Google Drive backup against a fake Google sign-in and a fake Drive (no credentials needed):
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
+- `tests/send.js`: sending to Google Tasks and Google Calendar against fakes: first send, sending again after changes,
+  deleted lists and calendars, expired sign-in, disconnect.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
   consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
 
