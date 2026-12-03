@@ -1,4 +1,4 @@
-// "Send to another app" test: Google sign-in, Google Tasks and Google Calendar are replaced by in-memory fakes
+// "Send" test for Google Calendar (Google Tasks syncs: tests/gtasks.js): Google sign-in and Calendar are in-memory fakes
 // (Playwright routes), so the real code of the app runs end to end without credentials or network access.
 const { launch } = require('./browser');
 const fs = require('fs'), nodePath = require('path');
@@ -98,7 +98,7 @@ window.google = { accounts: { oauth2: {
     page.on('pageerror', e => errors.push('pageerror(file): ' + e.message));
     await page.goto(require('url').pathToFileURL(indexPath).href); await page.waitForTimeout(300);
     await page.click('#sendBtn');
-    log(await page.isVisible('#snd') && /file:\/\//.test(await page.textContent('#s-ginfo')) && await page.isDisabled('#s-gtasks') && await page.isDisabled('#s-gcal'),
+    log(await page.isVisible('#snd') && /file:\/\//.test(await page.textContent('#s-ginfo')) && await page.isDisabled('#s-gtasks') && await page.isDisabled('#s-gimport') && await page.isDisabled('#s-gcal'),
       'file:// page: the Send dialog explains the limitation and the Google buttons are disabled');
     await page.keyboard.press('Escape');
     log(!(await page.isVisible('#snd')), 'Esc closes the Send dialog');
@@ -121,93 +121,30 @@ window.google = { accounts: { oauth2: {
   const waitStatus = (re, t = 5000) => page.waitForFunction(r => new RegExp(r).test(document.querySelector('#s-status').textContent), re.source, { timeout: t });
   const model = fn => page.evaluate(fn);
   const change = (fn, arg) => page.evaluate(`(() => { const arg = ${JSON.stringify(arg)}; const d = window.__trees.data, find = t => { let r = null; (function w(n) { if (n.text === t) r = n; n.children.forEach(w); })(d.trees.find(x => x.id === d.current).root); return r; }; (${fn})(d, find); window.__trees.render(); })()`);
-  const sendTasks = async () => { const before = g.calls.length; await page.click('#s-gtasks'); await waitStatus(/^(Sent|Could not|Nothing)|again/); return g.calls.slice(before); };
   const sendCal = async () => { const before = g.calls.length; await page.click('#s-gcal'); await waitStatus(/^(Sent|Could not|Nothing)|again/); return g.calls.slice(before); };
   const stored = () => model(() => JSON.parse(localStorage.getItem('trees:send')));
 
   await page.click('#sendBtn');
   log(/Process: product development/.test(await page.textContent('#s-what')) && /current tree/.test(await page.textContent('#s-what')),
     'with nothing selected the dialog sends the current tree');
-  await page.fill('#s-gcid', 'nope'); await page.click('#s-gtasks');
+  await page.fill('#s-gcid', 'nope'); await page.click('#s-gcal');
   log(/valid OAuth client ID/.test(await status()) && g.calls.length === 0, 'an invalid client ID is refused before talking to Google');
-
-  // ---- Google Tasks: first send ----
-  await change((d, find) => { find('Assembly').children.push({ id: 'deep1', text: 'Solder', children: [{ id: 'deep2', text: 'Check joints', children: [] }] }); });
-  await page.fill('#s-gcid', CLIENT_ID);
-  await sendTasks();
-  const scope = await page.evaluate(() => window.__gisScope);
-  log(/auth\/tasks\b/.test(scope) && /calendar\.app\.created/.test(scope) && !/auth\/calendar(\s|$)/.test(scope),
-    'sign-in asks only for Google Tasks and for the calendars the app creates (' + scope + ')');
-  let st = await stored();
-  const listId = st.gtasks.lists[await model(() => window.__trees.data.trees[0].root.id)];
-  let v = g.view(listId);
-  log(/^Sent to Google Tasks: 17 tasks in the list "Process: product development"/.test(await status()), 'status: ' + await status());
-  log(g.lists.get(listId).title === 'Process: product development' && v.map(x => x[0]).join('|') === 'Requirements|Design|Prototype|Testing and validation|Release',
-    'one list named after the tree, its children as top-level tasks in order');
-  log(JSON.stringify(v[2][3]) === JSON.stringify(['Order components', 'Assembly', 'Assembly › Solder', 'Assembly › Solder › Check joints']),
-    'deeper nodes become subtasks of their top-level task, with the nodes in between in the title (' + v[2][3].join(', ') + ')');
-  const tasks = [...g.lists.get(listId).tasks.values()], byTitle = t => tasks.find(x => x.title === t);
-  log(byTitle('Requirements').status === 'completed' && byTitle('Gather needs').status === 'completed' && byTitle('Design').status === 'needsAction',
-    'done nodes (and branches with everything done) are completed tasks');
-  log(/^\d{4}-\d\d-\d\dT00:00:00\.000Z$/.test(byTitle('Order components').due) && /Priority: High/.test(byTitle('Order components').notes) &&
-    /Process: product development › Prototype/.test(byTitle('Order components').notes),
-    'due date, priority and the path end up in the task');
-  log(/Record the results/.test(byTitle('Execution and report').notes), 'the note ends up in the task');
-
-  // ---- sending again without changes touches nothing ----
-  let calls = await sendTasks();
-  log(calls.length === 1 && /PATCH .*users\/@me\/lists\//.test(calls[0]), 'sending again without changes only refreshes the list name (' + calls.join(', ') + ')');
-
-  // ---- changes: rename, done, reorder, delete, new node ----
-  await change((d, find) => {
-    find('Documentation').text = 'User guide';
-    find('Test plan').done = true;
-    const rel = find('Release'), root = d.trees.find(x => x.id === d.current).root;
-    root.children = [rel, ...root.children.filter(c => c !== rel)];             // Release moves first
-    const proto = find('Prototype'); proto.children = proto.children.filter(c => c.text !== 'Order components');
-    find('Design').children.push({ id: 'new1', text: 'Review', children: [] });
-  });
-  calls = await sendTasks();
-  v = g.view(listId);
-  log(v.map(x => x[0]).join('|') === 'Release|Requirements|Design|Prototype|Testing and validation', 'a moved branch is moved in Google Tasks too');
-  log(JSON.stringify(v[0][3]) === JSON.stringify(['User guide', 'Delivery']), 'a renamed node is renamed, not duplicated');
-  log(!g.lists.get(listId).tasks.size || ![...g.lists.get(listId).tasks.values()].some(t => t.title === 'Order components'), 'a deleted node is deleted in Google Tasks');
-  log(JSON.stringify(v[2][3]) === JSON.stringify(['Schema and architecture', 'Layout and detail', 'Review']), 'a new node is added in the right place');
-  log([...g.lists.get(listId).tasks.values()].find(t => t.title === 'Test plan').status === 'completed', 'a node marked done is completed');
-  log(g.lists.get(listId).tasks.size === 17 && !calls.some(c => /POST .*users\/@me\/lists$/.test(c)), 'still one list and no copies (' + g.lists.get(listId).tasks.size + ' tasks)');
-  await change((d, find) => { find('Test plan').done = false; });
-  await sendTasks();
-  const tp = [...g.lists.get(listId).tasks.values()].find(t => t.title === 'Test plan');
-  log(tp.status === 'needsAction' && tp.completed === null, 'a node marked open again is reopened');
-
-  // ---- deleted in Google Tasks: sending again recreates it ----
-  g.lists.delete(listId);
-  await sendTasks();
-  st = await stored();
-  const list2 = st.gtasks.lists[await model(() => window.__trees.data.trees[0].root.id)];
-  log(list2 !== listId && g.view(list2).length === 5 && g.lists.get(list2).tasks.size === 17, 'a list deleted in Google Tasks is created again');
-
-  // ---- a selected branch gets its own list ----
-  await page.click('#s-close');
-  const box = await page.evaluate(() => { const el = [...document.querySelectorAll('.node')].find(e => e.querySelector('.txt').textContent === 'Design'); const r = el.getBoundingClientRect(); return { x: r.x + r.width * 0.62, y: r.y + r.height * 0.4 }; });
-  await page.mouse.click(box.x, box.y);
-  await page.click('#sendBtn');
-  log(/"Design" and the 3 tasks under it \(the selected branch\)/.test(await page.textContent('#s-what')), 'with a node selected the dialog sends its branch');
-  await sendTasks();
-  const designList = [...g.lists.values()].find(l => l.title === 'Design');
-  log(designList && g.view(designList.id).map(x => x[0]).join('|') === 'Schema and architecture|Layout and detail|Review', 'the branch becomes its own list');
 
   // ---- Google Calendar ----
   const soon = await model(() => new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));
   await change((d, find) => {
     find('Delivery').due = '2027-01-20'; find('Delivery').start = '2027-01-18'; find('Delivery').rep = 'w';
-    find('User guide').due = '2027-01-10';
+    find('Documentation').due = '2027-01-10';
     find('Gather needs').due = '2027-01-05';                    // done: no event
+    delete find('Order components').due;
+    find('Design').children.push({ id: 'new1', text: 'Review', children: [] });
   });
-  await page.click('#s-close'); await page.mouse.click(1390, 790);   // nothing selected: the whole tree
-  await page.click('#sendBtn');
+  await page.fill('#s-gcid', CLIENT_ID);
   await sendCal();
-  st = await stored();
+  const scope = await page.evaluate(() => window.__gisScope);
+  log(/auth\/tasks\b/.test(scope) && /calendar\.app\.created/.test(scope) && !/auth\/calendar(\s|$)/.test(scope),
+    'sign-in asks only for Google Tasks and for the calendars the app creates (' + scope + ')');
+  let st = await stored(), calls;
   const cal = g.cals.get(st.gcal.calId), evs = () => [...cal.events.values()];
   log(cal && cal.summary === 'ToDoTree' && g.cals.size === 1, 'a "ToDoTree" calendar is created');
   log(evs().length === 2 && /2 events/.test(await status()), 'open tasks with dates become events, done ones do not (' + evs().map(e => e.summary).join(', ') + ')');
@@ -216,9 +153,9 @@ window.google = { accounts: { oauth2: {
     'all-day event over the start–due range, with the repeat');
   calls = await sendCal();
   log(!calls.some(c => /^(POST|PUT|DELETE) .*events/.test(c)), 'sending again without changes touches no event');
-  await change((d, find) => { find('Delivery').due = '2027-01-22'; find('User guide').done = true; find('Review').due = arg; }, soon);
+  await change((d, find) => { find('Delivery').due = '2027-01-22'; find('Documentation').done = true; find('Review').due = arg; }, soon);
   await sendCal();
-  log(evs().length === 2 && evs().find(e => e.summary === 'Delivery').end.date === '2027-01-23' && !evs().some(e => e.summary === 'User guide') &&
+  log(evs().length === 2 && evs().find(e => e.summary === 'Delivery').end.date === '2027-01-23' && !evs().some(e => e.summary === 'Documentation') &&
     evs().some(e => e.summary === 'Review' && e.start.date === soon), 'changed dates are updated, done tasks removed, new ones added');
   await change((d, find) => { const r = find('Release'); r.children = r.children.filter(c => c.text !== 'Delivery'); });
   await sendCal();
@@ -239,7 +176,7 @@ window.google = { accounts: { oauth2: {
   log(await page.evaluate(() => window.__revoked) === 'fake-token' && /Disconnected/.test(await status()) && await page.isDisabled('#s-gdisc'),
     'Disconnect revokes the token');
   st = await stored();
-  log(st.google.clientId === CLIENT_ID && st.google.connected === false && Object.keys(st.gtasks.items).length > 0, 'after Disconnect the ids stay, so a later send updates the same lists');
+  log(st.google.clientId === CLIENT_ID && st.google.connected === false && Object.keys(st.gcal.items).length > 0, 'after Disconnect the ids stay, so a later send updates the same events');
 
   // ---- the dialog keeps keys away from the tree ----
   const nodesBefore = await page.$$eval('.node', n => n.length);

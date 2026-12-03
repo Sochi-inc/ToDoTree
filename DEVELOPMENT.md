@@ -168,15 +168,14 @@ Restore goes through `normalize()` and `commit()`, so it can be undone. `npm sta
 
 ## Send to other apps
 Section "SEND TO OTHER APPS" of the script. The *Send* dialog (`#snd`) sends `sendTop()` (the selected node, or the
-current tree's root) to Google Tasks (`sendGTasks`) or Google Calendar (`sendGCal`). Sign-in reuses `getToken()` with
+current tree's root) to Google Calendar (`sendGCal`); Google Tasks syncs (see Two-way sync). Sign-in (`googleSignIn`) reuses `getToken()` with
 its own token slot `gsend` (scopes `tasks` and `calendar.app.created`); `getToken(allowPopup, slot)` works for any
 slot with `{cfg: {clientId, connected}, scope, token, exp, …}`, the Drive one being the default.
 Sending again updates instead of copying: `localStorage` key `trees:send` keeps, per node, the id the other app gave
-back plus a hash of what was sent (`h`), so unchanged items are skipped. For Google Tasks it also keeps the parent and
-previous sibling sent last time: an item is moved only when they change. Items that left the branch are deleted;
+back plus a hash of what was sent (`h`), so unchanged items are skipped. Items that left the branch are deleted;
 a 404/410 (deleted on the other side) means "create it again". `nodeDetails()` builds the text another app shows
 (path, note, checklist; with `more` also priority, waits for, tags) and is shared with the `.ics` export.
-`tests/send.js` replaces Google with Playwright routes (the sign-in stub and in-memory Tasks and Calendar).
+`tests/send.js` replaces Google with Playwright routes (the sign-in stub and an in-memory Calendar).
 Webhook (`hookSendBranch`, `hookAfterSave`): the URL and the *auto* flag are in `trees:send` (`hook`). `save()` calls
 `hookAfterSave()`, which compares `doneMap()` (done state per node, plus the due date of repeating tasks, whose
 completion moves the date and keeps them open) with the previous save and posts one event per change, or one
@@ -223,6 +222,12 @@ when older than two minutes) and walks the to-dos level by level only when it mo
 Notion cannot move blocks, so to-dos still in the right order are kept (and patched when changed) and the others are
 deleted and made again with what is under them; `push` returns their new ids in `rids`. `Notion-Version` is
 `NOTION_VERSION` (2026-03-11: `position` instead of `after`, `in_trash`); 429 waits as asked.
+Google Tasks adapter: `maxDepth` 2 and `fields` text, done, due, note (the engine compares only an adapter's `fields`).
+Its `token()` says whether Google sign-in is set up; `pull(link, token, manual)` gets the `gsend` token with a popup
+only when the user clicked (`syncAll(true)`; *Sync now* also asks for it first, while still inside the click). Pull
+reads the whole list (`showCompleted`, `showHidden`, paged) and ranks siblings by `position`. Push walks
+`ops.groups` (the order of each group there, in tree order) and places each created or moved task with `parent` and
+`previous`; failed calls are retried next time. `tests/gtasks.js` fakes sign-in and Google Tasks.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the

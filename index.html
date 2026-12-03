@@ -669,7 +669,7 @@ body.picking #stage{cursor:crosshair}
   <div class="mbox" role="dialog" aria-label="Send and sync">
     <header><h3>Send and sync</h3><button class="btn" id="s-close" title="Close (Esc)" aria-label="Close">✕</button></header>
     <p class="dnote" id="s-what"></p>
-    <h4 class="dsec">Google Tasks and Google Calendar</h4>
+    <h4 class="dsec">Google Tasks (two-way sync) and Google Calendar</h4>
     <p class="dnote" id="s-ginfo"></p>
     <div id="s-own">
       <label class="dlab">OAuth client ID
@@ -678,7 +678,14 @@ body.picking #stage{cursor:crosshair}
       <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
     </div>
     <div class="drow">
-      <button class="btn pri" id="s-gtasks">Send to Google Tasks</button>
+      <button class="btn pri" id="s-gtasks">Sync this branch with Google Tasks</button>
+      <button class="btn" id="s-gimport">Import a list…</button>
+    </div>
+    <div class="drow" id="s-gpick" hidden>
+      <select id="s-glist" aria-label="Google Tasks list"></select>
+      <button class="btn pri" id="s-gdo">Import</button>
+    </div>
+    <div class="drow">
       <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
       <button class="btn" id="s-gdisc">Disconnect</button>
     </div>
@@ -3230,7 +3237,7 @@ const GSEND_SCOPE = 'https://www.googleapis.com/auth/tasks https://www.googleapi
 const snd = $('#snd');
 
 function loadSendCfg() {
-  const d = { google: { clientId: '', connected: false }, gtasks: { lists: {}, items: {} }, gcal: { calId: '', items: {} }, hook: { url: '', auto: false },
+  const d = { google: { clientId: '', connected: false }, gcal: { calId: '', items: {} }, hook: { url: '', auto: false },
   };
   try {
     const o = JSON.parse(localStorage.getItem(SEND_KEY) || '{}');
@@ -3266,11 +3273,11 @@ function renderSend() {
     (selected ? ' (the selected branch).' : ' (the current tree; select a node to send only its branch).') +
     ' Sending again updates what was sent before.';
   $('#s-ginfo').textContent = supported
-    ? 'Google Tasks gets a task list named after the branch. Google Calendar gets the open tasks with dates, as all-day events in a "ToDoTree" calendar; the app cannot see your other calendars.'
+    ? 'Google Tasks: a task list kept in step with the branch both ways (titles, done, due dates, notes; one level of subtasks there). Google Calendar gets the open tasks with dates, as all-day events in a "ToDoTree" calendar; the app cannot see your other calendars.'
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
   const cid = $('#s-gcid'); if (document.activeElement !== cid) cid.value = gsend.cfg.clientId;
   $('#s-own').hidden = !!HOST_GOOGLE_ID;
-  $('#s-gtasks').disabled = $('#s-gcal').disabled = !supported || send.busy;
+  $('#s-gtasks').disabled = $('#s-gimport').disabled = $('#s-gcal').disabled = $('#s-gdo').disabled = !supported || send.busy || syncBusy;
   $('#s-gdisc').disabled = !gsend.cfg.connected || send.busy;
   const h = send.cfg.hook, hu = $('#s-hook');
   if (document.activeElement !== hu && !hu.dataset.draft) hu.value = h.url;     // keep what the user is still fixing
@@ -3294,54 +3301,6 @@ async function gReq(method, url, body) {
 }
 const gone = e => e.status === 404 || e.status === 410;          // deleted on the other side
 const gDelete = async url => { try { await gReq('DELETE', url); } catch (e) { if (!gone(e)) throw e; } };
-
-async function sendGTasks(top, progress) {
-  const st = send.cfg.gtasks, old = st.lists[top.id];
-  let list = old;
-  if (list) { try { await gReq('PATCH', GTASKS + '/users/@me/lists/' + list, { title: top.text }); } catch (e) { if (!gone(e)) throw e; list = ''; } }
-  if (!list) {                                                   // first time, or the list was deleted in Google Tasks
-    for (const id in st.items) if (st.items[id].list === old) delete st.items[id];
-    list = (await gReq('POST', GTASKS + '/users/@me/lists', { title: top.text })).id;
-    st.lists[top.id] = list; saveSendCfg();
-  }
-  const T = GTASKS + '/lists/' + list + '/tasks';
-  // In order: the top-level tasks (the children of the branch), each followed by everything under it as its subtasks
-  const want = [];
-  if (!top.children.length) want.push({ n: top, top: null, title: top.text });
-  else for (const c of top.children) {
-    want.push({ n: c, top: null, title: c.text });
-    (function w(k, pre) { for (const g of k.children) { want.push({ n: g, top: c.id, title: pre + g.text }); w(g, pre + g.text + ' › '); } })(c, '');
-  }
-  const keep = new Set(want.map(x => x.n.id));
-  for (const id of Object.keys(st.items)) {                      // what left the branch (deleting a task deletes its subtasks too)
-    const it = st.items[id];
-    if (it.list === list && !keep.has(id)) { await gDelete(T + '/' + it.id); delete st.items[id]; saveSendCfg(); }
-  }
-  const last = new Map();                                        // top-level task (or '') -> the task placed last under it
-  let i = 0;
-  for (const x of want) {
-    const n = x.n, parent = x.top ? st.items[x.top].id : '', prev = last.get(x.top || '') || '';
-    const body = { title: x.title, notes: nodeDetails(n, pathOf(n), true), due: n.due ? n.due + 'T00:00:00.000Z' : null,
-      status: isDone(n) ? 'completed' : 'needsAction' };
-    if (body.status === 'needsAction') body.completed = null;
-    const h = hashStr(JSON.stringify(body));
-    let it = st.items[n.id] && st.items[n.id].list === list ? st.items[n.id] : null;
-    if (it) try {
-      if (it.h !== h) { await gReq('PATCH', T + '/' + it.id, body); it.h = h; }
-      if (it.parent !== parent || it.prev !== prev) {           // moved, or its neighbours changed
-        const q = new URLSearchParams(); if (parent) q.set('parent', parent); if (prev) q.set('previous', prev);
-        await gReq('POST', T + '/' + it.id + '/move?' + q); it.parent = parent; it.prev = prev;
-      }
-    } catch (e) { if (!gone(e)) throw e; it = null; }
-    if (!it) {
-      const q = new URLSearchParams(); if (parent) q.set('parent', parent); if (prev) q.set('previous', prev);
-      const r = await gReq('POST', T + '?' + q, body);
-      it = st.items[n.id] = { id: r.id, list, parent, prev, h };
-    }
-    last.set(x.top || '', it.id); saveSendCfg(); progress(++i, want.length);
-  }
-  return want.length;
-}
 
 async function sendGCal(top, progress) {
   const st = send.cfg.gcal;
@@ -3369,19 +3328,12 @@ async function sendGCal(top, progress) {
 }
 
 async function sendTo(kind) {
-  if (send.busy) return;
-  const id = HOST_GOOGLE_ID || $('#s-gcid').value.trim();
-  if (!validClientId(id)) { setSend('Enter a valid OAuth client ID (it ends with .apps.googleusercontent.com)', 'err'); return; }
-  if (id !== gsend.cfg.clientId) { setGoogleClient(send.cfg, id); gsend.token = null; }
-  saveSendCfg();
-  const top = sendTop(), name = kind === 'gtasks' ? 'Google Tasks' : 'Google Calendar';
-  send.busy = true; setSend('Waiting for Google…', '');
+  if (send.busy || !(await googleSignIn())) return;
+  const top = sendTop();
+  send.busy = true; setSend('Sending to Google Calendar…', '');
   try {
-    await getToken(true, gsend);                                 // still inside the click: the sign-in window may open
-    gsend.cfg.connected = true; saveSendCfg();
-    const n = await (kind === 'gtasks' ? sendGTasks : sendGCal)(top, (i, k) => setSend('Sending to ' + name + '… ' + i + '/' + k, ''));
-    setSend(kind === 'gtasks' ? 'Sent to Google Tasks: ' + plural(n, 'task') + ' in the list "' + top.text + '"'
-      : n ? 'Sent to Google Calendar: ' + plural(n, 'event') + ' in the "ToDoTree" calendar'
+    const n = await sendGCal(top, (i, k) => setSend('Sending to Google Calendar… ' + i + '/' + k, ''));
+    setSend(n ? 'Sent to Google Calendar: ' + plural(n, 'event') + ' in the "ToDoTree" calendar'
       : 'Nothing to put in the calendar: no open tasks with dates in "' + top.text + '"', 'ok');
   } catch (e) {
     setSend(e.auth ? e.message : 'Could not send: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err');
@@ -3391,16 +3343,18 @@ function sendDisconnect() {
   const tk = gsend.token;
   if (tk && window.google && google.accounts && google.accounts.oauth2) { try { google.accounts.oauth2.revoke(tk, () => {}); } catch (e) { /* ignore */ } }
   gsend.cfg.connected = false; gsend.token = null; gsend.exp = 0; gsend.client = null; saveSendCfg();
-  setSend('Disconnected. What you sent stays in Google; sending again later still updates it.', '');
+  setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok']) delete $(f).dataset.draft; $('#s-tpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
   $('#s-close').onclick = closeSend;
   snd.addEventListener('pointerdown', e => { if (e.target === snd) closeSend(); });
-  $('#s-gtasks').onclick = () => sendTo('gtasks');
+  $('#s-gtasks').onclick = gtasksLink;
+  $('#s-gimport').onclick = gtasksLists;
+  $('#s-gdo').onclick = () => { const o = $('#s-glist').selectedOptions[0]; $('#s-gpick').hidden = true; if (o) syncImport('gtasks', o.value, o.textContent, 'task'); };
   $('#s-gcal').onclick = () => sendTo('gcal');
   $('#s-gdisc').onclick = sendDisconnect;
   $('#s-hooksend').onclick = hookSendBranch;
@@ -3534,7 +3488,8 @@ function hookAfterSave() {
    copy of the data in another browser syncs separately.
    Each app is an adapter: pull(link) -> { items: Map rid -> { p: parent rid or '', o: order, f: fields }, title,
    cursor, gone }, push(link, ops) -> { created: Map node id -> rid, rids (optional: new ids of items made again),
-   failed: Set of node ids }, plus maxDepth (deeper nodes go under their ancestor at that depth there).
+   failed: Set of node ids }, plus maxDepth (deeper nodes go under their ancestor at that depth there), fields (what
+   the app can hold, all of SYNC_FIELDS by default) and token() when the sign-in is not a pasted token.
    ===================================================================== */
 const SYNC_KEY = 'trees:sync', SYNC_EVERY = 60000, SYNC_AFTER_CHANGE = 3000;
 const SYNC_FIELDS = ['text', 'done', 'due', 'rep', 'note', 'prio', 'tags'];
@@ -3574,11 +3529,12 @@ function syncSet(n, f, v) {
 }
 const syncLinkOf = id => { for (const l of syncCfg.links) { let x = id; while (x) { if (x === l.node) return l; x = parentOf.get(x); } } return null; };
 
-async function syncLink(link) {
-  const ad = syncAdapters[link.svc], token = (syncCfg.svc[link.svc] || {}).token;
+async function syncLink(link, manual) {
+  const ad = syncAdapters[link.svc];
   if (!ad) throw new Error('unknown app ' + link.svc);
-  if (!token) throw Object.assign(new Error('Paste your ' + ad.name + ' token to sync'), { auth: true });
-  const R = await ad.pull(link, token);
+  const token = ad.token ? ad.token() : (syncCfg.svc[link.svc] || {}).token, FIELDS = ad.fields || SYNC_FIELDS;
+  if (!token) throw Object.assign(new Error(ad.noToken || 'Paste your ' + ad.name + ' token to sync'), { auth: true });
+  const R = await ad.pull(link, token, manual);
   if (R.gone) { link.broken = R.gone; return 0; }
   if (!syncIdle()) throw Object.assign(new Error('busy'), { later: true });   // the user started editing: next time
   index();
@@ -3648,7 +3604,7 @@ async function syncLink(link) {
   for (const id of F.keys()) {
     const l = L.get(id), r = RN.get(id), b = B[id];
     if (!l || !r || !b) continue;
-    for (const f of SYNC_FIELDS) {
+    for (const f of FIELDS) {                                    // only what the other app can hold
       if (l.f[f] === r.f[f]) continue;
       if (l.f[f] !== b.l[f]) (pushF.get(id) || pushF.set(id, {}).get(id))[f] = l.f[f];
       else if (r.f[f] !== b.r[f]) (pull.get(id) || pull.set(id, []).get(id)).push(f);
@@ -3667,7 +3623,7 @@ async function syncLink(link) {
   for (const id of F.keys()) if (!nodes.has(id)) {
     const r = RN.get(id), n = mk('');
     n.id = id;                                                   // a fresh id (see r2n above)
-    for (const f of SYNC_FIELDS) syncSet(n, f, r.f[f]);
+    for (const f of FIELDS) syncSet(n, f, r.f[f]);
     nodes.set(id, n);
   }
   root.children = kids.get('').map(id => nodes.get(id));
@@ -3686,7 +3642,7 @@ async function syncLink(link) {
   (function w(p) { for (const id of kids.get(p)) { depth.set(id, depth.get(p) + 1); order.push(id); w(id); } })('');
   const max = ad.maxDepth || Infinity;
   const target = id => { let p = F.get(id); while (p && depth.get(p) >= max) p = F.get(p); return p; };   // its parent there
-  const ops = { title, creates: [], updates: [], moves: [], deletes: [], orders: [], done: [] };
+  const ops = { title, creates: [], updates: [], moves: [], deletes: [], orders: [], done: [], groups: null };
   for (const id of order) {
     const r = RN.get(id), tp = target(id), n = nodes.get(id), lf = syncLocal(n);
     if (!r) { ops.creates.push({ id, p: tp, f: lf }); continue; }
@@ -3697,6 +3653,7 @@ async function syncLink(link) {
   for (const id of delR) { const p = RN.get(id).p; if (!delR.has(p)) ops.deletes.push(id); }
   const groups = new Map();                                      // the order of each group there
   for (const id of order) { const tp = target(id); (groups.get(tp) || groups.set(tp, []).get(tp)).push(id); }
+  ops.groups = groups;
   for (const [p, list] of groups) {
     const now = list.filter(id => RN.get(id) && RN.get(id).p === p).sort((a, b) => RN.get(a).o - RN.get(b).o);
     if (list.every(id => !RN.get(id))) continue;                // all new: they are made in this order
@@ -3740,7 +3697,7 @@ async function syncAll(manual) {
     syncCfg = loadSyncCfg();                                     // another tab may have synced since
     for (const link of syncCfg.links) {
       if (link.broken) continue;
-      try { await syncLink(link); link.err = ''; link.last = Date.now(); }
+      try { await syncLink(link, manual); link.err = ''; link.last = Date.now(); }
       catch (e) {
         if (e.later) continue;
         const msg = e instanceof TypeError ? 'no connection' : e.message;
@@ -4025,21 +3982,10 @@ function notionFieldsOk(needPage) {
 }
 async function notionLink() {
   if (send.busy || syncBusy || !notionFieldsOk(true)) return;
-  finishEdit(true); index();
-  const top = sendTop(), inside = idsOf(top);
-  const same = syncCfg.links.find(l => l.node === top.id && l.svc === 'notion');
-  if (same) { await syncAll(true); syncResult(same, 'Synced with Notion'); return; }
-  if (syncCfg.links.some(l => inside.has(l.node) || syncLinkOf(top.id) === l)) { setSend('Part of this branch is already synced (see below): stop that sync first, or select another branch', 'err'); return; }
-  send.busy = true; setSend('Making the Notion page…', '');
-  try {
-    let p;
-    try { p = await nReq('POST', '/pages', { parent: { page_id: notionPageId(syncCfg.svc.notion.page) }, icon: { type: 'emoji', emoji: '🌳' }, properties: { title: { title: [{ text: { content: top.text } }] } } }); }
+  await syncLinkBranch('notion', async top => {
+    try { return (await nReq('POST', '/pages', { parent: { page_id: notionPageId(syncCfg.svc.notion.page) }, icon: { type: 'emoji', emoji: '🌳' }, properties: { title: { title: [{ text: { content: top.text } }] } } })).id; }
     catch (e) { if (e.status === 404) throw new Error('Notion cannot see that page: open it in Notion and add your integration under ••• → Connections'); throw e; }
-    send.busy = false;
-    const link = await syncAddLink('notion', top.id, p.id, top.text);
-    syncResult(link, 'Synced with Notion: the page "' + top.text + '" (inside the page of the link) now follows this branch, and the other way round');
-  } catch (e) { setSend('Could not sync: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
-  finally { send.busy = false; renderSend(); }
+  }, top => 'Synced with Notion: the page "' + top.text + '" (inside the page of the link) now follows this branch, and the other way round');
 }
 async function notionImport() {
   if (send.busy || syncBusy || !notionFieldsOk(true)) return;
@@ -4050,16 +3996,122 @@ async function notionImport() {
   try { name = nTitle(await nReq('GET', '/pages/' + pid)) || 'Notion'; }
   catch (e) { send.busy = false; setSend('Could not import: ' + (e.status === 404 ? 'Notion cannot see that page: add your integration under ••• → Connections' : e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); return; }
   send.busy = false;
-  finishEdit(true); commit();
-  const t = { id: uid(), root: mk(name) };
-  data.focus = null; data.trees.push(t); data.current = t.id;
-  render({ instant: true }); scheduleSave();
-  const link = await syncAddLink('notion', t.root.id, pid, name);
-  showTree(t.id);
-  syncResult(link, 'Imported "' + name + '": ' + plural(countIn(byId.get(t.root.id) || t.root), 'to-do') + ', synced both ways from now on');
+  await syncImport('notion', pid, name, 'to-do');
+}
+
+/* ---------- Google Tasks ----------
+   A task list per synced branch. Google Tasks has one level of subtasks (maxDepth 2): deeper nodes are subtasks of
+   their top-level ancestor there, and keep their place here. It holds a title, a note, a due date and the done state;
+   priority, tags and repeats stay in this app. Sign-in is the Send dialog's (token slot gsend): a background sync
+   uses the token while it is valid (an hour), after that "Sync now" signs in again. */
+async function googleSignIn() {                                  // inside a click: the sign-in window may open
+  const id = HOST_GOOGLE_ID || $('#s-gcid').value.trim();
+  if (!validClientId(id)) { setSend('Enter a valid OAuth client ID (it ends with .apps.googleusercontent.com)', 'err'); return false; }
+  if (id !== gsend.cfg.clientId) { setGoogleClient(send.cfg, id); gsend.token = null; }
+  saveSendCfg();
+  if (!tokenValid(gsend)) setSend('Waiting for Google…', '');
+  try { await getToken(true, gsend); } catch (e) { setSend(e.message, 'auth'); return false; }
+  gsend.cfg.connected = true; saveSendCfg();
+  return true;
+}
+const gtBody = f => ({ title: f.text, notes: f.note, due: f.due ? f.due + 'T00:00:00.000Z' : null, status: f.done ? 'completed' : 'needsAction', ...(f.done ? {} : { completed: null }) });
+syncAdapters.gtasks = {
+  name: 'Google Tasks', maxDepth: 2, fields: ['text', 'done', 'due', 'note'],
+  noToken: 'Sign in with Google (Send dialog) to sync',
+  token: () => driveSupported() && gsend.cfg.clientId ? 'google' : '',
+  async pull(link, token, manual) {
+    await getToken(!!manual, gsend);
+    let list;
+    try { list = await gReq('GET', GTASKS + '/users/@me/lists/' + link.remote); } catch (e) { if (gone(e)) return { gone: 'the Google Tasks list was deleted' }; throw e; }
+    const all = []; let pageToken = '';
+    do {
+      const q = new URLSearchParams({ showCompleted: 'true', showHidden: 'true', maxResults: '100' }); if (pageToken) q.set('pageToken', pageToken);
+      const r = await gReq('GET', GTASKS + '/lists/' + link.remote + '/tasks?' + q);
+      all.push(...(r.items || [])); pageToken = r.nextPageToken || '';
+    } while (pageToken);
+    const items = new Map(), sibs = new Map();
+    for (const t of all) if (!t.deleted) { const p = t.parent || ''; (sibs.get(p) || sibs.set(p, []).get(p)).push(t); }
+    for (const [p, ts] of sibs) ts.sort((a, b) => a.position < b.position ? -1 : a.position > b.position ? 1 : 0).forEach((t, i) =>
+      items.set(t.id, { p, o: i + 1, f: { text: String(t.title || '').trim() || 'Untitled', done: t.status === 'completed', due: t.due ? t.due.slice(0, 10) : '', note: t.notes || '' } }));
+    return { items, title: list.title };
+  },
+  async push(link, token, ops, ridOf) {
+    const T = GTASKS + '/lists/' + link.remote + '/tasks', created = new Map(), failed = new Set();
+    const rid = id => created.get(id) || ridOf(id);
+    const tpOf = new Map(), place = (id, p) => {                 // parent and previous sibling there, as query
+      const g = ops.groups.get(p), q = new URLSearchParams();
+      if (p) q.set('parent', rid(p));
+      for (let k = g.indexOf(id) - 1; k >= 0; k--) { const r = rid(g[k]); if (r) { q.set('previous', r); break; } }
+      return q;
+    };
+    for (const [p, ids] of ops.groups) for (const id of ids) tpOf.set(id, p);
+    const run = async (id, fn) => { try { await fn(); } catch (e) { if (e.auth) throw e; failed.add(id); } };   // tried again next time
+    if (ops.title != null) await run('', () => gReq('PATCH', GTASKS + '/users/@me/lists/' + link.remote, { title: ops.title }));
+    for (const id of ops.deletes) await run(id, async () => { try { await gReq('DELETE', T + '/' + ridOf(id)); } catch (e) { if (!gone(e)) throw e; } });
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const reorder = new Set(ops.orders.map(o => o.p)), patch = new Set([...ops.updates.map(u => u.id), ...ops.done.map(d => d.id)]);
+    for (const [p, ids] of ops.groups) for (const id of ids) {      // groups are in tree order: parents are placed first
+      if (creates.has(id)) { await run(id, async () => { created.set(id, (await gReq('POST', T + '?' + place(id, p), gtBody(creates.get(id).f))).id); }); continue; }
+      if (moves.has(id) || reorder.has(p)) await run(id, () => gReq('POST', T + '/' + rid(id) + '/move?' + place(id, p)));
+      if (patch.has(id)) await run(id, () => gReq('PATCH', T + '/' + rid(id), gtBody(syncLocal(byId.get(id)))));
+    }
+    return { created, failed };
+  }
+};
+async function gtasksLink() {
+  if (send.busy || syncBusy || !(await googleSignIn())) return;
+  await syncLinkBranch('gtasks', async top => (await gReq('POST', GTASKS + '/users/@me/lists', { title: top.text })).id,
+    top => 'Synced with Google Tasks: the list "' + top.text + '" now follows this branch, and the other way round');
+}
+async function gtasksLists() {
+  if (send.busy || syncBusy || !(await googleSignIn())) return;
+  send.busy = true; setSend('Reading your Google Tasks lists…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'gtasks').map(l => l.remote));
+    const r = await gReq('GET', GTASKS + '/users/@me/lists?maxResults=100');
+    syncPicker('#s-gpick', '#s-glist', (r.items || []).filter(l => !linked.has(l.id)).map(l => ({ id: l.id, name: l.title })), 'list');
+  } catch (e) { setSend('Could not read the lists: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
 }
 
 /* ---------- the sync part of the Send dialog ---------- */
+// Links the selected branch to a new container made by make(top) there, then syncs it
+async function syncLinkBranch(svc, make, okMsg) {
+  finishEdit(true); index();
+  const top = sendTop(), inside = idsOf(top), ad = syncAdapters[svc];
+  const same = syncCfg.links.find(l => l.node === top.id && l.svc === svc);
+  if (same) { await syncAll(true); syncResult(same, 'Synced with ' + ad.name); return; }
+  if (syncCfg.links.some(l => inside.has(l.node) || syncLinkOf(top.id) === l)) { setSend('Part of this branch is already synced (see below): stop that sync first, or select another branch', 'err'); return; }
+  send.busy = true; setSend('Making the ' + ad.name + ' copy…', '');
+  try {
+    const remote = await make(top);
+    send.busy = false;
+    const link = await syncAddLink(svc, top.id, remote, top.text);
+    syncResult(link, okMsg(top));
+  } catch (e) { setSend('Could not sync: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+// Imports a container as a new tree, synced from then on
+async function syncImport(svc, remote, name, what) {
+  if (!remote || send.busy || syncBusy) return;
+  finishEdit(true); commit();
+  const t = { id: uid(), root: mk(name || syncAdapters[svc].name) };
+  data.focus = null; data.trees.push(t); data.current = t.id;
+  render({ instant: true }); scheduleSave();
+  setSend('Importing…', '');
+  const link = await syncAddLink(svc, t.root.id, remote, t.root.text);
+  showTree(t.id);
+  syncResult(link, 'Imported "' + t.root.text + '": ' + plural(countIn(byId.get(t.root.id) || t.root), what) + ', synced both ways from now on');
+}
+// Fills a picker of containers to import
+function syncPicker(box, sel, list, what) {
+  const s = $(sel); s.textContent = '';
+  for (const p of list) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; s.append(o); }
+  $(box).hidden = !list.length;
+  setSend(list.length ? 'Choose the ' + what + ' to import: it becomes a new tree, synced both ways' : 'No other ' + what + ' to import', list.length ? '' : 'err');
+  if (list.length) s.focus();
+}
+
 const svcToken = svc => (syncCfg.svc[svc] || {}).token || '';
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleString(); };
 function renderSync() {
@@ -4105,20 +4157,8 @@ function syncResult(link, what) {
 async function todoistLink() {
   if (send.busy || syncBusy || !todoistSetToken()) return;
   const token = svcToken('todoist'); if (!token) { setSend('Paste your Todoist API token first', 'err'); return; }
-  finishEdit(true); index();
-  const top = sendTop(), inside = idsOf(top);
-  const same = syncCfg.links.find(l => l.node === top.id && l.svc === 'todoist');
-  if (same) { await syncAll(true); syncResult(same, 'Synced with Todoist'); return; }
-  const clash = syncCfg.links.find(l => inside.has(l.node) || syncLinkOf(top.id) === l);
-  if (clash) { setSend('Part of this branch is already synced (see below): stop that sync first, or select another branch', 'err'); return; }
-  send.busy = true; setSend('Making the Todoist project…', '');
-  try {
-    const pid = await syncAdapters.todoist.create(token, top.text);
-    send.busy = false;
-    const link = await syncAddLink('todoist', top.id, pid, top.text);
-    syncResult(link, 'Synced with Todoist: the project "' + top.text + '" now follows this branch, and the other way round');
-  } catch (e) { setSend('Could not sync: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
-  finally { send.busy = false; renderSend(); }
+  await syncLinkBranch('todoist', top => syncAdapters.todoist.create(token, top.text),
+    top => 'Synced with Todoist: the project "' + top.text + '" now follows this branch, and the other way round');
 }
 async function todoistProjects() {
   if (send.busy || syncBusy || !todoistSetToken()) return;
@@ -4126,27 +4166,13 @@ async function todoistProjects() {
   send.busy = true; setSend('Reading your Todoist projects…', '');
   try {
     const linked = new Set(syncCfg.links.filter(l => l.svc === 'todoist').map(l => l.remote));
-    const list = (await syncAdapters.todoist.projects(token)).filter(p => !linked.has(p.id));
-    const sel = $('#s-tproj'); sel.textContent = '';
-    for (const p of list) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel.append(o); }
-    $('#s-tpick').hidden = !list.length;
-    setSend(list.length ? 'Choose the project to import: it becomes a new tree, synced both ways' : 'No other Todoist project to import', list.length ? '' : 'err');
-    if (list.length) sel.focus();
+    syncPicker('#s-tpick', '#s-tproj', (await syncAdapters.todoist.projects(token)).filter(p => !linked.has(p.id)), 'project');
   } catch (e) { setSend('Could not read the projects: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
   finally { send.busy = false; renderSend(); }
 }
 async function todoistImport() {
-  const sel = $('#s-tproj'), id = sel.value, name = sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
-  if (!id || send.busy || syncBusy) return;
-  finishEdit(true); commit();
-  const t = { id: uid(), root: mk(name || 'Todoist') };
-  data.focus = null; data.trees.push(t); data.current = t.id;
-  render({ instant: true }); scheduleSave();
-  $('#s-tpick').hidden = true;
-  setSend('Importing…', '');
-  const link = await syncAddLink('todoist', t.root.id, id, name);
-  showTree(t.id);
-  syncResult(link, 'Imported "' + name + '": ' + plural(countIn(byId.get(t.root.id) || t.root), 'task') + ', synced both ways from now on');
+  const o = $('#s-tproj').selectedOptions[0]; $('#s-tpick').hidden = true;
+  if (o) await syncImport('todoist', o.value, o.textContent, 'task');
 }
 function bindSync() {
   $('#s-tlink').onclick = todoistLink;
@@ -4170,7 +4196,10 @@ function bindSync() {
   $('#s-ttok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ttok').addEventListener('change', () => { if (todoistSetToken()) renderSend(); });
   $('#s-sauto').onchange = e => { syncCfg = loadSyncCfg(); syncCfg.auto = e.target.checked; saveSyncCfg(); renderSend(); if (syncCfg.auto) syncAll(false); };
-  $('#s-syncnow').onclick = async () => { setSend('Syncing…', ''); await syncAll(true); const bad = syncCfg.links.find(l => l.err || l.broken); if (bad) syncResult(bad, ''); else setSend('Everything is in sync', 'ok'); };
+  $('#s-syncnow').onclick = async () => {
+    // still inside the click: Google may need its sign-in window
+    if (syncCfg.links.some(l => l.svc === 'gtasks' && !l.broken) && gsend.cfg.clientId && !tokenValid(gsend)) { try { await getToken(true, gsend); } catch (e) { /* reported by the sync */ } }
+    setSend('Syncing…', ''); await syncAll(true); const bad = syncCfg.links.find(l => l.err || l.broken); if (bad) syncResult(bad, ''); else setSend('Everything is in sync', 'ok'); };
   syncStart();
 }
 
