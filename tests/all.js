@@ -6,7 +6,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const os = require('os');
 
-const ALL = ['features', 'run', 'drive', 'fuzz', 'folder', 'folder-server'];   // longest first
+const ALL = ['features', 'run', 'drive', 'send', 'site', 'fuzz', 'folder', 'folder-server'];   // longest first
 const suites = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const jobs = Math.max(1, Number(process.env.TEST_JOBS) || Math.max(2, os.cpus().length));
 

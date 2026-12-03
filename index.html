@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#f3f5fb">
 <title>Trees — process maps</title>
+<!-- Whoever hosts this copy can put their Google OAuth client ID here, so users just sign in (see SELF-HOSTING.md) -->
+<meta name="todotree-google-client-id" content="">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='104' fill='%23fafaf9'/%3E%3Cpath d='M256 170V250M176 250H336M176 250V300M336 250V300' fill='none' stroke='%2318181b' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='146' r='50' fill='%2318181b'/%3E%3Crect x='130' y='292' width='92' height='92' rx='22' fill='%2318181b'/%3E%3Crect x='290' y='292' width='92' height='92' rx='22' fill='%23f2545b'/%3E%3C/svg%3E">
 <style>
 /* ---------- Design tokens ---------- */
@@ -233,7 +235,7 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
   #agenda{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh}}
 
 /* ---------- Google Drive backup dialog ---------- */
-#drv,#fld,#exp,#tpl{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
+#drv,#fld,#exp,#tpl,#snd{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
   backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:16px}
 .mbox{width:min(470px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);
   border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px 20px;user-select:text;-webkit-user-select:text;
@@ -247,6 +249,7 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 .mbox .btn{border-color:var(--line);height:34px;padding:0 14px}
 .mbox .btn.pri{border-color:transparent}
 .dauto{padding:0;margin:6px 0 0}
+.dsec{margin:14px 0 0;font-size:13.5px}
 .dstatus{font-size:12.5px;margin-top:10px;min-height:18px;color:var(--muted)}
 .dstatus.err{color:var(--danger)}
 .dstatus.ok{color:var(--ok)}
@@ -550,6 +553,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
+    <button class="btn" id="sendBtn" title="Send a branch or the tree to Google Tasks or Google Calendar"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -637,10 +641,12 @@ body.picking #stage{cursor:crosshair}
   <div class="mbox" role="dialog" aria-label="Google Drive backup">
     <header><h3>Google Drive backup</h3><button class="btn" id="d-close" title="Close (Esc)" aria-label="Close">✕</button></header>
     <p class="dnote" id="d-info"></p>
-    <label class="dlab">OAuth client ID
-      <input type="text" id="d-cid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="dnote">Create one in the Google Cloud Console (Web application, Google Drive API enabled). See the README for the steps.</div>
+    <div id="d-own">
+      <label class="dlab">OAuth client ID
+        <input type="text" id="d-cid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">Create one in the Google Cloud Console (Web application, Google Drive API enabled). See SELF-HOSTING.md for the steps.</div>
+    </div>
     <div class="drow">
       <button class="btn pri" id="d-connect">Connect</button>
       <button class="btn" id="d-disconnect">Disconnect</button>
@@ -651,6 +657,27 @@ body.picking #stage{cursor:crosshair}
       <button class="btn" id="d-restore">Restore from Drive…</button>
     </div>
     <div id="d-status" class="dstatus" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="snd" hidden>
+  <div class="mbox" role="dialog" aria-label="Send to another app">
+    <header><h3>Send to another app</h3><button class="btn" id="s-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+    <p class="dnote" id="s-what"></p>
+    <h4 class="dsec">Google Tasks and Google Calendar</h4>
+    <p class="dnote" id="s-ginfo"></p>
+    <div id="s-own">
+      <label class="dlab">OAuth client ID
+        <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
+    </div>
+    <div class="drow">
+      <button class="btn pri" id="s-gtasks">Send to Google Tasks</button>
+      <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
+      <button class="btn" id="s-gdisc">Disconnect</button>
+    </div>
+    <div id="s-status" class="dstatus" aria-live="polite"></div>
   </div>
 </div>
 
@@ -2361,6 +2388,7 @@ document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, t = e.target;
   if (!fld.hidden) { if (e.key === 'Escape') closeFolder(); return; }
   if (!drv.hidden) { if (e.key === 'Escape') closeDrive(); return; }   // the Drive dialog is open: keys do not reach the tree
+  if (!snd.hidden) { if (e.key === 'Escape') closeSend(); return; }
   if (!expDlg.hidden) { if (e.key === 'Escape') closeExport(); return; }
   if (!tplDlg.hidden) { if (e.key === 'Escape') closeTemplates(); return; }
   if (cardId && card.contains(t)) return;     // inside the card the keys belong to its fields (Esc closes it, see bindCard)
@@ -2639,6 +2667,22 @@ function icsFold(line) {                                   // lines longer than 
   parts.push(cur);
   return parts.join('\r\n ');
 }
+// What another app shows about a node: where it is, its note and checklist; with more, also priority, what it
+// waits for and its tags (the .ics export has its own fields for priority and tags)
+function nodeDetails(n, path, more) {
+  const out = [path.join(' › ')];
+  if (n.note) out.push(n.note);
+  if (n.items && n.items.length) out.push(n.items.map(i => (i.d ? '☑ ' : '☐ ') + i.t).join('\n'));
+  if (more) {
+    const meta = [];
+    if (n.prio) meta.push('Priority: ' + PRIO[n.prio]);
+    const waits = (n.deps || []).map(id => byId.get(id)).filter(Boolean);
+    if (waits.length) meta.push('Waits for: ' + waits.map(x => x.text).join(', '));
+    if (n.tags && n.tags.length) meta.push(n.tags.map(t => '#' + t).join(' '));
+    if (meta.length) out.push(meta.join('\n'));
+  }
+  return out.filter(Boolean).join('\n\n');
+}
 function toIcs() {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), day = s => s.replace(/-/g, '');
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ToDoTree//Trees//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:ToDoTree'];
@@ -2647,12 +2691,9 @@ function toIcs() {
     const s = stats.get(n.id);
     if ((n.due || n.start) && s.d < s.t) {
       const first = n.start && (!n.due || n.start <= n.due) ? n.start : n.due, last = n.due || n.start;
-      const desc = [path.join(' › ')];
-      if (n.note) desc.push(n.note);
-      if (n.items) desc.push(n.items.map(i => (i.d ? '☑ ' : '☐ ') + i.t).join('\n'));
       L.push('BEGIN:VEVENT', 'UID:' + n.id + '@todotree', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + day(first),
         'DTEND;VALUE=DATE:' + day(addDays(last, 1)), 'SUMMARY:' + icsEsc(n.text));
-      const d = desc.filter(Boolean).join('\n\n'); if (d) L.push('DESCRIPTION:' + icsEsc(d));
+      const d = nodeDetails(n, path); if (d) L.push('DESCRIPTION:' + icsEsc(d));
       if (n.rep) L.push('RRULE:FREQ=' + { d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY' }[n.rep]);
       if (n.prio) L.push('PRIORITY:' + { 1: 9, 2: 5, 3: 1 }[n.prio]);
       if (n.tags) L.push('CATEGORIES:' + n.tags.map(icsEsc).join(','));
@@ -2878,20 +2919,29 @@ const DRIVE_KEY = 'trees:drive', DRIVE_FOLDER = 'ToDoTree', DRIVE_FILE = 'todotr
 const DRIVE_DELAY = typeof window.__DRIVE_DELAY_MS === 'number' ? window.__DRIVE_DELAY_MS : 8000;   // wait before an automatic backup
 const drv = $('#drv');
 
+// The Google OAuth client ID of whoever hosts this copy (meta tag filled in by tools/site.js, see SELF-HOSTING.md).
+// When there is one, users just sign in; otherwise each user enters their own client ID.
+const HOST_GOOGLE_ID = (() => {
+  const m = document.querySelector('meta[name="todotree-google-client-id"]'), v = m ? m.content.trim() : '';
+  return /^[\w.-]+\.apps\.googleusercontent\.com$/.test(v) ? v : '';
+})();
+
 function loadDriveCfg() {
   const d = { clientId: '', connected: false, auto: false, folderId: '', fileId: '', last: '', hash: '' };
   try { Object.assign(d, JSON.parse(localStorage.getItem(DRIVE_KEY) || '{}')); } catch (e) { /* ignore */ }
   d.clientId = typeof d.clientId === 'string' ? d.clientId.trim() : '';
+  // another client ID cannot see the files of the previous one (drive.file): find or create them again, after a new sign-in
+  if (HOST_GOOGLE_ID && d.clientId !== HOST_GOOGLE_ID) Object.assign(d, { clientId: HOST_GOOGLE_ID, connected: false, folderId: '', fileId: '' });
   d.connected = !!d.connected && !!d.clientId; d.auto = !!d.auto;
   return d;
 }
-const drive = { cfg: loadDriveCfg(), token: null, exp: 0, tokenP: null, client: null, clientFor: '', busy: false, again: false,
+const drive = { cfg: loadDriveCfg(), scope: DRIVE_SCOPE, token: null, exp: 0, tokenP: null, client: null, clientFor: '', busy: false, again: false,
   timer: 0, state: '', msg: '', lastAuthTry: 0, ok: null, fail: null };
 function saveDriveCfg() { try { localStorage.setItem(DRIVE_KEY, JSON.stringify(drive.cfg)); } catch (e) { /* ignore */ } }
 const driveSupported = () => location.protocol === 'https:' || location.protocol === 'http:';   // Google sign-in does not work from file://
 const validClientId = s => /^[\w.-]+\.apps\.googleusercontent\.com$/.test(s);
 const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0) + ':' + s.length; };
-const tokenValid = () => !!drive.token && Date.now() < drive.exp - 60000;
+const tokenValid = (s = drive) => !!s.token && Date.now() < s.exp - 60000;
 const authError = msg => Object.assign(new Error(msg || 'Sign in to Google again to continue'), { auth: true });
 const fmtWhen = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -2914,8 +2964,9 @@ function renderDrive() {
     ? 'Your trees are saved to a "' + DRIVE_FOLDER + '" folder in your own Google Drive. The app can only see the files it created itself.'
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https, then come back here.';
   const cid = $('#d-cid'); if (document.activeElement !== cid) cid.value = c.clientId;
+  $('#d-own').hidden = !!HOST_GOOGLE_ID;
   const idle = supported && !drive.busy;
-  $('#d-connect').textContent = c.connected ? 'Reconnect' : 'Connect';
+  $('#d-connect').textContent = c.connected ? 'Reconnect' : HOST_GOOGLE_ID ? 'Sign in with Google' : 'Connect';
   $('#d-connect').disabled = !idle;
   $('#d-disconnect').disabled = !c.connected;
   $('#d-auto').checked = c.auto; $('#d-auto').disabled = !c.connected;
@@ -2939,26 +2990,27 @@ function loadGis() {
 
 // An access token lasts about an hour. Asking for a new one may open a small Google window, which browsers only
 // allow right after a click: that is why automatic backups never ask by themselves (see the pointerdown handler).
-function getToken(allowPopup) {
-  if (tokenValid()) return Promise.resolve(drive.token);
+// s is the "slot" that holds one token: the Drive backup, or the Calendar/Tasks sending (each with its own scope).
+function getToken(allowPopup, s = drive) {
+  if (tokenValid(s)) return Promise.resolve(s.token);
   if (!allowPopup) return Promise.reject(authError());
-  if (drive.tokenP) return drive.tokenP;
-  drive.tokenP = loadGis().then(() => new Promise((resolve, reject) => {
-    const cid = drive.cfg.clientId;
-    if (!drive.client || drive.clientFor !== cid) {
-      drive.client = google.accounts.oauth2.initTokenClient({
-        client_id: cid, scope: DRIVE_SCOPE,
-        callback: r => (r.error ? drive.fail(authError(r.error_description || r.error)) : drive.ok(r)),
-        error_callback: e => drive.fail(authError(e && e.type === 'popup_closed' ? 'The Google sign-in window was closed'
+  if (s.tokenP) return s.tokenP;
+  s.tokenP = loadGis().then(() => new Promise((resolve, reject) => {
+    const cid = s.cfg.clientId;
+    if (!s.client || s.clientFor !== cid) {
+      s.client = google.accounts.oauth2.initTokenClient({
+        client_id: cid, scope: s.scope,
+        callback: r => (r.error ? s.fail(authError(r.error_description || r.error)) : s.ok(r)),
+        error_callback: e => s.fail(authError(e && e.type === 'popup_closed' ? 'The Google sign-in window was closed'
           : e && e.type === 'popup_failed_to_open' ? 'The browser blocked the Google sign-in window' : 'Google sign-in failed'))
       });
-      drive.clientFor = cid;
+      s.clientFor = cid;
     }
-    drive.ok = r => { drive.token = r.access_token; drive.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; resolve(drive.token); };
-    drive.fail = reject;
-    drive.client.requestAccessToken({ prompt: drive.cfg.connected ? '' : 'consent' });
-  })).finally(() => { drive.tokenP = null; });
-  return drive.tokenP;
+    s.ok = r => { s.token = r.access_token; s.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; resolve(s.token); };
+    s.fail = reject;
+    s.client.requestAccessToken({ prompt: s.cfg.connected ? '' : 'consent' });
+  })).finally(() => { s.tokenP = null; });
+  return s.tokenP;
 }
 
 async function driveFetch(path, opts = {}) {
@@ -3064,7 +3116,7 @@ async function driveRestore() {
 }
 
 async function driveConnect() {
-  const id = $('#d-cid').value.trim();
+  const id = HOST_GOOGLE_ID || $('#d-cid').value.trim();
   if (!validClientId(id)) { setDrive('Enter a valid OAuth client ID (it ends with .apps.googleusercontent.com)', 'err'); return; }
   if (id !== drive.cfg.clientId) { drive.cfg.clientId = id; drive.cfg.folderId = ''; drive.cfg.fileId = ''; drive.token = null; }
   saveDriveCfg();
@@ -3088,7 +3140,7 @@ function driveDisconnect() {
   setDrive('Disconnected. Your backup stays on Google Drive.', '');
 }
 
-function openDrive() { finishEdit(true); drv.hidden = false; renderDrive(); $('#d-cid').focus(); }
+function openDrive() { finishEdit(true); drv.hidden = false; renderDrive(); (HOST_GOOGLE_ID ? $('#d-connect') : $('#d-cid')).focus(); }
 function closeDrive() { drv.hidden = true; renderDrive(); }
 
 function bindDrive() {
@@ -3114,6 +3166,190 @@ function bindDrive() {
   }, true);
   renderDrive();
   if (drive.cfg.connected && drive.cfg.auto) driveScheduleBackup();
+}
+
+/* =====================================================================
+   SEND TO OTHER APPS (optional)
+   Sends a branch (the selected node and everything under it) or the current tree to another app. Sending again
+   updates what was sent before instead of making copies: the ids the other app gave back are kept per node in
+   localStorage (trees:send). Changes made inside the other app do not come back.
+   Google Tasks: one task list per sent branch. Google Tasks has a single level of subtasks, so deeper nodes become
+   subtasks of their top-level ancestor, with the nodes in between in the title.
+   Google Calendar: the open tasks with dates, as all-day events in a "ToDoTree" calendar the app creates itself
+   (scope calendar.app.created: the app cannot see the user's other calendars).
+   ===================================================================== */
+const SEND_KEY = 'trees:send', GTASKS = 'https://tasks.googleapis.com/tasks/v1', GCAL = GAPI + '/calendar/v3';
+const GSEND_SCOPE = 'https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.app.created';
+const snd = $('#snd');
+
+function loadSendCfg() {
+  const d = { google: { clientId: '', connected: false }, gtasks: { lists: {}, items: {} }, gcal: { calId: '', items: {} } };
+  try {
+    const o = JSON.parse(localStorage.getItem(SEND_KEY) || '{}');
+    for (const k in d) if (o[k] && typeof o[k] === 'object') Object.assign(d[k], o[k]);
+  } catch (e) { /* ignore */ }
+  if (typeof d.google.clientId !== 'string') d.google.clientId = '';
+  if (HOST_GOOGLE_ID && d.google.clientId !== HOST_GOOGLE_ID) setGoogleClient(d, HOST_GOOGLE_ID);
+  if (!d.google.clientId && drive.cfg.clientId) d.google.clientId = drive.cfg.clientId;      // the Drive one works too
+  return d;
+}
+// A different client ID is a different app for Google: sign in again, and the calendar it created is not visible any
+// more (calendar.app.created), so a new one is made. Task lists stay reachable (the tasks scope covers them all).
+function setGoogleClient(c, id) {
+  Object.assign(c.google, { clientId: id, connected: false });
+  Object.assign(c.gcal, { calId: '', items: {} });
+}
+const send = { cfg: loadSendCfg(), busy: false, state: '', msg: '' };
+// The token slot for Tasks + Calendar (see getToken); its cfg is the same object as send.cfg.google
+const gsend = { cfg: send.cfg.google, scope: GSEND_SCOPE, token: null, exp: 0, tokenP: null, client: null, clientFor: '', ok: null, fail: null };
+function saveSendCfg() { try { localStorage.setItem(SEND_KEY, JSON.stringify(send.cfg)); } catch (e) { /* ignore */ } }
+
+const sendTop = () => (selected && byId.get(selected)) || tree().root;          // the selected branch, or the current tree
+const isDone = n => { const s = stats.get(n.id); return s.d === s.t; };
+const pathOf = n => ancestors(n.id).reverse().map(id => byId.get(id).text);
+const countIn = n => n.children.reduce((a, k) => a + 1 + countIn(k), 0);
+const plural = (c, one) => c + ' ' + one + (c === 1 ? '' : 's');
+
+function setSend(msg, kind) { send.msg = msg || ''; send.state = kind || ''; renderSend(); }
+function renderSend() {
+  if (snd.hidden) return;
+  const top = sendTop(), k = countIn(top), supported = driveSupported();
+  $('#s-what').textContent = 'Sends "' + top.text + '"' + (k ? ' and the ' + plural(k, 'task') + ' under it' : '') +
+    (selected ? ' (the selected branch).' : ' (the current tree; select a node to send only its branch).') +
+    ' Sending again updates what was sent before.';
+  $('#s-ginfo').textContent = supported
+    ? 'Google Tasks gets a task list named after the branch. Google Calendar gets the open tasks with dates, as all-day events in a "ToDoTree" calendar; the app cannot see your other calendars.'
+    : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
+  const cid = $('#s-gcid'); if (document.activeElement !== cid) cid.value = gsend.cfg.clientId;
+  $('#s-own').hidden = !!HOST_GOOGLE_ID;
+  $('#s-gtasks').disabled = $('#s-gcal').disabled = !supported || send.busy;
+  $('#s-gdisc').disabled = !gsend.cfg.connected || send.busy;
+  const st = $('#s-status');
+  st.className = 'dstatus' + (send.state === 'err' || send.state === 'auth' ? ' err' : send.state === 'ok' ? ' ok' : '');
+  st.textContent = send.msg;
+}
+
+async function gReq(method, url, body) {
+  const res = await fetch(url, { method, body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: 'Bearer ' + gsend.token, ...(body ? { 'Content-Type': 'application/json' } : {}) } });
+  if (res.status === 401) { gsend.token = null; throw authError(); }
+  if (!res.ok) {
+    let why = ''; try { why = (await res.json()).error.message || ''; } catch (e) { /* ignore */ }
+    throw Object.assign(new Error('Google answered ' + res.status + (why ? ': ' + why : '')), { status: res.status });
+  }
+  const t = await res.text(); return t ? JSON.parse(t) : null;
+}
+const gone = e => e.status === 404 || e.status === 410;          // deleted on the other side
+const gDelete = async url => { try { await gReq('DELETE', url); } catch (e) { if (!gone(e)) throw e; } };
+
+async function sendGTasks(top, progress) {
+  const st = send.cfg.gtasks, old = st.lists[top.id];
+  let list = old;
+  if (list) { try { await gReq('PATCH', GTASKS + '/users/@me/lists/' + list, { title: top.text }); } catch (e) { if (!gone(e)) throw e; list = ''; } }
+  if (!list) {                                                   // first time, or the list was deleted in Google Tasks
+    for (const id in st.items) if (st.items[id].list === old) delete st.items[id];
+    list = (await gReq('POST', GTASKS + '/users/@me/lists', { title: top.text })).id;
+    st.lists[top.id] = list; saveSendCfg();
+  }
+  const T = GTASKS + '/lists/' + list + '/tasks';
+  // In order: the top-level tasks (the children of the branch), each followed by everything under it as its subtasks
+  const want = [];
+  if (!top.children.length) want.push({ n: top, top: null, title: top.text });
+  else for (const c of top.children) {
+    want.push({ n: c, top: null, title: c.text });
+    (function w(k, pre) { for (const g of k.children) { want.push({ n: g, top: c.id, title: pre + g.text }); w(g, pre + g.text + ' › '); } })(c, '');
+  }
+  const keep = new Set(want.map(x => x.n.id));
+  for (const id of Object.keys(st.items)) {                      // what left the branch (deleting a task deletes its subtasks too)
+    const it = st.items[id];
+    if (it.list === list && !keep.has(id)) { await gDelete(T + '/' + it.id); delete st.items[id]; saveSendCfg(); }
+  }
+  const last = new Map();                                        // top-level task (or '') -> the task placed last under it
+  let i = 0;
+  for (const x of want) {
+    const n = x.n, parent = x.top ? st.items[x.top].id : '', prev = last.get(x.top || '') || '';
+    const body = { title: x.title, notes: nodeDetails(n, pathOf(n), true), due: n.due ? n.due + 'T00:00:00.000Z' : null,
+      status: isDone(n) ? 'completed' : 'needsAction' };
+    if (body.status === 'needsAction') body.completed = null;
+    const h = hashStr(JSON.stringify(body));
+    let it = st.items[n.id] && st.items[n.id].list === list ? st.items[n.id] : null;
+    if (it) try {
+      if (it.h !== h) { await gReq('PATCH', T + '/' + it.id, body); it.h = h; }
+      if (it.parent !== parent || it.prev !== prev) {           // moved, or its neighbours changed
+        const q = new URLSearchParams(); if (parent) q.set('parent', parent); if (prev) q.set('previous', prev);
+        await gReq('POST', T + '/' + it.id + '/move?' + q); it.parent = parent; it.prev = prev;
+      }
+    } catch (e) { if (!gone(e)) throw e; it = null; }
+    if (!it) {
+      const q = new URLSearchParams(); if (parent) q.set('parent', parent); if (prev) q.set('previous', prev);
+      const r = await gReq('POST', T + '?' + q, body);
+      it = st.items[n.id] = { id: r.id, list, parent, prev, h };
+    }
+    last.set(x.top || '', it.id); saveSendCfg(); progress(++i, want.length);
+  }
+  return want.length;
+}
+
+async function sendGCal(top, progress) {
+  const st = send.cfg.gcal;
+  if (st.calId) { try { await gReq('GET', GCAL + '/calendars/' + encodeURIComponent(st.calId)); } catch (e) { if (!gone(e)) throw e; st.calId = ''; st.items = {}; } }
+  if (!st.calId) { st.calId = (await gReq('POST', GCAL + '/calendars', { summary: 'ToDoTree', description: 'Tasks sent from ToDoTree' })).id; saveSendCfg(); }
+  const E = GCAL + '/calendars/' + encodeURIComponent(st.calId) + '/events';
+  const want = [], inBranch = new Set();
+  (function w(n) { inBranch.add(n.id); if ((n.due || n.start) && !isDone(n)) want.push(n); n.children.forEach(w); })(top);
+  const keep = new Set(want.map(n => n.id));
+  for (const id of Object.keys(st.items)) {                      // done, without dates any more, or deleted
+    if (!keep.has(id) && (inBranch.has(id) || !byId.has(id))) { await gDelete(E + '/' + st.items[id].id); delete st.items[id]; saveSendCfg(); }
+  }
+  let i = 0;
+  for (const n of want) {
+    const first = n.start && (!n.due || n.start <= n.due) ? n.start : n.due, last = n.due || n.start;
+    const body = { summary: n.text, description: nodeDetails(n, pathOf(n), true), start: { date: first }, end: { date: addDays(last, 1) },
+      recurrence: n.rep ? ['RRULE:FREQ=' + { d: 'DAILY', w: 'WEEKLY', m: 'MONTHLY' }[n.rep]] : [], transparency: 'transparent' };
+    const h = hashStr(JSON.stringify(body));
+    let it = st.items[n.id];
+    if (it && it.h !== h) try { await gReq('PUT', E + '/' + it.id, body); it.h = h; } catch (e) { if (!gone(e)) throw e; it = null; }
+    if (!it) { const r = await gReq('POST', E, body); it = st.items[n.id] = { id: r.id, h }; }
+    saveSendCfg(); progress(++i, want.length);
+  }
+  return want.length;
+}
+
+async function sendTo(kind) {
+  if (send.busy) return;
+  const id = HOST_GOOGLE_ID || $('#s-gcid').value.trim();
+  if (!validClientId(id)) { setSend('Enter a valid OAuth client ID (it ends with .apps.googleusercontent.com)', 'err'); return; }
+  if (id !== gsend.cfg.clientId) { setGoogleClient(send.cfg, id); gsend.token = null; }
+  saveSendCfg();
+  const top = sendTop(), name = kind === 'gtasks' ? 'Google Tasks' : 'Google Calendar';
+  send.busy = true; setSend('Waiting for Google…', '');
+  try {
+    await getToken(true, gsend);                                 // still inside the click: the sign-in window may open
+    gsend.cfg.connected = true; saveSendCfg();
+    const n = await (kind === 'gtasks' ? sendGTasks : sendGCal)(top, (i, k) => setSend('Sending to ' + name + '… ' + i + '/' + k, ''));
+    setSend(kind === 'gtasks' ? 'Sent to Google Tasks: ' + plural(n, 'task') + ' in the list "' + top.text + '"'
+      : n ? 'Sent to Google Calendar: ' + plural(n, 'event') + ' in the "ToDoTree" calendar'
+      : 'Nothing to put in the calendar: no open tasks with dates in "' + top.text + '"', 'ok');
+  } catch (e) {
+    setSend(e.auth ? e.message : 'Could not send: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err');
+  } finally { send.busy = false; renderSend(); }
+}
+function sendDisconnect() {
+  const tk = gsend.token;
+  if (tk && window.google && google.accounts && google.accounts.oauth2) { try { google.accounts.oauth2.revoke(tk, () => {}); } catch (e) { /* ignore */ } }
+  gsend.cfg.connected = false; gsend.token = null; gsend.exp = 0; gsend.client = null; saveSendCfg();
+  setSend('Disconnected. What you sent stays in Google; sending again later still updates it.', '');
+}
+
+function openSend() { finishEdit(true); send.msg = ''; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function closeSend() { snd.hidden = true; }
+function bindSend() {
+  $('#sendBtn').onclick = openSend;
+  $('#s-close').onclick = closeSend;
+  snd.addEventListener('pointerdown', e => { if (e.target === snd) closeSend(); });
+  $('#s-gtasks').onclick = () => sendTo('gtasks');
+  $('#s-gcal').onclick = () => sendTo('gcal');
+  $('#s-gdisc').onclick = sendDisconnect;
 }
 
 /* =====================================================================
@@ -3463,14 +3699,14 @@ function applyLook() { document.documentElement.dataset.theme = data.theme; docu
 
 function bindClipboard() {
   const usable = e => !(e.target.matches && e.target.matches('input,textarea,select,[contenteditable="true"]')) &&
-    !cardId && editing == null && fld.hidden && drv.hidden && expDlg.hidden && tplDlg.hidden;
+    !cardId && editing == null && fld.hidden && drv.hidden && snd.hidden && expDlg.hidden && tplDlg.hidden;
   document.addEventListener('copy', e => { if (usable(e) && !textSelected() && copySel(e.clipboardData, false)) { e.preventDefault(); clipEventAt = performance.now(); } });
   document.addEventListener('cut', e => { if (usable(e) && !textSelected() && copySel(e.clipboardData, true)) { e.preventDefault(); clipEventAt = performance.now(); } });
   document.addEventListener('paste', e => { if (usable(e) && pasteFrom(e.clipboardData)) { e.preventDefault(); clipEventAt = performance.now(); } });
 }
 
 function bindUI() {
-  buildSwatches(); bindCard(); bindDrive(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard();
+  buildSwatches(); bindCard(); bindDrive(); bindSend(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard();
   $('#crumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFocus(b.dataset.id || null); });
   $('#k-theirs').onclick = () => adoptStored('Loaded the version from the other tab: Ctrl+Z brings yours back', true);
   $('#k-mine').onclick = () => {

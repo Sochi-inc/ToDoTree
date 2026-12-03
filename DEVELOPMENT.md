@@ -6,8 +6,8 @@ sharing or syncing.
 
 ## Constraints
 - **A single `index.html` file** with HTML + CSS + JS: no build, no framework, no CDN.
-- **Offline and local**: no network calls, with one exception: the optional Google Drive backup, which only talks to
-  Google after the user connects it. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
+- **Offline and local**: no network calls, with two exceptions: the optional Google Drive backup and *Send to other
+  apps*, which only talk to Google after the user connects them. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
   written by earlier versions is still read and migrated) and in IndexedDB (see *Storage and tabs*).
 - **Automatic** saving (350 ms debounce) plus exports and backups so data is never lost.
 - English UI. Node text is always written with `textContent` (never `innerHTML`) for safety.
@@ -165,6 +165,29 @@ renews it (`driveBackup('gesture')`). The backup is `{app, v, exported, current,
 Restore goes through `normalize()` and `commit()`, so it can be undone. `npm start` (`tools/serve.js`) serves
 `index.html` on http://localhost:5173 because Google sign-in does not work from `file://`.
 `tests/drive.js` replaces Google with Playwright routes (a stub of the sign-in script and an in-memory Drive).
+
+## Send to other apps
+Section "SEND TO OTHER APPS" of the script. The *Send* dialog (`#snd`) sends `sendTop()` (the selected node, or the
+current tree's root) to Google Tasks (`sendGTasks`) or Google Calendar (`sendGCal`). Sign-in reuses `getToken()` with
+its own token slot `gsend` (scopes `tasks` and `calendar.app.created`); `getToken(allowPopup, slot)` works for any
+slot with `{cfg: {clientId, connected}, scope, token, exp, …}`, the Drive one being the default.
+Sending again updates instead of copying: `localStorage` key `trees:send` keeps, per node, the id the other app gave
+back plus a hash of what was sent (`h`), so unchanged items are skipped. For Google Tasks it also keeps the parent and
+previous sibling sent last time: an item is moved only when they change. Items that left the branch are deleted;
+a 404/410 (deleted on the other side) means "create it again". `nodeDetails()` builds the text another app shows
+(path, note, checklist; with `more` also priority, waits for, tags) and is shared with the `.ics` export.
+`tests/send.js` replaces Google with Playwright routes (the sign-in stub and in-memory Tasks and Calendar).
+
+## Self-hosting
+See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
+repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` and adds the manifest, service worker and icon (all with
+relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/serve.js` (`npm start`) and
+`tools/build.js` (`npm run build` → `_site/`) both use it; `.github/workflows/pages.yml` runs the build and publishes
+it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
+the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
+what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
+integrations: no client secrets in the page; services that need one use a personal token pasted by the user.
+`tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
 
 ## Interactions
 Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete/Backspace: delete (a root takes its tree) ·

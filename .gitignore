@@ -13,3 +13,6 @@ graphify-out/.graphify_root
 data/
 todotree-*.json
 trees-backup-*.json
+
+# built site (npm run build)
+_site/
