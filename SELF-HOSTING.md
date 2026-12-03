@@ -11,15 +11,16 @@ that talk to other services follow two rules:
    identifier still works: each user can enter their own in the dialogs.
 
 Without any of this, the app works fully offline: open `index.html` with a double click. Only the Google features
-(Drive backup, Google Tasks, Google Calendar) need the page to be served over `http://localhost` or `https`.
+(Drive backup, Google Tasks, Google Calendar) and Microsoft To Do need the page to be served over `http://localhost`
+or `https`.
 
 ## 1. Choose where it runs
 
-| Where | How | Google sign-in |
+| Where | How | Google and Microsoft sign-in |
 |---|---|---|
-| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… npm start` |
-| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variable `GOOGLE_CLIENT_ID` |
-| Any static host | `GOOGLE_CLIENT_ID=… npm run build`, then upload the `_site` folder | written in at build time |
+| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… npm start` |
+| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variables `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID` |
+| Any static host | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… npm run build`, then upload the `_site` folder | written in at build time |
 
 `npm run build` writes `index.html` plus the files that make it installable (`manifest.webmanifest`, `sw.js`,
 `icon.svg`). Every path is relative, so the site works at the root of a domain or under a sub-path.
@@ -29,7 +30,7 @@ Without any of this, the app works fully offline: open `index.html` with a doubl
 1. Fork the repository.
 2. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
 3. *Settings → Secrets and variables → Actions → Variables*: add `DEPLOY_PAGES` = `true` and, once you have it (step 2
-   below), `GOOGLE_CLIENT_ID` = your client ID.
+   below), `GOOGLE_CLIENT_ID` = your client ID, and `MICROSOFT_CLIENT_ID` (step 3).
 4. Push to `main` (or run the workflow by hand from the *Actions* tab). The app is published at
    `https://<owner>.github.io/<repository>/`.
 
@@ -79,19 +80,43 @@ no server, and it sends data only to the user's own Google account, when the use
 If a copy has no `GOOGLE_CLIENT_ID`, the Drive and Send dialogs show a field where each user pastes their own client
 ID, created with the same steps above (origin: where they open the page).
 
+## 3. Microsoft sign-in (Microsoft To Do)
+
+Do this once, with the Microsoft account (personal, work or school) that will own the app:
+
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com/) (or the Azure portal), *App registrations →
+   New registration*.
+2. **Supported account types**: *Accounts in any organizational directory and personal Microsoft accounts* (the app
+   signs in through `login.microsoftonline.com/common`).
+3. **Redirect URI**: platform **Single-page application (SPA)**, the exact address of your copy, with its path: for
+   example `https://<owner>.github.io/ToDoTree/` and `http://localhost:5173/`. Add one per address (Authentication →
+   *Add URI*). The Send dialog shows the address to use when it has no host app ID.
+4. *API permissions*: Microsoft Graph, delegated, **Tasks.ReadWrite** (`offline_access` and `User.Read` are fine to
+   keep). No admin consent is needed for personal accounts.
+5. Do **not** create a client secret: the page signs in with PKCE, which needs none.
+6. Copy the **Application (client) ID** (36 characters, like `12345678-abcd-…`) into your copy: the
+   `MICROSOFT_CLIENT_ID` repository variable, or the `MICROSOFT_CLIENT_ID` environment variable for `npm start` /
+   `npm run build`.
+
+Users then press **Sync this branch with Microsoft To Do**: a small Microsoft window asks them to sign in and allow
+access to their tasks. Microsoft gives a page like this one a refresh token valid for 24 hours, so syncs in the
+background keep working for a day; after that **Sync now** opens the window again. Without `MICROSOFT_CLIENT_ID`, the
+dialog asks each user for the ID of an app they registered themselves with the same steps.
+
 ## Integrations with other services
 
-The same rules decide how each service connects. Google, webhooks, Notion and Todoist are available now; the others
-are planned:
+The same rules decide how each service connects. Google, webhooks, Notion, Todoist and Microsoft To Do are available
+now; the others are planned:
 
 | Service | How users connect | What the host does |
 |---|---|---|
-| Google Drive, Tasks, Calendar | Sign in with Google | registers an OAuth client ID (above) |
+| Google Drive, Calendar; Google Tasks (two-way sync) | Sign in with Google | registers an OAuth client ID (above) |
 | Webhooks (Zapier, Make, n8n, Slack) | paste a webhook URL | nothing |
 | Notion (two-way sync) | paste the secret of an internal integration, and the link of a page shared with it | nothing |
 | Todoist (two-way sync) | paste the personal API token | nothing |
+| Microsoft To Do (two-way sync) | Sign in with Microsoft | registers a public app ID (above) |
 | GitHub, Linear, Asana, Jira | paste a personal token | nothing |
-| Microsoft To Do / Outlook, Dropbox, Trello | sign in with the service | registers a public app ID with the service |
+| Dropbox, Trello | sign in with the service | registers a public app ID with the service |
 
 Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
 keep a secret. Tokens and webhook URLs stay in the user's browser (`localStorage`) and go only to that service.

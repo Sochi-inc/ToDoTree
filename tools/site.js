@@ -3,7 +3,8 @@
 // Every path is relative, so the site also works under a sub-path (https://you.github.io/ToDoTree/).
 //
 // It also writes the settings of whoever hosts the copy into the page: GOOGLE_CLIENT_ID, their Google OAuth client ID,
-// so their users just press "Sign in with Google" (see SELF-HOSTING.md). A client ID is public, not a secret.
+// so their users just press "Sign in with Google", and MICROSOFT_CLIENT_ID, the application ID of their Microsoft app,
+// for "Sign in with Microsoft" (see SELF-HOSTING.md). Both are public, not secrets.
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#6366f1"/>' +
   '<g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"><path d="M256 168v64M256 232c-80 0-112 40-112 88M256 232c80 0 112 40 112 88M256 232v88"/></g>' +
   '<g fill="#fff"><rect x="186" y="96" width="140" height="84" rx="40"/><rect x="84" y="316" width="120" height="76" rx="36"/>' +
@@ -33,14 +34,19 @@ self.addEventListener('fetch', e => {
 const HEAD_LINKS = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">';
 
 const validClientId = s => /^[\w.-]+\.apps\.googleusercontent\.com$/.test(s);
+const validMsClientId = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+const fill = (html, name, v) => {
+  const meta = '<meta name="' + name + '" content="">';
+  if (v && !html.includes(meta)) throw new Error('index.html has no ' + meta + ' to fill in');
+  return v ? html.replace(meta, meta.replace('content=""', 'content="' + v + '"')) : html;
+};
 
 // index.html as served: installable, with the host's settings filled in
 function page(html, env = process.env) {
-  const id = String(env.GOOGLE_CLIENT_ID || '').trim();
+  const id = String(env.GOOGLE_CLIENT_ID || '').trim(), ms = String(env.MICROSOFT_CLIENT_ID || '').trim();
   if (id && !validClientId(id)) throw new Error('GOOGLE_CLIENT_ID is not a valid OAuth client ID (it ends with .apps.googleusercontent.com)');
-  const meta = '<meta name="todotree-google-client-id" content="">';
-  if (id && !html.includes(meta)) throw new Error('index.html has no ' + meta + ' to fill in');
-  return html.replace(meta, meta.replace('content=""', 'content="' + id + '"')).replace('</head>', HEAD_LINKS + '</head>');
+  if (ms && !validMsClientId(ms)) throw new Error('MICROSOFT_CLIENT_ID is not a valid application ID (it looks like 12345678-abcd-…, 36 characters)');
+  return fill(fill(html, 'todotree-google-client-id', id), 'todotree-microsoft-client-id', ms).replace('</head>', HEAD_LINKS + '</head>');
 }
 
 // Every file of the site: name -> [content type, body]
@@ -51,4 +57,4 @@ const files = (html, env) => ({
   'icon.svg': ['image/svg+xml', ICON]
 });
 
-module.exports = { files, page, validClientId };
+module.exports = { files, page, validClientId, validMsClientId };

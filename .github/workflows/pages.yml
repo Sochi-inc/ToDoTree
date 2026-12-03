@@ -4,6 +4,7 @@ name: Publish to GitHub Pages
 # Off unless the repository asks for it (Settings → Secrets and variables → Actions → Variables):
 #   DEPLOY_PAGES      = true
 #   GOOGLE_CLIENT_ID  = your OAuth client ID (optional: without it each user enters their own)
+#   MICROSOFT_CLIENT_ID = the application ID of your Microsoft app (optional, for Microsoft To Do)
 # and Settings → Pages → Source = GitHub Actions. See SELF-HOSTING.md.
 on:
   push:
@@ -34,6 +35,7 @@ jobs:
       - name: Build the site
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
         run: node tools/build.js _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

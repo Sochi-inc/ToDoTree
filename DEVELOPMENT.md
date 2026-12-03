@@ -203,6 +203,8 @@ Section "TWO-WAY SYNC WITH OTHER APPS". A link (`trees:sync` → `links[]`: `svc
   `adapter.push(ops)` (`title`, `moves`, `creates` parents first, `updates`, `done`, `deletes` topmost only, `orders`);
   the base is set optimistically and failed ids get their old base back, so they are retried next time.
 - `adapter.maxDepth`: deeper nodes go under their ancestor at that depth there.
+- A done state taken for a parent ticks everything under it here (`syncSet`); those ticks are sent too, for apps that
+  do not tick the children themselves (Microsoft To Do, Notion, Google Tasks).
 `syncAll()` runs the links one tab at a time (`navigator.locks`), reloading `trees:sync` first; `syncAfterSave()` (from
 `save()`) schedules one `SYNC_AFTER_CHANGE` ms after a change that the last sync did not make (`syncHash`);
 `syncStart()` adds the timer (`SYNC_EVERY`), visibility and online triggers. A sync is skipped while the user edits
@@ -228,17 +230,32 @@ only when the user clicked (`syncAll(true)`; *Sync now* also asks for it first, 
 reads the whole list (`showCompleted`, `showHidden`, paged) and ranks siblings by `position`. Push walks
 `ops.groups` (the order of each group there, in tree order) and places each created or moved task with `parent` and
 `previous`; failed calls are retried next time. `tests/gtasks.js` fakes sign-in and Google Tasks.
+Microsoft To Do adapter (Microsoft Graph v1.0): `maxDepth` 2, tasks and their steps (`checklistItems`, rid
+`taskId|stepId`). Sign-in is OAuth 2.0 authorization code with PKCE against `login.microsoftonline.com/common`, no
+secret: `msSignIn()` opens `about:blank` inside the click, then sends it to `/authorize`; Microsoft comes back to
+this page (`msRedirect()`, registered as an SPA redirect URI) and the opener reads the code from the window's address
+(polling, same origin again). The inline script in `<head>` sets `__todotreeSignIn` in that window, so the app does
+not start there. Tokens (`access`, `exp`, `refresh`, `clientFor`) are in `trees:sync` → `svc.mstodo`; `msToken()`
+renews with the refresh token (24 hours for pages, rotated on each use) and otherwise throws an `auth` error.
+`HOST_MS_ID` comes from `<meta name="todotree-microsoft-client-id">` (`MICROSOFT_CLIENT_ID`), else `#s-mcid`.
+Pull reads the list with `$expand=checklistItems`, paged by `@odata.nextLink` (on a 400 it reads the steps task by
+task). To Do has no settable order: `o` is the one in `base.r` (new items last) and `orders` are not sent. Values To
+Do cannot tell apart are read back as the base had them: a step's fields other than title and tick, priority 2 or 3
+for importance `high`. Due dates are local midnight as UTC (`msDue`/`msDate`); repeat ↔ `recurrence` (daily, weekly
+on the due date's weekday, absoluteMonthly); categories ↔ tags; body (text) ↔ note. Push sends only the changed
+fields; a move (task under a task, step to another task or out) makes the item again (`rids`) and deletes the old
+one. 401 renews once, 429/503 wait for `Retry-After`. `tests/mstodo.js` fakes the sign-in (checks PKCE) and Graph.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
-repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` and adds the manifest, service worker and icon (all with
+repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` (and `todotree-microsoft-client-id` from `MICROSOFT_CLIENT_ID`) and adds the manifest, service worker and icon (all with
 relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/serve.js` (`npm start`) and
 `tools/build.js` (`npm run build` → `_site/`) both use it; `.github/workflows/pages.yml` runs the build and publishes
 it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
 the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
 what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
 integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as
-Notion and Todoist do).
+Notion and Todoist do), services with a public-client sign-in (PKCE) use an ID the host registers (Microsoft).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
 
 ## Interactions
