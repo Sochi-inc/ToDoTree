@@ -224,35 +224,6 @@ Notion cannot move blocks, so to-dos still in the right order are kept (and patc
 deleted and made again with what is under them; `push` returns their new ids in `rids`. `Notion-Version` is
 `NOTION_VERSION` (2026-03-11: `position` instead of `after`, `in_trash`); 429 waits as asked.
 
-## Two-way sync
-Section "TWO-WAY SYNC WITH OTHER APPS". A link (`trees:sync` → `links[]`: `svc`, `node`, `remote`, `base`, `title`,
-`cursor`, `last`, `err`, `broken`) ties a branch to a container of another app. `syncLink()` is a three-way merge:
-- `adapter.pull()` returns the other side as `rid -> { p, o, f }`; `f` uses the shared vocabulary of `syncLocal()`
-  (`text, done, due, rep, note, prio, tags`). Both sides are turned into node id → `{ p, o, f }` (new remote items get
-  a fresh node id).
-- `link.base[nodeId]` keeps `rid` and two snapshots, `l` (here) and `r` (there), each with `p`/`o`. A side changed a
-  field when it differs from its own snapshot; when both did, this app wins. Two snapshots (not one) let values that
-  a side cannot represent settle: a parent's done state is derived here (`isDone`), stored in Todoist.
-- Deletions: a mapped node missing on one side is deleted on the other; nodes added under it move up to its nearest
-  remaining ancestor. Parents: the side that changed wins (local on a tie); loops from crossed moves fall back to the
-  local parent. Order per group of siblings: the other app's order only if it alone changed it; items only on the
-  other side are slotted after their predecessor.
-- Local changes are applied synchronously as one undo step (`pushHist(snap())`, then `fixDeps`). Remote changes go to
-  `adapter.push(ops)` (`title`, `moves`, `creates` parents first, `updates`, `done`, `deletes` topmost only, `orders`);
-  the base is set optimistically and failed ids get their old base back, so they are retried next time.
-- `adapter.maxDepth`: deeper nodes go under their ancestor at that depth there.
-`syncAll()` runs the links one tab at a time (`navigator.locks`), reloading `trees:sync` first; `syncAfterSave()` (from
-`save()`) schedules one `SYNC_AFTER_CHANGE` ms after a change that the last sync did not make (`syncHash`);
-`syncStart()` adds the timer (`SYNC_EVERY`), visibility and online triggers. A sync is skipped while the user edits
-(`syncIdle`), and the pull is simply redone next time.
-Todoist adapter: API v1 `/sync` (form-encoded). First pull `sync_token=*` (open tasks only; the completed ones the
-link knows are fetched from `/tasks/completed/by_completion_date`), then incremental: unchanged items are rebuilt from
-`base.r`, changed ones come with `checked`/`is_deleted`. Push = commands in batches of 100 with temp ids (`item_add`,
-`item_update`, `item_move`, `item_complete` children first, `item_uncomplete` parents first, `item_delete`,
-`item_reorder` with `child_order` = position + 1, `project_update`). Priority 1–4 ↔ none/Low/Medium/High; labels ↔
-tags; description ↔ note; `due.is_recurring` with "every day/week/month" ↔ repeat. `tests/todoist.js` fakes the
-Sync API with versions per object.
-
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
 repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` and adds the manifest, service worker and icon (all with
