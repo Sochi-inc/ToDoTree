@@ -204,7 +204,7 @@ Section "TWO-WAY SYNC WITH OTHER APPS". A link (`trees:sync` → `links[]`: `svc
   the base is set optimistically and failed ids get their old base back, so they are retried next time.
 - `adapter.maxDepth`: deeper nodes go under their ancestor at that depth there.
 - A done state taken for a parent ticks everything under it here (`syncSet`); those ticks are sent too, for apps that
-  do not tick the children themselves (Microsoft To Do, Notion, Google Tasks).
+  do not tick the children themselves (Microsoft To Do, Trello, Notion, Google Tasks).
 `syncAll()` runs the links one tab at a time (`navigator.locks`), reloading `trees:sync` first; `syncAfterSave()` (from
 `save()`) schedules one `SYNC_AFTER_CHANGE` ms after a change that the last sync did not make (`syncHash`);
 `syncStart()` adds the timer (`SYNC_EVERY`), visibility and online triggers. A sync is skipped while the user edits
@@ -245,17 +245,34 @@ for importance `high`. Due dates are local midnight as UTC (`msDue`/`msDate`); r
 on the due date's weekday, absoluteMonthly); categories ↔ tags; body (text) ↔ note. Push sends only the changed
 fields; a move (task under a task, step to another task or out) makes the item again (`rids`) and deletes the old
 one. 401 renews once, 429/503 wait for `Retry-After`. `tests/mstodo.js` fakes the sign-in (checks PKCE) and Graph.
+Trello adapter (REST API 1): `maxDepth` 3 and `fields` text, done, due, note, tags. Board = linked node; lists (rid
+`list:<id>`), cards (rid = card id), checklist items (rid `cardId|itemId`, all checklists of a card flattened in
+order; new items go into the first checklist, made when missing). Key and token go in the `Authorization: OAuth
+oauth_consumer_key=…, oauth_token=…` header, never in the URL; bodies are JSON. `HOST_TRELLO_KEY` comes from
+`<meta name="todotree-trello-key">` (`TRELLO_API_KEY`), else `#s-rkey`; the token (`#s-rtok`) is pasted, and
+`trelloGetToken()` opens `trello.com/1/authorize` (`response_type=token`, `scope=read,write`, `expiration=never`),
+which shows it. Pull = 5 GETs (board, open lists, open cards, checklists, labels); cards in archived lists are left
+out, so they count as deleted. Lists and items keep from `base.r` the fields they cannot hold. Card done ↔
+`dueComplete`; due = local noon (`trDue`/`trDate`); tags ↔ label names (compared with `cleanTag`, missing labels made
+with a colour, unnamed labels kept on the card). Push walks `ops.groups` parents first. Positions: `trPlace()` keeps
+the longest run of siblings already in order and places the others between their neighbours (items get all new
+positions). A card to another list is a `PUT idList`; a node that changes kind, or an item to another card, is made
+again (`rids`) and the old one archived; the children of a node made again follow it. Deletes archive lists and
+cards (`closed`) and delete items. 401 → `auth` error (key or token), 429 waits. `push` gets the pull result (`R`)
+for the cards' current labels and checklists. `tests/trello.js` fakes the API (checks the header, JSON, positions).
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
-repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` (and `todotree-microsoft-client-id` from `MICROSOFT_CLIENT_ID`) and adds the manifest, service worker and icon (all with
+repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` (`todotree-microsoft-client-id` from `MICROSOFT_CLIENT_ID`,
+`todotree-trello-key` from `TRELLO_API_KEY`) and adds the manifest, service worker and icon (all with
 relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/serve.js` (`npm start`) and
 `tools/build.js` (`npm run build` → `_site/`) both use it; `.github/workflows/pages.yml` runs the build and publishes
 it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
 the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
 what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
 integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as
-Notion and Todoist do), services with a public-client sign-in (PKCE) use an ID the host registers (Microsoft).
+Notion and Todoist do), services with a public-client sign-in (PKCE) or a public key use an ID the host registers
+(Microsoft, Trello).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
 
 ## Interactions
