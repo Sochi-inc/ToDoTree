@@ -154,6 +154,7 @@ function fakeTodo(login) {
 
   // ---- the dialog without an app ID ----
   await page.click('#sendBtn');
+  await page.click('#s-sauto');                                  // syncs only when the test asks: no automatic sync racing with it
   log(await page.isVisible('#s-mcid') && (await page.textContent('#s-mredir')) === ORIGIN + '/', 'without the host\'s app ID the dialog asks for one and shows the redirect URI to register');
   await page.fill('#s-mcid', 'not-an-id'); await page.click('#s-mlink');
   log(/application \(client\) ID/.test(await status()) && !login.authorizes, 'an app ID of the wrong shape is refused before any window opens');

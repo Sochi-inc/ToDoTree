@@ -118,6 +118,7 @@ window.google = { accounts: { oauth2: {
   await change((d, find) => { find('Assembly').children.push({ id: 'deep1', text: 'Solder', done: false, collapsed: false, children: [{ id: 'deep2', text: 'Check joints', done: false, collapsed: false, children: [] }] });
     find('Execution and report').due = '2026-06-01'; });
   await page.click('#sendBtn');
+  await page.click('#s-sauto');                                  // syncs only when the test asks: no automatic sync racing with it
   await page.fill('#s-gcid', CLIENT_ID);
   await page.click('#s-gtasks'); await waitStatus(/^(Synced|Could not)/);
   log(/^Synced with Google Tasks: the list "Process: product development"/.test(await status()), 'status: ' + await status());
