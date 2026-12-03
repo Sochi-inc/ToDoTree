@@ -177,6 +177,14 @@ previous sibling sent last time: an item is moved only when they change. Items t
 a 404/410 (deleted on the other side) means "create it again". `nodeDetails()` builds the text another app shows
 (path, note, checklist; with `more` also priority, waits for, tags) and is shared with the `.ics` export.
 `tests/send.js` replaces Google with Playwright routes (the sign-in stub and in-memory Tasks and Calendar).
+Webhook (`hookSendBranch`, `hookAfterSave`): the URL and the *auto* flag are in `trees:send` (`hook`). `save()` calls
+`hookAfterSave()`, which compares `doneMap()` (done state per node, plus the due date of repeating tasks, whose
+completion moves the date and keeps them open) with the previous save and posts one event per change, or one
+`tasks.bulk` above `HOOK_BULK`. `adoptStored()` resets the baseline (`hookBaseline`), so changes loaded from another
+tab are not announced twice. `hookPost()` posts JSON; if the browser refuses it (no CORS) it posts the same JSON as a
+form field `payload` with `mode: 'no-cors'` (no readable answer). Slack URLs go straight to the form. Caveat: a
+service that allows the CORS preflight but not the response gets both posts. `tests/webhook.js` uses a real local
+server for the no-CORS case, because responses faked by Playwright routes skip the browser's CORS check.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the

@@ -157,6 +157,11 @@ changed there too, without copies. Changes made inside the other app do not come
 - **Google Calendar**: the open tasks with a date become all-day events (over the start–due range, with the repeat) in
   a **ToDoTree** calendar that the app creates. Done tasks and tasks without dates are removed from it. The app asks
   only for the `calendar.app.created` permission, so it cannot see your other calendars.
+- **Webhook** (Zapier, Make, n8n, Slack and anything that accepts one): paste its URL and the branch is posted as
+  JSON, with a ready-made `text` line that chat apps show as the message. Tick **Also send an event whenever a task is
+  done or reopened** to post `task.completed` / `task.reopened` on every change (also for repeating tasks, with
+  their next date; many changes at once become one `tasks.bulk`). Works from a `file://` page too, with no sign-in.
+  Services that do not accept calls from a web page (like Slack) get the same JSON as a form field named `payload`.
 
 Like the Drive backup, it needs the page served over https (or `npm start`) and Google sign-in, set up as described
 in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google Calendar API** enabled. The ids of what was sent are kept in your browser (`localStorage`), so
@@ -189,7 +194,8 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
-- **Send to other apps**: Google Tasks and Google Calendar, updated in place when you send again.
+- **Send to other apps**: Google Tasks and Google Calendar, updated in place when you send again, and webhooks for
+  Zapier, Make, n8n or Slack.
 
 ## Tests
 
@@ -212,6 +218,8 @@ npm test
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
 - `tests/send.js`: sending to Google Tasks and Google Calendar against fakes: first send, sending again after changes,
   deleted lists and calendars, expired sign-in, disconnect.
+- `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
+  sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
 - `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID, and
   `npm start` with `GOOGLE_CLIENT_ID`.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,

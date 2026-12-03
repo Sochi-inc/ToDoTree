@@ -553,7 +553,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Send a branch or the tree to Google Tasks or Google Calendar"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Send a branch or the tree to Google Tasks, Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -676,6 +676,16 @@ body.picking #stage{cursor:crosshair}
       <button class="btn pri" id="s-gtasks">Send to Google Tasks</button>
       <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
       <button class="btn" id="s-gdisc">Disconnect</button>
+    </div>
+    <h4 class="dsec">Webhook: Zapier, Make, n8n, Slack…</h4>
+    <p class="dnote">Paste the URL of a Zapier "Catch Hook", a Make "Custom webhook", an n8n Webhook node or a Slack incoming webhook. The branch is sent as JSON, with a ready-made <code>text</code> line for chat apps.</p>
+    <label class="dlab">Webhook URL
+      <input type="url" id="s-hook" placeholder="https://hooks.zapier.com/hooks/catch/…" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="chkl dauto"><input type="checkbox" id="s-hookauto"> Also send an event whenever a task is done or reopened</label>
+    <div class="drow">
+      <button class="btn pri" id="s-hooksend">Send to webhook</button>
+      <button class="btn" id="s-hookforget">Forget</button>
     </div>
     <div id="s-status" class="dstatus" aria-live="polite"></div>
   </div>
@@ -997,7 +1007,7 @@ function save() {
     if (!local && rev === data.rev) { storageOK = false; setSaved('⚠ Not saved: use the JSON backup', true); }
   });
   if (chan) try { chan.postMessage({ rev, tab: TAB }); } catch (e) { /* ignore */ }
-  driveScheduleBackup(); folderScheduleBackup();
+  driveScheduleBackup(); folderScheduleBackup(); hookAfterSave();
 }
 
 // Replaces the data in memory with the newest stored copy. With keepUndo, Ctrl+Z brings back what was on screen.
@@ -1005,7 +1015,7 @@ async function adoptStored(note, keepUndo) {
   const d = await readStored(); if (!d) return;
   const before = keepUndo ? snap() : null;
   finishEdit(false); endPick(null);
-  data = normalize(d); baseRev = data.rev; baseHash = contentHash();
+  data = normalize(d); baseRev = data.rev; baseHash = contentHash(); hookBaseline();   // another tab's changes are not ours to announce
   conflict = false; remotePending = false; $('#conflict').hidden = true;
   applyLook(); multi.clear();
   hist.length = 0; redoStack.length = 0; if (before) hist.push(before);
@@ -3183,7 +3193,7 @@ const GSEND_SCOPE = 'https://www.googleapis.com/auth/tasks https://www.googleapi
 const snd = $('#snd');
 
 function loadSendCfg() {
-  const d = { google: { clientId: '', connected: false }, gtasks: { lists: {}, items: {} }, gcal: { calId: '', items: {} } };
+  const d = { google: { clientId: '', connected: false }, gtasks: { lists: {}, items: {} }, gcal: { calId: '', items: {} }, hook: { url: '', auto: false } };
   try {
     const o = JSON.parse(localStorage.getItem(SEND_KEY) || '{}');
     for (const k in d) if (o[k] && typeof o[k] === 'object') Object.assign(d[k], o[k]);
@@ -3224,6 +3234,10 @@ function renderSend() {
   $('#s-own').hidden = !!HOST_GOOGLE_ID;
   $('#s-gtasks').disabled = $('#s-gcal').disabled = !supported || send.busy;
   $('#s-gdisc').disabled = !gsend.cfg.connected || send.busy;
+  const h = send.cfg.hook, hu = $('#s-hook');
+  if (document.activeElement !== hu && !hu.dataset.draft) hu.value = h.url;     // keep what the user is still fixing
+  $('#s-hookauto').checked = h.auto; $('#s-hookauto').disabled = !h.url;
+  $('#s-hooksend').disabled = send.busy; $('#s-hookforget').disabled = !h.url || send.busy;
   const st = $('#s-status');
   st.className = 'dstatus' + (send.state === 'err' || send.state === 'auth' ? ' err' : send.state === 'ok' ? ' ok' : '');
   st.textContent = send.msg;
@@ -3341,7 +3355,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; sending again later still updates it.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; delete $('#s-hook').dataset.draft; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -3350,6 +3364,117 @@ function bindSend() {
   $('#s-gtasks').onclick = () => sendTo('gtasks');
   $('#s-gcal').onclick = () => sendTo('gcal');
   $('#s-gdisc').onclick = sendDisconnect;
+  $('#s-hooksend').onclick = hookSendBranch;
+  $('#s-hookforget').onclick = () => { send.cfg.hook = { url: '', auto: false }; saveSendCfg(); delete $('#s-hook').dataset.draft; setSend('The webhook URL was removed from this browser.', ''); };
+  $('#s-hook').addEventListener('input', e => { e.target.dataset.draft = '1'; });
+  $('#s-hook').addEventListener('change', () => { if (hookSetUrl()) renderSend(); });
+  $('#s-hook').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hookSendBranch(); } });
+  $('#s-hookauto').onchange = e => { send.cfg.hook.auto = e.target.checked; saveSendCfg(); hookBaseline(); renderSend(); };
+  hookBaseline();
+}
+
+/* ---------- Webhook (Zapier, Make, n8n, Slack…) ----------
+   "Send to webhook" posts the branch as JSON. With "Also send an event…" every save compares the done state of each
+   node with the previous save and posts task.completed / task.reopened (one tasks.bulk when many change at once,
+   e.g. after an import). Every body has a "text" line, which Slack and other chat apps show as the message.
+   Services that do not allow calls from a web page (no CORS, like Slack) get the same JSON as a simple form post
+   (field "payload"), which the browser sends without seeing the answer. */
+const HOOK_BULK = 10;
+let hookPrev = null, hookErrAt = 0;
+// node id -> [done, due date of a repeating task], without relying on index(). Marking a repeating task done moves its
+// due date to the next cycle and leaves it open, so for those a later due date is what says "done".
+function doneMap() {
+  const m = new Map();
+  for (const t of data.trees) (function w(n) {
+    let d = !!n.done;
+    if (n.children.length) { d = true; for (const k of n.children) d = w(k) && d; }
+    m.set(n.id, [d, n.rep && n.due ? n.due : '']); return d;
+  })(t.root);
+  return m;
+}
+function hookBaseline() { hookPrev = doneMap(); }
+const validHookUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' || (x.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(x.hostname)); } catch (e) { return false; } };
+function hookSetUrl() {
+  const u = $('#s-hook').value.trim();
+  if (u && !validHookUrl(u)) { setSend('Enter a webhook URL that starts with https://', 'err'); return false; }
+  if (u !== send.cfg.hook.url) { send.cfg.hook.url = u; if (!u) send.cfg.hook.auto = false; saveSendCfg(); }
+  delete $('#s-hook').dataset.draft;
+  return !!u;
+}
+function hookTask(n) {
+  const waits = (n.deps || []).map(id => byId.get(id)).filter(Boolean);
+  return { id: n.id, title: n.text, path: pathOf(n), done: isDone(n), due: n.due || null, start: n.start || null,
+    repeat: n.rep ? { d: 'daily', w: 'weekly', m: 'monthly' }[n.rep] : null, priority: n.prio ? PRIO[n.prio] : null,
+    tags: n.tags || [], note: n.note || '', checklist: (n.items || []).map(i => ({ text: i.t, done: !!i.d })),
+    waitsFor: waits.map(x => x.text) };
+}
+const hookBranch = n => ({ ...hookTask(n), children: n.children.map(hookBranch) });
+const where = n => { const p = pathOf(n); return p.length ? ' (' + p.join(' › ') + ')' : ''; };
+
+// true: the service confirmed it; false: sent as a form, without an answer the browser can read
+async function hookPost(url, body) {
+  const json = JSON.stringify(body);
+  if (!/^https:\/\/hooks\.slack\.com\//.test(url)) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json });
+      if (!r.ok) throw Object.assign(new Error('the webhook answered ' + r.status), { status: r.status });
+      return true;
+    } catch (e) { if (!(e instanceof TypeError)) throw e; }   // refused by the browser (no CORS) or offline: try a simple form
+  }
+  const form = new URLSearchParams({ payload: json });
+  if (!/^https:\/\/hooks\.slack\.com\//.test(url)) { form.set('event', body.event); form.set('text', body.text); }
+  await fetch(url, { method: 'POST', mode: 'no-cors', body: form });
+  return false;
+}
+
+async function hookSendBranch() {
+  if (send.busy) return;
+  if (!hookSetUrl()) { if (!$('#s-hook').value.trim()) setSend('Paste a webhook URL first', 'err'); return; }
+  finishEdit(true); index();
+  const top = sendTop(), k = countIn(top), st = stats.get(top.id);
+  const body = { app: 'ToDoTree', event: 'branch.sent', sentAt: new Date().toISOString(),
+    text: '📋 ' + top.text + where(top) + ': ' + (k ? st.d + ' of ' + st.t + ' tasks done' : isDone(top) ? 'done' : 'open'),
+    branch: hookBranch(top) };
+  send.busy = true; setSend('Sending to the webhook…', '');
+  try {
+    const sure = await hookPost(send.cfg.hook.url, body);
+    setSend(sure ? 'Sent to the webhook: "' + top.text + '" with ' + plural(k, 'task') + ' under it'
+      : 'Sent to the webhook as a form post: this service does not let a web page read its answer, so check that it arrived', 'ok');
+  } catch (e) {
+    setSend('Could not send: ' + (e instanceof TypeError ? 'no connection' : e.message), 'err');
+  } finally { send.busy = false; renderSend(); }
+}
+
+// After every save: announce the nodes that became done or open again
+function hookAfterSave() {
+  const prev = hookPrev, now = doneMap(); hookPrev = now;
+  const h = send.cfg.hook;
+  if (!h.auto || !h.url || !prev) return;
+  const changed = [], cycled = new Set();
+  for (const [id, [d, due]] of now) {
+    const p = prev.get(id); if (!p) continue;
+    if (p[0] !== d) changed.push(id);
+    else if (!d && due && p[1] && due > p[1]) { changed.push(id); cycled.add(id); }   // a repeating task was done
+  }
+  if (!changed.length) return;
+  index();
+  const nodes = changed.map(id => byId.get(id)).filter(Boolean), at = new Date().toISOString();
+  const doneNow = n => isDone(n) || cycled.has(n.id);
+  const bodies = nodes.length > HOOK_BULK
+    ? [{ app: 'ToDoTree', event: 'tasks.bulk', sentAt: at, tasks: nodes.map(hookTask),
+        text: '🔁 ' + nodes.filter(doneNow).length + ' tasks done and ' + nodes.filter(n => !doneNow(n)).length + ' reopened at once' }]
+    : nodes.map(n => doneNow(n)
+      ? { app: 'ToDoTree', event: 'task.completed', sentAt: at, task: { ...hookTask(n), done: true, ...(cycled.has(n.id) ? { nextDue: n.due } : {}) },
+          text: '✅ ' + n.text + where(n) + (cycled.has(n.id) ? ' · next: ' + n.due : '') }
+      : { app: 'ToDoTree', event: 'task.reopened', sentAt: at, task: hookTask(n), text: '↩️ Reopened: ' + n.text + where(n) });
+  (async () => {
+    for (const b of bodies) {
+      try { await hookPost(h.url, b); } catch (e) {
+        if (Date.now() - hookErrAt > 60000) { hookErrAt = Date.now(); toast('Webhook not reached: ' + (e instanceof TypeError ? 'no connection' : e.message)); }
+        return;
+      }
+    }
+  })();
 }
 
 /* =====================================================================

@@ -81,7 +81,7 @@ ID, created with the same steps above (origin: where they open the page).
 
 ## Integrations with other services
 
-The same rules decide how each service connects. Google is available now; the others are planned:
+The same rules decide how each service connects. Google and webhooks are available now; the others are planned:
 
 | Service | How users connect | What the host does |
 |---|---|---|
