@@ -16,6 +16,7 @@
     "test:drive": "node tests/drive.js",
     "test:send": "node tests/send.js",
     "test:webhook": "node tests/webhook.js",
+    "test:notion": "node tests/notion.js",
     "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",

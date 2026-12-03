@@ -81,13 +81,15 @@ ID, created with the same steps above (origin: where they open the page).
 
 ## Integrations with other services
 
-The same rules decide how each service connects. Google and webhooks are available now; the others are planned:
+The same rules decide how each service connects. Google, webhooks and Notion are available now; the others are
+planned:
 
 | Service | How users connect | What the host does |
 |---|---|---|
 | Google Drive, Tasks, Calendar | Sign in with Google | registers an OAuth client ID (above) |
 | Webhooks (Zapier, Make, n8n, Slack) | paste a webhook URL | nothing |
-| Notion, Todoist, GitHub, Linear, Asana, Jira | paste a personal token | nothing |
+| Notion | paste the secret of an internal integration, and the link of a page shared with it | nothing |
+| Todoist, GitHub, Linear, Asana, Jira | paste a personal token | nothing |
 | Microsoft To Do / Outlook, Dropbox, Trello | sign in with the service | registers a public app ID with the service |
 
 Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
