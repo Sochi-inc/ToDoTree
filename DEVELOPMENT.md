@@ -204,6 +204,8 @@ The fuzz test also focuses, duplicates, deletes several nodes at once and links 
 focus and dependencies that point at existing nodes.
 CI: `.github/workflows/test.yml` runs `npm test` in Chrome and `npm run test:browsers` in Firefox and WebKit on every
 push to `main` and on pull requests.
+The Firefox and WebKit jobs run inside Playwright's Docker image, which already has the browsers: when Playwright is
+updated in `package-lock.json`, update the image tag in the workflow too (a step fails with a clear message otherwise).
 
 ## Ideas not done yet
 Kanban and timeline (Gantt) views of the same tree · weights or estimates with a weighted progress · WebDAV / Nextcloud
