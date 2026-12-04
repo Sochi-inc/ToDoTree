@@ -271,6 +271,19 @@ ones made), `addTag`/`removeTag` for the difference. Push walks `ops.groups`: ne
 predecessor with `addProject` (top level) or `setParent` (subtasks) and `insert_after`/`insert_before`; a move out of
 a parent is `setParent null` + `addProject`, into one `setParent` + `removeProject`. Deletes are `DELETE /tasks`
 (Asana's trash). Sections are not mirrored. 401 → `auth`, 429 waits for `Retry-After`. `tests/asana.js`.
+Linear adapter (GraphQL, `Authorization: <personal API key>` without "Bearer", `svc.linear`): `maxDepth` Infinity,
+`fields` text, done, due (`dueDate`), note (`description`), prio, tags (labels). Pull is one query per 100 issues:
+the project and its issues with `includeArchived: true` (Linear archives old completed issues; those stay), leaving
+out the `trashed` ones; an issue whose parent is outside the project is top level. Done = state type completed or
+canceled; pushing done sets the first completed state of the issue's team, reopening its first unstarted (else
+backlog, started) state; teams, states and labels are read once per push, only when needed. Priority: Linear 1–2 →
+3, 3 → 2, 4 → 1; back 3 → 2 (High), 2 → 3, 1 → 4. Labels: workspace or team labels by `cleanTag` name, missing ones
+made in the issue's team. Order: `sortOrder` (top level) and `subIssueSortOrder` (under a parent) from `trPlace()`,
+which allows negative positions; new issues get theirs when made. Moves set `parentId` (null at the top) and
+`projectId`. Mutations are batched (aliases `m0…`, 20 per request; a personal key allows 1,500 requests an hour),
+flushed before a group whose parent is still waiting; a mutation that fails marks its node failed, the others go
+through. Deletes are `issueDelete` (trash). `AUTHENTICATION_ERROR`/401 → `auth`, `RATELIMITED`/429 wait.
+`tests/linear.js` fakes the API by recognising the app's queries.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the

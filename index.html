@@ -567,7 +567,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -786,6 +786,20 @@ body.picking #stage{cursor:crosshair}
     <div class="drow" id="s-apick" hidden>
       <select id="s-aproj" aria-label="Asana project"></select>
       <button class="btn pri" id="s-ado">Import</button>
+    </div>
+    <h4 class="dsec">Linear: two-way sync</h4>
+    <p class="dnote">Keeps a branch and a Linear project in step both ways: issues and sub-issues (to any depth) with titles, done (completed state), due dates, descriptions, priority and labels. Make a personal API key in Linear under Settings → Security &amp; access → Personal API keys and paste it here.</p>
+    <label class="dlab">Personal API key
+      <input type="password" id="s-ltok" placeholder="lin_api_…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="drow">
+      <button class="btn pri" id="s-llink">Sync this branch with Linear</button>
+      <button class="btn" id="s-limport">Import a project…</button>
+      <button class="btn" id="s-lforget">Forget</button>
+    </div>
+    <div class="drow" id="s-lpick" hidden>
+      <select id="s-lproj" aria-label="Linear project"></select>
+      <button class="btn pri" id="s-ldo">Import</button>
     </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
@@ -3408,7 +3422,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -4425,7 +4439,7 @@ function trPlace(ids, cur) {
   for (let i = 0; i < ids.length;) {
     if (keep.has(i)) { i++; continue; }
     let j = i; while (j < ids.length && !keep.has(j)) j++;
-    const lo = i > 0 ? c[i - 1] : 0, hi = j < ids.length ? c[j] : null;
+    const hi = j < ids.length ? c[j] : null, lo = i > 0 ? c[i - 1] : hi == null || hi > 0 ? 0 : hi - (j - i + 1) * 16384;   // positions may be negative (Linear)
     for (let k = i; k < j; k++) out.set(ids[k], hi == null ? lo + (k - i + 1) * 16384 : lo + (hi - lo) * (k - i + 1) / (j - i + 1));
     i = j;
   }
@@ -4786,6 +4800,205 @@ async function asanaProjects() {
   finally { send.busy = false; renderSend(); }
 }
 
+/* ---------- Linear (GraphQL API) ----------
+   A Linear project per synced branch: its children are the project's issues, everything under them sub-issues, to any
+   depth. An issue holds the title, done state (a "completed" or "canceled" workflow state is done; done sets the
+   team's first completed state, reopened its first "Todo" state), due date, description (= note), priority (Urgent
+   and High = High here, Medium, Low) and labels (= tags, by name; missing ones are made in the issue's team).
+   Repeats stay here. Order: issues by sortOrder, sub-issues by subIssueSortOrder; the sync sets them only on what is
+   out of place. Archived issues (Linear archives old completed ones) stay; deleted ones (in the trash) are deleted
+   here, and a node deleted here goes to Linear's trash.
+   Writes go in batches (several mutations per request): a personal API key allows 1,500 requests an hour.
+   Sign-in: a personal API key (Linear → Settings → Security & access → Personal API keys), pasted by each user:
+   Linear's sign-in for apps needs a client secret. Kept in trees:sync (svc.linear). Linear answers pages of any origin. */
+const LINEAR = 'https://api.linear.app/graphql';
+const lnKeyOk = t => /^lin_(api|oauth)_[A-Za-z0-9_]{10,}$/.test(t);
+async function lnReq(query, variables, partial) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(LINEAR, { method: 'POST', headers: { Authorization: (syncCfg.svc.linear || {}).token || '', 'Content-Type': 'application/json' }, body: JSON.stringify({ query, variables }) });
+    let o = null; try { o = await res.json(); } catch (e) { /* empty */ }
+    const errs = (o && o.errors) || [], code = e => (e.extensions || {}).code || '';
+    if ((res.status === 429 || errs.some(e => code(e) === 'RATELIMITED')) && i < 4) { await new Promise(r => setTimeout(r, Math.min(30, +res.headers.get('Retry-After') || 3) * 1000)); continue; }
+    if (res.status === 401 || errs.some(e => code(e) === 'AUTHENTICATION_ERROR')) throw Object.assign(new Error('Linear did not accept the API key: make a new one in Linear → Settings → Security & access and paste it'), { auth: true });
+    if (!o || !o.data && errs.length || !res.ok) {
+      const msg = errs.length ? errs[0].message : 'HTTP ' + res.status;
+      throw Object.assign(new Error('Linear answered: ' + msg), { status: /not found/i.test(msg) ? 404 : res.status });
+    }
+    if (errs.length && !partial) throw Object.assign(new Error('Linear answered: ' + errs[0].message), { status: /not found/i.test(errs[0].message) ? 404 : 400 });
+    return partial ? o : o.data;
+  }
+}
+const LN_ISSUE = 'id title description dueDate priority sortOrder subIssueSortOrder trashed state { type } team { id } parent { id } labels { nodes { id name } }';
+const lnPrioIn = p => ({ 1: 3, 2: 3, 3: 2, 4: 1 })[p] || 0, lnPrioOut = p => ({ 3: 2, 2: 3, 1: 4 })[p] || 0;
+syncAdapters.linear = {
+  name: 'Linear', maxDepth: Infinity, fields: ['text', 'done', 'due', 'note', 'prio', 'tags'],
+  async projects() {
+    const out = []; let after = null;
+    do {
+      const d = await lnReq('query($after: String) { projects(first: 100, after: $after) { nodes { id name } pageInfo { hasNextPage endCursor } } }', { after });
+      out.push(...d.projects.nodes); after = d.projects.pageInfo.hasNextPage ? d.projects.pageInfo.endCursor : null;
+    } while (after);
+    return out.map(p => ({ id: p.id, name: p.name }));
+  },
+  async create(name) {                                           // in the first team
+    const team = (await lnReq('{ teams(first: 1) { nodes { id } } }')).teams.nodes[0];
+    if (!team) throw new Error('this Linear account has no team');
+    const d = await lnReq('mutation($input: ProjectCreateInput!) { projectCreate(input: $input) { success project { id } } }', { input: { name, teamIds: [team.id] } });
+    return d.projectCreate.project.id;
+  },
+  async pull(link) {
+    const issues = []; let proj = null, after = null;
+    do {
+      let d;
+      try { d = await lnReq('query($id: String!, $after: String) { project(id: $id) { id name archivedAt teams { nodes { id } } issues(first: 100, after: $after, includeArchived: true) { nodes { ' + LN_ISSUE + ' } pageInfo { hasNextPage endCursor } } } }', { id: link.remote, after }); }
+      catch (e) { if (gone(e)) return { gone: 'the Linear project was deleted' }; throw e; }
+      if (!d.project) return { gone: 'the Linear project was deleted' };
+      proj = d.project; issues.push(...proj.issues.nodes);
+      after = proj.issues.pageInfo.hasNextPage ? proj.issues.pageInfo.endCursor : null;
+    } while (after);
+    if (proj.archivedAt) return { gone: 'the Linear project was archived' };
+    const live = issues.filter(x => !x.trashed), ids = new Set(live.map(x => x.id));
+    const byRid = new Map(Object.values(link.base).map(b => [b.rid, b])), items = new Map(), info = new Map();
+    for (const x of live) {
+      const p = x.parent && ids.has(x.parent.id) ? x.parent.id : '', b = byRid.get(x.id);
+      items.set(x.id, { p, o: p ? (x.subIssueSortOrder != null ? x.subIssueSortOrder : x.sortOrder) : x.sortOrder, f: {
+        text: String(x.title || '').trim() || 'Untitled', done: ['completed', 'canceled'].includes(x.state && x.state.type), due: x.dueDate || '',
+        rep: b ? b.r.rep || '' : '', note: String(x.description || '').replace(/\r\n?/g, '\n').trim(), prio: lnPrioIn(x.priority),
+        tags: (x.labels ? x.labels.nodes : []).map(l => cleanTag(l.name)).filter(Boolean).join(' ') } });
+      info.set(x.id, { team: x.team && x.team.id, parentOut: x.parent && !ids.has(x.parent.id) });
+    }
+    return { items, title: proj.name, linear: { info, team: (proj.teams.nodes[0] || {}).id } };
+  },
+  async push(link, token, ops, ridOf, R) {
+    const X = R.linear, created = new Map(), failed = new Set();
+    const rid = id => created.get(id) || ridOf(id);
+    let teams = null, labels = null;
+    const load = async () => {
+      if (teams) return;
+      const d = await lnReq('{ teams(first: 100) { nodes { id states { nodes { id type position } } } } }');
+      teams = new Map(d.teams.nodes.map(t => [t.id, t.states.nodes]));
+      labels = []; let after = null;
+      do {
+        const l = await lnReq('query($after: String) { issueLabels(first: 250, after: $after) { nodes { id name isGroup team { id } } pageInfo { hasNextPage endCursor } } }', { after });
+        labels.push(...l.issueLabels.nodes.filter(x => !x.isGroup)); after = l.issueLabels.pageInfo.hasNextPage ? l.issueLabels.pageInfo.endCursor : null;
+      } while (after);
+    };
+    const state = (team, done) => {                              // the first completed state, or the first open one
+      const st = [...(teams.get(team) || [])].sort((a, b) => a.position - b.position);
+      const s = done ? st.find(x => x.type === 'completed') : st.find(x => x.type === 'unstarted') || st.find(x => x.type === 'backlog') || st.find(x => x.type === 'started');
+      if (!s) throw new Error('the Linear team has no ' + (done ? 'completed' : 'open') + ' state');
+      return s.id;
+    };
+    const labelIds = async (tags, team) => {
+      const out = [];
+      for (const t of tags ? tags.split(' ') : []) {
+        let l = labels.find(x => (!x.team || x.team.id === team) && cleanTag(x.name).toLowerCase() === t.toLowerCase());
+        if (!l) {
+          const d = await lnReq('mutation($input: IssueLabelCreateInput!) { issueLabelCreate(input: $input) { success issueLabel { id name } } }', { input: { name: t, teamId: team } });
+          l = { ...d.issueLabelCreate.issueLabel, team: { id: team } }; labels.push(l);
+        }
+        if (!out.includes(l.id)) out.push(l.id);
+      }
+      return out;
+    };
+    const input = async (f, team) => {
+      const d = {};
+      if ('text' in f) d.title = f.text;
+      if ('note' in f) d.description = f.note || '';
+      if ('due' in f) d.dueDate = f.due || null;
+      if ('prio' in f) d.priority = lnPrioOut(f.prio || 0);
+      if ('done' in f) { await load(); d.stateId = state(team, !!f.done); }
+      if ('tags' in f) { await load(); d.labelIds = await labelIds(f.tags, team); }
+      return d;
+    };
+    // Mutations wait in a batch, sent several to a request; each one that fails marks its node as failed
+    let batch = [];
+    const flush = async () => {
+      for (let i = 0; i < batch.length; i += 20) {
+        const part = batch.slice(i, i + 20), vars = {}, decl = [], body = [];
+        part.forEach((m, k) => {
+          if (m.op === 'issueDelete') { decl.push('$v' + k + ': String!'); body.push('m' + k + ': issueDelete(id: $v' + k + ') { success }'); vars['v' + k] = m.issue; return; }
+          const t = m.op === 'issueCreate' ? 'IssueCreateInput!' : m.op === 'issueUpdate' ? 'IssueUpdateInput!' : 'ProjectUpdateInput!';
+          decl.push('$v' + k + ': ' + t); vars['v' + k] = m.input;
+          if (m.op === 'issueCreate') body.push('m' + k + ': issueCreate(input: $v' + k + ') { success issue { id } }');
+          else { decl.push('$i' + k + ': String!'); vars['i' + k] = m.issue; body.push('m' + k + ': ' + m.op + '(id: $i' + k + ', input: $v' + k + ') { success }'); }
+        });
+        const o = await lnReq('mutation(' + decl.join(', ') + ') { ' + body.join(' ') + ' }', vars, true);
+        part.forEach((m, k) => {
+          const r = o.data && o.data['m' + k];
+          if (r && r.success) { if (m.op === 'issueCreate') created.set(m.id, r.issue.id); }
+          else if (!(m.op === 'issueDelete' && (o.errors || []).some(e => (e.path || [])[0] === 'm' + k && /not found/i.test(e.message)))) failed.add(m.id);
+        });
+      }
+      batch = [];
+    };
+    const queue = (id, op, input, issue) => batch.push({ id, op, input, issue });
+    const fail = (id, e) => { if (e.auth) throw e; failed.add(id); };
+    if (ops.title != null) queue('', 'projectUpdate', { name: ops.title }, link.remote);
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    for (const d of ops.done) upd.set(d.id, { ...(upd.get(d.id) || {}), done: d.done });
+    const reorder = new Set(ops.orders.map(g => g.p));
+    const teamOf = id => { const r = ridOf(id), i = r && X.info.get(r); return i && i.team || ''; };
+    const newTeam = new Map();                                   // team of the issues made in this push
+    for (const [p, ids] of ops.groups) {                         // parents first
+      if (p && !rid(p) && batch.length) await flush();          // its parent is waiting in the batch
+      const pr = p ? rid(p) : null;
+      const key = p ? 'subIssueSortOrder' : 'sortOrder';
+      const cur = id => { if (creates.has(id) || moves.has(id)) return null; const it = R.items.get(ridOf(id)); return it && it.p === (p ? ridOf(p) : '') ? it.o : null; };
+      const pos = reorder.has(p) || ids.some(id => creates.has(id)) ? trPlace(ids, cur) : new Map();
+      for (const id of ids) {
+        try {
+          if (creates.has(id)) {
+            if (p && !pr) { failed.add(id); continue; }       // its parent was not made
+            const team = (p && (newTeam.get(p) || teamOf(p))) || X.team, f = creates.get(id).f;
+            const d = await input({ ...f, done: f.done }, team);
+            for (const k in d) if (d[k] == null || d[k] === '' || Array.isArray(d[k]) && !d[k].length) delete d[k];
+            if (!f.done && d.stateId) delete d.stateId;          // new issues start in the team's default state
+            newTeam.set(id, team);
+            queue(id, 'issueCreate', { ...d, teamId: team, projectId: link.remote, ...(pr ? { parentId: pr } : {}), ...(pos.has(id) ? { [key]: pos.get(id) } : {}) });
+            continue;
+          }
+          const r = ridOf(id); if (!r) continue;
+          const d = await input(upd.get(id) || {}, teamOf(id));
+          if (moves.has(id)) Object.assign(d, { parentId: pr, projectId: link.remote });
+          if (pos.has(id)) d[key] = pos.get(id);
+          if (Object.keys(d).length) queue(id, 'issueUpdate', d, r);
+        } catch (e) { fail(id, e); }
+      }
+    }
+    for (const id of ops.deletes) queue(id, 'issueDelete', null, ridOf(id));
+    await flush();
+    return { created, failed };
+  }
+};
+function linearSetToken() {
+  const v = $('#s-ltok').value.trim();
+  if (v && !lnKeyOk(v)) { setSend('Paste a Linear personal API key (it starts with lin_api_): Linear → Settings → Security & access', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.linear = { ...(syncCfg.svc.linear || {}), token: v }; saveSyncCfg();
+  delete $('#s-ltok').dataset.draft;
+  return true;
+}
+function linearReady() {
+  if (!linearSetToken()) return false;
+  if (!svcToken('linear')) { setSend('Paste your Linear personal API key first', 'err'); return false; }
+  return true;
+}
+async function linearLink() {
+  if (send.busy || syncBusy || !linearReady()) return;
+  await syncLinkBranch('linear', top => syncAdapters.linear.create(top.text),
+    top => 'Synced with Linear: the project "' + top.text + '" now follows this branch, and the other way round');
+}
+async function linearProjects() {
+  if (send.busy || syncBusy || !linearReady()) return;
+  send.busy = true; setSend('Reading your Linear projects…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'linear').map(l => l.remote));
+    syncPicker('#s-lpick', '#s-lproj', (await syncAdapters.linear.projects()).filter(p => !linked.has(p.id)), 'project');
+  } catch (e) { setSend('Could not read the projects: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -4856,6 +5069,10 @@ function renderSync() {
   if (document.activeElement !== at && !at.dataset.draft) at.value = svcToken('asana');
   $('#s-alink').disabled = $('#s-aimport').disabled = $('#s-ado').disabled = busy;
   $('#s-aforget').disabled = busy || !svcToken('asana');
+  const lt = $('#s-ltok');
+  if (document.activeElement !== lt && !lt.dataset.draft) lt.value = svcToken('linear');
+  $('#s-llink').disabled = $('#s-limport').disabled = $('#s-ldo').disabled = busy;
+  $('#s-lforget').disabled = busy || !svcToken('linear');
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -4932,6 +5149,15 @@ function bindSync() {
   $('#s-mcid').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-rget').onclick = trelloGetToken;
   $('#s-alink').onclick = asanaLink;
+  $('#s-llink').onclick = linearLink;
+  $('#s-limport').onclick = linearProjects;
+  $('#s-ldo').onclick = () => { const o = $('#s-lproj').selectedOptions[0]; $('#s-lpick').hidden = true; if (o) syncImport('linear', o.value, o.textContent, 'issue'); };
+  $('#s-lforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.linear; saveSyncCfg(); delete $('#s-ltok').dataset.draft;
+    setSend('The Linear API key was removed from this browser: its projects stop syncing until you paste it again.', '');
+  };
+  $('#s-ltok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
+  $('#s-ltok').addEventListener('change', () => { if (linearSetToken()) renderSend(); });
   $('#s-aimport').onclick = asanaProjects;
   $('#s-ado').onclick = () => { const o = $('#s-aproj').selectedOptions[0]; $('#s-apick').hidden = true; if (o) syncImport('asana', o.value, o.textContent.replace(/^.* · /, ''), 'task'); };
   $('#s-aforget').onclick = () => {
