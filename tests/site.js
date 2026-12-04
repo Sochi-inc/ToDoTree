@@ -5,7 +5,7 @@ const { spawn, spawnSync } = require('child_process');
 const http = require('http'), fs = require('fs'), os = require('os'), nodePath = require('path');
 const root = nodePath.resolve(__dirname, '..');
 const HOST_ID = '555-hosted.apps.googleusercontent.com', MS_ID = '11111111-2222-3333-4444-555555555555', TR_KEY = 'abcdef0123456789abcdef0123456789';
-const PORT = 5198, SERVE_PORT = 5197;
+const PORT = 5198, SERVE_PORT = 5196;   // 5197 is tests/features.js, 5199 tests/folder-server.js: the suites run side by side
 
 let failed = 0;
 const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + msg); };
