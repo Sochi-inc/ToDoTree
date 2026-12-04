@@ -1178,7 +1178,7 @@ body.picking #stage{cursor:crosshair}
     <button type="button" data-s="brutal" aria-pressed="false"><i aria-hidden="true"></i><span><b>Brutalist</b><small>Thick outlines</small></span></button>
   </div>
   <div class="poph">Font</div>
-  <button type="button" class="mrow fontrow" id="fontBtn"><i class="aa" aria-hidden="true">Aa</i><span><b id="fontName">IBM Plex Sans</b><small id="fontSub">Built in · 2,000+ more to choose from</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+  <button type="button" class="mrow fontrow" id="fontBtn"><i class="aa" aria-hidden="true">Aa</i><span><b id="fontName">IBM Plex Sans</b><small id="fontSub">Built in · 2,000+ others</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   <select id="styleSel" aria-label="Visual style" title="Visual style" hidden><option value="studio">Studio</option><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
 </div>
 
@@ -7076,7 +7076,7 @@ function fontVars() {
   st.removeProperty('--font-ui'); st.removeProperty('--font-node');
   if (f) st.setProperty(f.scope === 'nodes' ? '--font-node' : '--font-ui', fontStack(f));
   $('#fontName').textContent = f ? f.family : 'IBM Plex Sans';
-  $('#fontSub').textContent = f ? (f.scope === 'nodes' ? 'On the nodes' : 'Whole app') + ' · change…' : 'Built in · 2,000+ more to choose from';
+  $('#fontSub').textContent = f ? (f.scope === 'nodes' ? 'On the nodes' : 'Whole app') + ' · change…' : 'Built in · 2,000+ others';
 }
 function remeasure() { for (const el of els.values()) el._sz = null; render({ instant: true }); }
 async function fontStartup() {                                    // when the app opens: the stored files, or download them again
