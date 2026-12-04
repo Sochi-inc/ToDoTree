@@ -33,7 +33,8 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
 
   // ---- the dock ----
   const n0 = await nodes();
-  await page.click('.node:not(.root)'); await page.keyboard.press('Tab'); await page.keyboard.type('From the phone'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  const onScreen = await page.evaluate(() => { const i = [...document.querySelectorAll('.node:not(.root)')].findIndex(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; }); return i; });
+  await page.click('.node:not(.root) >> nth=' + Math.max(0, onScreen)); await page.keyboard.press('Tab');   // a node that is on the screen await page.keyboard.type('From the phone'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
   await settle(page);
   log(await nodes() === n0 + 1 && !(await page.isDisabled('#dock [data-proxy="#undo"]')), 'after a change the dock\'s Undo is enabled');
   await page.tap('#dock [data-proxy="#undo"]'); await settle(page);

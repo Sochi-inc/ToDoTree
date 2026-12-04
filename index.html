@@ -963,6 +963,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=studio] .prog,[data-style=studio] .has-kids .prog{display:none}
 [data-style=studio] .done .txt{color:var(--muted);opacity:1}
 [data-style=studio] .fold{min-width:20px;height:20px;bottom:-10px;padding:0 6px;font-size:10.5px;font-weight:600}
+@media (max-width:700px){[data-style=studio] .node{max-width:190px}[data-style=studio] .meta{flex-basis:100%}}   /* phones: the data under the title, so the tree fits the screen */
 [data-style=studio] .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn{background:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
 [data-style=studio] .mbox .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn){background:var(--accent)}
 [data-style=studio] .mbox .btn.pri:hover:not([disabled]):not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);filter:none}
@@ -2271,6 +2272,7 @@ function save() {
 // Replaces the data in memory with the newest stored copy. With keepUndo, Ctrl+Z brings back what was on screen.
 async function adoptStored(note, keepUndo) {
   const d = await readStored(); if (!d) return;
+  if (!keepUndo && d.rev === baseRev && !conflict) return;     // already this version (the storage event and the channel can both announce it): keep the undo history
   const before = keepUndo ? snap() : null;
   finishEdit(false); endPick(null);
   data = normalize(d); baseRev = data.rev; baseHash = contentHash(); hookBaseline();   // another tab's changes are not ours to announce
@@ -2774,7 +2776,7 @@ function applyView() {
 let viewRaf = 0;
 function applyViewSoon() { if (!viewRaf) viewRaf = requestAnimationFrame(() => { viewRaf = 0; applyView(); }); }
 
-const clampK = k => Math.max(0.2, Math.min(2.5, k));
+const clampK = k => Math.max(0.15, Math.min(2.5, k));
 function zoomAt(cx, cy, f) {
   const nk = clampK(view.k * f), r = nk / view.k;
   view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; view.k = nk; applyViewSoon();
@@ -2825,7 +2827,7 @@ function fitTarget(list = order) {
   const dock = $('#dock'), bottom = dock.offsetParent ? H - dock.getBoundingClientRect().top + 16 : pad;   // phones: above the dock
   const rail = $('#rail').getBoundingClientRect(), left = rail.height > rail.width ? rail.right + 24 : pad;   // the rail on the left (not on phones)
   const bw = x1 - x0, bh = y1 - y0;
-  const k = Math.max(0.25, Math.min(1, (W - left - pad) / bw, (H - top - bottom) / bh));
+  const k = Math.max(W < 500 ? 0.15 : 0.25, Math.min(1, (W - left - pad) / bw, (H - top - bottom) / bh));   // a phone may go smaller, so the whole tree is on the screen
   return { k, x: left + (W - left - pad - bw * k) / 2 - x0 * k,      // centered in the space right of the rail
     y: top - y0 * k };                            // the root starts at the top
 }
