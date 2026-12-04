@@ -365,6 +365,8 @@ npm test
   checklists, fields, a single task, the 250 to-do limit, long checklists.
 - `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID,
   Microsoft application ID and Trello API key, and `npm start` with `GOOGLE_CLIENT_ID`.
+- `tests/live.js` (`LIVE_URL=… npm run test:live`, not part of `npm test`): a published copy in a real browser, run by
+  the Pages workflow after each deployment: the files, the settings in the page, the app, the service worker, offline.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
   consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
 
