@@ -145,7 +145,7 @@ body{background:radial-gradient(1100px 640px at 10% -10%,var(--glow-a),transpare
 #delTree{color:var(--muted)}
 #newTree{color:var(--accent);font-weight:600}
 #newTree:hover{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
-select,input[type=search],input[type=text],input[type=url],input[type=password],input[type=date],textarea{font:inherit;font-size:13px;color:var(--ink);
+select,input[type=search],input[type=text],input[type=url],input[type=email],input[type=password],input[type=date],textarea{font:inherit;font-size:13px;color:var(--ink);
   background-color:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:30px;
   transition:border-color .12s,box-shadow .12s,background-color .12s}
 select:focus,input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:var(--ring)}
@@ -439,7 +439,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .snh{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:16px 10px 6px}
 .spane{position:relative;overflow:auto;padding:16px 20px 28px;overscroll-behavior:contain}
 .svgrp{margin:22px 4px 10px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.svc{border:1px solid var(--line);border-radius:18px;padding:16px 16px 6px;margin:0 0 12px;background:var(--surface);scroll-margin-top:14px;
+.svc{border:1px solid var(--line);border-radius:18px;padding:16px 16px 8px;margin:0 0 12px;background:var(--surface);scroll-margin-top:14px;
   transition:border-color .25s,box-shadow .25s}
 .svc:hover{border-color:var(--line-2)}
 .svc.flash{border-color:color-mix(in srgb,var(--b,var(--accent)) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--b,var(--accent)) 14%,transparent)}
@@ -459,6 +459,61 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .howto[open] summary::before{rotate:45deg}
 .howto summary:focus-visible{outline:none;box-shadow:var(--ring)}
 .howto p{color:var(--ink-2);line-height:1.55;margin:8px 0 0;padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line)}
+/* a service card: what it does, what stays in step, then 1 connect and 2 sync */
+.svd{font-size:13px;line-height:1.55;color:var(--ink-2);margin:0 0 10px}
+.syncs{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 14px;padding:0}
+.syncs li{font-size:11.5px;font-weight:500;color:var(--ink-2);padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line)}
+.step{position:relative;padding:12px 0 6px 34px;border-top:1px solid var(--line)}
+.step+.step{margin-top:2px}
+.sth{display:flex;align-items:center;gap:10px;min-height:26px;margin-bottom:8px}
+.sth b{font-size:13px;font-weight:650;color:var(--ink);flex:1}
+.sn{position:absolute;left:0;top:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;
+  color:var(--b2,var(--accent));background:color-mix(in srgb,var(--b2,var(--accent)) 12%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b2,var(--accent)) 25%,transparent)}
+.svc{--b2:var(--b)}
+.svc.is-conn .step:first-of-type .sn{color:#fff;background:var(--ok);box-shadow:none;font-size:0}
+.svc.is-conn .step:first-of-type .sn::before{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;rotate:-45deg;margin-top:-2px}
+.sta{margin-left:auto}
+.mbox .btn.sm{height:28px;padding:0 10px;font-size:12px;border-radius:9px}
+.field{margin:0 0 10px}
+.flab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:5px}
+.flab label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.flink{display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:12px;font-weight:600;color:var(--b2,var(--accent));text-decoration:none;
+  background:none;border:0;padding:0;cursor:pointer;white-space:nowrap;border-radius:6px}
+[data-svc=notion] .flink,[data-svc=github] .flink{color:var(--accent)}
+.flink:hover{text-decoration:underline}
+.flink:focus-visible{outline:none;box-shadow:var(--ring)}
+.flink .ic{width:12px;height:12px;stroke-width:2.2}
+.field input{width:100%;min-height:38px}
+.fhint{font-size:11.5px;line-height:1.5;color:var(--muted);margin:5px 0 0}
+.step>.fhint{margin:0 0 10px}
+.step .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.step .two .field{margin-bottom:8px}
+.step .dnote{margin:0 0 8px}
+.dnote.warn{color:var(--ink-2);background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);border-radius:10px;padding:8px 10px}
+.step .drow{margin:6px 0 8px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:2px 0 8px}
+.mbox .btn.act{height:auto;min-height:58px;padding:10px 14px;display:flex;align-items:center;gap:12px;text-align:left;white-space:normal;border-radius:14px;
+  background:var(--surface);border:1px solid var(--line-2)}
+.mbox .btn.act:hover:not([disabled]){border-color:color-mix(in srgb,var(--b2) 45%,var(--line-2));background:color-mix(in srgb,var(--b2) 5%,var(--surface));transform:translateY(-1px)}
+.mbox .btn.act .ic{width:20px;height:20px;flex:none;color:var(--b2)}
+.mbox .btn.act>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mbox .btn.act b{font-size:13.5px;font-weight:650;color:var(--ink)}
+.mbox .btn.act small{font-size:11.5px;font-weight:400;color:var(--muted);line-height:1.35}
+.mbox .btn.act.pri{background:var(--b);border-color:transparent;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 10px 20px -12px color-mix(in srgb,var(--b) 90%,transparent)}
+.mbox .btn.act.pri .ic,.mbox .btn.act.pri b{color:var(--bi,#fff)}
+.mbox .btn.act.pri small{color:color-mix(in srgb,var(--bi,#fff) 78%,transparent)}
+.mbox .btn.act.pri:hover:not([disabled]){background:color-mix(in srgb,var(--b) 88%,#000)}
+.mbox .btn.act[disabled]{opacity:.45}
+.mbox .btn.act.loading::before{border-color:var(--bi,#fff);border-right-color:transparent}
+.mbox .btn.act:not(.pri).loading::before{border-color:var(--b2);border-right-color:transparent}
+.mbox .btn.gsign.done,.mbox .btn.msign.done{background:color-mix(in srgb,var(--ok) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 30%,transparent);color:var(--ok)}
+.mbox .btn.msign{gap:10px;padding:0 15px 0 12px}
+.mbox .btn.msign::before{content:"";width:16px;height:16px;flex:none;background:
+  linear-gradient(#f25022,#f25022) 0 0/7.5px 7.5px no-repeat,linear-gradient(#7fba00,#7fba00) 100% 0/7.5px 7.5px no-repeat,
+  linear-gradient(#00a4ef,#00a4ef) 0 100%/7.5px 7.5px no-repeat,linear-gradient(#ffb900,#ffb900) 100% 100%/7.5px 7.5px no-repeat}
+.mbox .btn.done::before{filter:none}
+.svc .drow.pick{margin:0 0 10px}
+@media (max-width:560px){.step{padding-left:0}.sn{position:static}.step .two{grid-template-columns:1fr}}
 #s-links{display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
 #s-links>.dnote{margin:0;padding:14px;text-align:center;border:1px dashed var(--line-2);border-radius:13px}
 .slink{display:flex;align-items:center;gap:12px;font-size:12.5px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2)}
@@ -670,9 +725,9 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=studio] .fold{border:1px solid var(--line-2);color:var(--ink-2);box-shadow:0 2px 6px -2px rgba(28,25,23,.15)}
 [data-style=studio] .fold:hover{background:var(--surface-2)}
 [data-style=studio] #links path{stroke-width:1.6;opacity:.42}
-[data-style=studio] .btn.pri,[data-style=studio] #bar #sendBtn{background:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
-[data-style=studio] .mbox .btn.pri:not(.gsign){background:var(--accent)}
-[data-style=studio] .mbox .btn.pri:hover:not([disabled]),[data-style=studio] #bar #sendBtn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);filter:none}
+[data-style=studio] .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn{background:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
+[data-style=studio] .mbox .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn){background:var(--accent)}
+[data-style=studio] .mbox .btn.pri:hover:not([disabled]):not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);filter:none}
 [data-style=studio] .logo.acc{background:var(--accent)}
 [data-style=studio] #card,[data-style=studio] .mbox,[data-style=studio] .pop{border-radius:20px}
 [data-s=studio] i{background:#f5f3ef}
@@ -938,6 +993,7 @@ body.picking #stage{cursor:crosshair}
   <symbol id="b-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
   <symbol id="b-microsoft" viewBox="0 0 24 24"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -1199,222 +1255,247 @@ body.picking #stage{cursor:crosshair}
       </section>
       <h5 class="svgrp">Two-way sync</h5>
       <section class="svc" id="sv-gtasks" data-svc="gtasks" style="--b:#1a73e8">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gtasks"/></svg></span><div><h4>Google Tasks</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="gtasks"></span></header>
-        <p class="dnote" id="s-ginfo"></p>
-        <div id="s-own" class="ownbox">
-          <label class="dlab">OAuth client ID
-            <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-          </label>
-          <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gtasks"/></svg></span><div><h4>Google Tasks</h4><span class="kind">Two-way sync with a task list</span></div><span class="pill" data-pill="gtasks"></span></header>
+        <p class="svd">A Google Tasks list that follows the branch, and the other way round.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Titles</li><li>Done</li><li>Due dates</li><li>Notes</li><li>One level of subtasks</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Sign in</b><span class="sta"><button class="btn ghost sm" id="s-gdisc">Disconnect</button></span></div>
+          <p class="dnote" id="s-ginfo"></p>
+          <div id="s-own" class="ownbox">
+            <label class="dlab">OAuth client ID
+              <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
+          </div>
+          <div class="drow"><button class="btn pri gsign" id="s-gsign">Sign in with Google</button></div>
         </div>
-        <div class="drow">
-          <button class="btn pri" id="s-gtasks">Sync this branch with Google Tasks</button>
-          <button class="btn" id="s-gimport">Import a list…</button>
-          <button class="btn ghost" id="s-gdisc">Disconnect</button>
-        </div>
-        <div class="drow pick" id="s-gpick" hidden>
-          <select id="s-glist" aria-label="Google Tasks list"></select>
-          <button class="btn pri" id="s-gdo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-gtasks"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new list named after it, kept in step</small></span></button><button class="btn act" id="s-gimport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a list</b><small>Pick one; it becomes a new tree</small></span></button></div>
+          <div class="drow pick" id="s-gpick" hidden><select id="s-glist" aria-label="Google Tasks list"></select><button class="btn pri" id="s-gdo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-mstodo" data-svc="mstodo" style="--b:#2564cf">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-microsoft"/></svg></span><div><h4>Microsoft To Do</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="mstodo"></span></header>
-        <p class="dnote" id="s-minfo"></p>
-        <div id="s-mown" class="ownbox">
-          <label class="dlab">Application (client) ID
-            <input type="text" id="s-mcid" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
-          </label>
-          <div class="dnote">The ID of a Microsoft app registered as a single-page application, with <code id="s-mredir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-microsoft"/></svg></span><div><h4>Microsoft To Do</h4><span class="kind">Two-way sync with a list</span></div><span class="pill" data-pill="mstodo"></span></header>
+        <p class="svd">A To Do list that follows the branch, and the other way round.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Titles</li><li>Done</li><li>Due dates</li><li>Repeats</li><li>Notes</li><li>Importance</li><li>Categories</li><li>Steps</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Sign in</b><span class="sta"><button class="btn ghost sm" id="s-mout">Sign out</button></span></div>
+          <p class="dnote" id="s-minfo"></p>
+          <div id="s-mown" class="ownbox">
+            <label class="dlab">Application (client) ID
+              <input type="text" id="s-mcid" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="dnote">The ID of a Microsoft app registered as a single-page application, with <code id="s-mredir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
+          </div>
+          <div class="drow"><button class="btn pri msign" id="s-msign">Sign in with Microsoft</button></div>
         </div>
-        <div class="drow">
-          <button class="btn pri" id="s-mlink">Sync this branch with Microsoft To Do</button>
-          <button class="btn" id="s-mimport">Import a list…</button>
-          <button class="btn ghost" id="s-mout">Sign out</button>
-        </div>
-        <div class="drow pick" id="s-mpick" hidden>
-          <select id="s-mlist" aria-label="Microsoft To Do list"></select>
-          <button class="btn pri" id="s-mdo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-mlink"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new list named after it, kept in step</small></span></button><button class="btn act" id="s-mimport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a list</b><small>Pick one; it becomes a new tree</small></span></button></div>
+          <div class="drow pick" id="s-mpick" hidden><select id="s-mlist" aria-label="Microsoft To Do list"></select><button class="btn pri" id="s-mdo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-todoist" data-svc="todoist" style="--b:#e44332">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-todoist"/></svg></span><div><h4>Todoist</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="todoist"></span></header>
-        <p class="dnote">Keeps a branch and a Todoist project in step both ways: tasks added, completed, renamed, moved or deleted on either side show up on the other.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Your API token is in Todoist under Settings → Integrations → Developer. Copy it and paste it below.</p></details>
-        <label class="dlab">API token
-          <input type="password" id="s-ttok" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="drow">
-          <button class="btn pri" id="s-tlink">Sync this branch with Todoist</button>
-          <button class="btn" id="s-timport">Import a project…</button>
-          <button class="btn ghost" id="s-tforget">Forget</button>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-todoist"/></svg></span><div><h4>Todoist</h4><span class="kind">Two-way sync with a project</span></div><span class="pill" data-pill="todoist"></span></header>
+        <p class="svd">A Todoist project that follows the branch: what is added, done, renamed, moved or deleted on one side shows up on the other.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Tasks and subtasks</li><li>Done</li><li>Due dates</li><li>Order</li><li>Deletions</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-tforget">Forget</button></span></div>
+          <div class="field">
+            <div class="flab"><label for="s-ttok">API token</label><a class="flink" href="https://app.todoist.com/app/settings/integrations/developer" target="_blank" rel="noopener">Find it in Todoist<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a></div>
+            <input type="password" id="s-ttok" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
+            <p class="fhint">In Todoist: Settings → Integrations → Developer → copy the API token.</p>
+          </div>
         </div>
-        <div class="drow pick" id="s-tpick" hidden>
-          <select id="s-tproj" aria-label="Todoist project"></select>
-          <button class="btn pri" id="s-tdo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-tlink"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new project named after it</small></span></button><button class="btn act" id="s-timport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a project</b><small>Pick one; it becomes a new tree</small></span></button></div>
+          <div class="drow pick" id="s-tpick" hidden><select id="s-tproj" aria-label="Todoist project"></select><button class="btn pri" id="s-tdo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-notion" data-svc="notion" style="--b:var(--ink);--bi:var(--surface)">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-notion"/></svg></span><div><h4>Notion</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="notion"></span></header>
-        <p class="dnote">The branch becomes a Notion page of nested to-dos, kept in step both ways.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Once: create an internal integration at <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> and copy its secret, then open a Notion page and add the integration under ••• → Connections. <b>Sync this branch</b> makes a page inside the page of the link; <b>Import this page</b> turns the page of the link (its to-dos) into a new tree.</p></details>
-        <label class="dlab">Integration secret
-          <input type="password" id="s-ntok" placeholder="ntn_…" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="dlab">Notion page (its link)
-          <input type="url" id="s-npage" placeholder="https://www.notion.so/…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="drow">
-          <button class="btn pri" id="s-notion">Sync this branch with Notion</button>
-          <button class="btn" id="s-nimport">Import this page</button>
-          <button class="btn ghost" id="s-nforget">Forget</button>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-notion"/></svg></span><div><h4>Notion</h4><span class="kind">Two-way sync with a page</span></div><span class="pill" data-pill="notion"></span></header>
+        <p class="svd">A Notion page of nested to-dos that follows the branch, and the other way round.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Nested to-dos</li><li>Done</li><li>Titles</li><li>Order</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-nforget">Forget</button></span></div>
+          <div class="field">
+            <div class="flab"><label for="s-ntok">Integration secret</label><a class="flink" href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">Create an integration<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a></div>
+            <input type="password" id="s-ntok" placeholder="ntn_…" autocomplete="off" spellcheck="false">
+            <p class="fhint">Create an internal integration and copy its secret.</p>
+          </div>
+          <div class="field">
+            <div class="flab"><label for="s-npage">Notion page</label></div>
+            <input type="url" id="s-npage" placeholder="https://www.notion.so/…" autocomplete="off" spellcheck="false">
+            <p class="fhint">Copy the link of a page, then add the integration to it: ••• → Connections.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-notion"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new page inside that page</small></span></button><button class="btn act" id="s-nimport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import this page</b><small>Its to-dos become a new tree</small></span></button></div>
         </div>
       </section>
       <section class="svc" id="sv-trello" data-svc="trello" style="--b:#0052cc">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-trello"/></svg></span><div><h4>Trello</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="trello"></span></header>
-        <p class="dnote">The branch becomes a Trello board kept in step both ways: the level under it becomes lists, the next one cards (title, done, due date, description and labels), and what is under a card its checklist items.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Press <b>Get a token…</b>, allow the app in the Trello page that opens, then copy the token it shows and paste it below.</p></details>
-        <div id="s-rown" class="ownbox">
-          <label class="dlab">API key
-            <input type="text" id="s-rkey" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
-          </label>
-          <div class="dnote">The key of a Trello Power-Up of your own: <a href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin</a> → New → API key. See SELF-HOSTING.md.</div>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-trello"/></svg></span><div><h4>Trello</h4><span class="kind">Two-way sync with a board</span></div><span class="pill" data-pill="trello"></span></header>
+        <p class="svd">A Trello board that follows the branch: the level under it becomes lists, the next one cards, and what is under a card its checklist.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Lists</li><li>Cards</li><li>Checklists</li><li>Done</li><li>Due dates</li><li>Descriptions</li><li>Labels</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-rforget">Forget</button></span></div>
+          <div id="s-rown" class="ownbox">
+            <label class="dlab">API key
+              <input type="text" id="s-rkey" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
+            </label>
+            <div class="dnote">The key of a Trello Power-Up of your own: <a href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin</a> → New → API key. See SELF-HOSTING.md.</div>
+          </div>
+          <div class="field">
+            <div class="flab"><label for="s-rtok">Token</label><button type="button" class="flink" id="s-rget">Get a token<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></button></div>
+            <input type="password" id="s-rtok" placeholder="ATTA…" autocomplete="off" spellcheck="false">
+            <p class="fhint">Allow ToDoTree on the Trello page that opens, then copy the token it shows.</p>
+          </div>
         </div>
-        <label class="dlab">Token
-          <input type="password" id="s-rtok" placeholder="ATTA…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="drow">
-          <button class="btn" id="s-rget">Get a token…</button>
-          <button class="btn pri" id="s-rlink">Sync this branch with Trello</button>
-          <button class="btn" id="s-rimport">Import a board…</button>
-          <button class="btn ghost" id="s-rforget">Forget</button>
-        </div>
-        <div class="drow pick" id="s-rpick" hidden>
-          <select id="s-rboard" aria-label="Trello board"></select>
-          <button class="btn pri" id="s-rdo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-rlink"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new board named after it</small></span></button><button class="btn act" id="s-rimport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a board</b><small>Pick one; it becomes a new tree</small></span></button></div>
+          <div class="drow pick" id="s-rpick" hidden><select id="s-rboard" aria-label="Trello board"></select><button class="btn pri" id="s-rdo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-asana" data-svc="asana" style="--b:#f06a6a">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-asana"/></svg></span><div><h4>Asana</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="asana"></span></header>
-        <p class="dnote">Keeps a branch and an Asana project in step both ways: tasks and subtasks (to any depth) with titles, done, due dates, notes, tags, and priority when the project has a "Priority" field.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Make a personal access token in the <a href="https://app.asana.com/0/my-apps" target="_blank" rel="noopener">Asana developer console</a> (My settings → Apps → Developer apps) and paste it below.</p></details>
-        <label class="dlab">Personal access token
-          <input type="password" id="s-atok" placeholder="2/1234…:abcd…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="drow">
-          <button class="btn pri" id="s-alink">Sync this branch with Asana</button>
-          <button class="btn" id="s-aimport">Import a project…</button>
-          <button class="btn ghost" id="s-aforget">Forget</button>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-asana"/></svg></span><div><h4>Asana</h4><span class="kind">Two-way sync with a project</span></div><span class="pill" data-pill="asana"></span></header>
+        <p class="svd">An Asana project that follows the branch, and the other way round.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Tasks and subtasks</li><li>Done</li><li>Due dates</li><li>Notes</li><li>Tags</li><li>Priority</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-aforget">Forget</button></span></div>
+          <div class="field">
+            <div class="flab"><label for="s-atok">Personal access token</label><a class="flink" href="https://app.asana.com/0/my-apps" target="_blank" rel="noopener">Create a token<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a></div>
+            <input type="password" id="s-atok" placeholder="2/1234…:abcd…" autocomplete="off" spellcheck="false">
+            <p class="fhint">In the Asana developer console: Personal access tokens → Create new token.</p>
+          </div>
         </div>
-        <div class="drow pick" id="s-apick" hidden>
-          <select id="s-aproj" aria-label="Asana project"></select>
-          <button class="btn pri" id="s-ado">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-alink"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new project named after it</small></span></button><button class="btn act" id="s-aimport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a project</b><small>Pick one; it becomes a new tree</small></span></button></div>
+          <div class="drow pick" id="s-apick" hidden><select id="s-aproj" aria-label="Asana project"></select><button class="btn pri" id="s-ado">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-linear" data-svc="linear" style="--b:#5e6ad2">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-linear"/></svg></span><div><h4>Linear</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="linear"></span></header>
-        <p class="dnote">Keeps a branch and a Linear project in step both ways: issues and sub-issues (to any depth) with titles, done (completed state), due dates, descriptions, priority and labels.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Make a personal API key in Linear under Settings → Security &amp; access → Personal API keys and paste it below.</p></details>
-        <label class="dlab">Personal API key
-          <input type="password" id="s-ltok" placeholder="lin_api_…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="drow">
-          <button class="btn pri" id="s-llink">Sync this branch with Linear</button>
-          <button class="btn" id="s-limport">Import a project…</button>
-          <button class="btn ghost" id="s-lforget">Forget</button>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-linear"/></svg></span><div><h4>Linear</h4><span class="kind">Two-way sync with a project</span></div><span class="pill" data-pill="linear"></span></header>
+        <p class="svd">A Linear project whose issues follow the branch, and the other way round.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Issues and sub-issues</li><li>Done</li><li>Due dates</li><li>Descriptions</li><li>Priority</li><li>Labels</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-lforget">Forget</button></span></div>
+          <div class="field">
+            <div class="flab"><label for="s-ltok">Personal API key</label><a class="flink" href="https://linear.app/settings/account/security" target="_blank" rel="noopener">Create a key<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a></div>
+            <input type="password" id="s-ltok" placeholder="lin_api_…" autocomplete="off" spellcheck="false">
+            <p class="fhint">In Linear: Settings → Security &amp; access → Personal API keys.</p>
+          </div>
         </div>
-        <div class="drow pick" id="s-lpick" hidden>
-          <select id="s-lproj" aria-label="Linear project"></select>
-          <button class="btn pri" id="s-ldo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-llink"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch</b><small>A new project named after it</small></span></button><button class="btn act" id="s-limport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a project</b><small>Pick one; it becomes a new tree</small></span></button></div>
+          <div class="drow pick" id="s-lpick" hidden><select id="s-lproj" aria-label="Linear project"></select><button class="btn pri" id="s-ldo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-github" data-svc="github" style="--b:var(--ink);--bi:var(--surface)">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-github"/></svg></span><div><h4>GitHub</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="github"></span></header>
-        <p class="dnote">The branch becomes a GitHub issue whose sub-issues follow it both ways, nested as deep as GitHub allows: titles, done (closed), descriptions and labels.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained personal access token</a> for your repositories with the permission Issues: read and write, and paste it below.</p></details>
-        <label class="dlab">Personal access token
-          <input type="password" id="s-ghtok" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
-        </label>
-        <div class="drow">
-          <button class="btn pri" id="s-ghrepos">Choose a repository…</button>
-          <button class="btn ghost" id="s-ghforget">Forget</button>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-github"/></svg></span><div><h4>GitHub</h4><span class="kind">Two-way sync with an issue</span></div><span class="pill" data-pill="github"></span></header>
+        <p class="svd">A GitHub issue whose sub-issues follow the branch, nested as deep as GitHub allows.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Issues and sub-issues</li><li>Done (closed)</li><li>Descriptions</li><li>Labels</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-ghforget">Forget</button></span></div>
+          <div class="field">
+            <div class="flab"><label for="s-ghtok">Personal access token</label><a class="flink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a></div>
+            <input type="password" id="s-ghtok" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+            <p class="fhint">A fine-grained token for your repositories, with the permission Issues: read and write.</p>
+          </div>
         </div>
-        <div class="drow pick" id="s-ghpick" hidden>
-          <select id="s-ghrepo" aria-label="GitHub repository"></select>
-          <button class="btn pri" id="s-ghlink">Sync this branch here</button>
-          <button class="btn" id="s-ghimport">Import an issue…</button>
-        </div>
-        <div class="drow pick" id="s-ghipick" hidden>
-          <select id="s-ghissue" aria-label="GitHub issue"></select>
-          <button class="btn pri" id="s-ghdo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-ghrepos"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span><b>Choose a repository</b><small>Then sync this branch or import an issue</small></span></button></div>
+          <div class="drow pick" id="s-ghpick" hidden><select id="s-ghrepo" aria-label="GitHub repository"></select><button class="btn pri" id="s-ghlink">Sync this branch here</button><button class="btn" id="s-ghimport">Import an issue…</button></div>
+          <div class="drow pick" id="s-ghipick" hidden><select id="s-ghissue" aria-label="GitHub issue"></select><button class="btn pri" id="s-ghdo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-jira" data-svc="jira" style="--b:#0052cc">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-jira"/></svg></span><div><h4>Jira</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="jira"></span></header>
-        <p class="dnote">The branch becomes a Jira epic kept in step both ways: the level under it becomes the epic's issues, the next one their sub-tasks, with summaries, done (through the workflow), due dates, descriptions, priority and labels.</p>
-        <details class="howto"><summary>How to set it up</summary><p>Make an <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">API token with scopes</a> for Jira (read:jira-work, write:jira-work, read:jira-user) and enter it with your account's email and your site's ID (<b>Get the site ID…</b> opens the page that shows it).</p></details>
-        <div class="two">
-          <label class="dlab">Jira site
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-jira"/></svg></span><div><h4>Jira</h4><span class="kind">Two-way sync with an epic</span></div><span class="pill" data-pill="jira"></span></header>
+        <p class="svd">A Jira epic that follows the branch: the level under it becomes its issues, the next one their sub-tasks.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Epic, issues, sub-tasks</li><li>Done (workflow)</li><li>Due dates</li><li>Descriptions</li><li>Priority</li><li>Labels</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-jforget">Forget</button></span></div>
+          <div class="two">
+            <div class="field">
+            <div class="flab"><label for="s-jsite">Jira site</label></div>
             <input type="text" id="s-jsite" placeholder="yourcompany.atlassian.net" autocomplete="off" spellcheck="false">
-          </label>
-          <label class="dlab">Site ID
-            <input type="text" id="s-jcloud" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
-          </label>
-          <label class="dlab">Email
+          </div>
+            <div class="field">
+              <div class="flab"><label for="s-jcloud">Site ID</label><button type="button" class="flink" id="s-jgetid">Find it<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></button></div>
+              <input type="text" id="s-jcloud" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
+            </div>
+          <div class="field">
+            <div class="flab"><label for="s-jemail">Email</label></div>
             <input type="email" id="s-jemail" placeholder="you@example.com" autocomplete="off" spellcheck="false">
-          </label>
-          <label class="dlab">API token
+          </div>
+          <div class="field">
+            <div class="flab"><label for="s-jtok">API token</label><a class="flink" href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">Create a token<svg class="ic" aria-hidden="true"><use href="#i-ext"/></svg></a></div>
             <input type="password" id="s-jtok" placeholder="ATATT…" autocomplete="off" spellcheck="false">
-          </label>
+          </div>
+          </div>
+          <p class="fhint">An API token with scopes for Jira: read:jira-work, write:jira-work, read:jira-user.</p>
         </div>
-        <div class="drow">
-          <button class="btn" id="s-jgetid">Get the site ID…</button>
-          <button class="btn pri" id="s-jprojs">Choose a project…</button>
-          <button class="btn ghost" id="s-jforget">Forget</button>
-        </div>
-        <div class="drow pick" id="s-jpick" hidden>
-          <select id="s-jproj" aria-label="Jira project"></select>
-          <button class="btn pri" id="s-jlink">Sync this branch here</button>
-          <button class="btn" id="s-jimport">Import an epic…</button>
-        </div>
-        <div class="drow pick" id="s-jipick" hidden>
-          <select id="s-jepic" aria-label="Jira epic"></select>
-          <button class="btn pri" id="s-jdo">Import</button>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-jprojs"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span><b>Choose a project</b><small>Then sync this branch or import an epic</small></span></button></div>
+          <div class="drow pick" id="s-jpick" hidden><select id="s-jproj" aria-label="Jira project"></select><button class="btn pri" id="s-jlink">Sync this branch here</button><button class="btn" id="s-jimport">Import an epic…</button></div>
+          <div class="drow pick" id="s-jipick" hidden><select id="s-jepic" aria-label="Jira epic"></select><button class="btn pri" id="s-jdo">Import</button></div>
         </div>
       </section>
       <section class="svc" id="sv-vault" data-svc="vault" style="--b:#7c3aed">
         <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-obsidian"/></svg></span><div><h4>Obsidian · Logseq</h4><span class="kind">Two-way sync with a Markdown file</span></div><span class="pill" data-pill="vault"></span></header>
-        <p class="dnote" id="s-vinfo"></p>
-        <div class="drow">
-          <select id="s-vfmt" aria-label="Markdown format"><option value="obsidian">Obsidian (Tasks format)</option><option value="logseq">Logseq</option></select>
-          <button class="btn pri" id="s-vlink">Sync this branch to a file…</button>
-          <button class="btn" id="s-vimport">Import a file…</button>
+        <p class="svd">A list in a Markdown file of your Obsidian vault or Logseq graph that follows the branch, nested to any depth.</p>
+        <ul class="syncs" aria-label="What stays in step"><li>Nested items</li><li>Done</li><li>Due dates</li><li>Repeats</li><li>Notes</li><li>Priority</li><li>Tags</li></ul>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Choose the format</b></div>
+          <p class="dnote" id="s-vinfo"></p>
+          <div class="drow"><select id="s-vfmt" aria-label="Markdown format"><option value="obsidian">Obsidian (Tasks format)</option><option value="logseq">Logseq</option></select></div>
+        </div>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Sync</b></div>
+          <div class="acts"><button class="btn act pri" id="s-vlink"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span><b>Sync this branch to a file</b><small>Pick or make a file in the vault</small></span></button><button class="btn act" id="s-vimport"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span><b>Import a file</b><small>Its list becomes a new tree</small></span></button></div>
         </div>
       </section>
       <h5 class="svgrp">Send</h5>
       <section class="svc" id="sv-gcal" data-svc="gcal" style="--b:#1a73e8">
-        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gcal"/></svg></span><div><h4>Google Calendar</h4><span class="kind">Send · the open tasks with dates</span></div><span class="pill" data-pill="gcal"></span></header>
-        <p class="dnote">The open tasks with dates become all-day events in a "ToDoTree" calendar, with the same Google account as Google Tasks; the app cannot see your other calendars.</p>
-        <div class="drow">
-          <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gcal"/></svg></span><div><h4>Google Calendar</h4><span class="kind">Send the dated tasks</span></div><span class="pill" data-pill="gcal"></span></header>
+        <p class="svd">The open tasks with dates become all-day events in a "ToDoTree" calendar. Sending again updates them; the app cannot see your other calendars.</p>
+        <div class="step">
+          <div class="sth"><span class="sn">↗</span><b>Send</b></div>
+          <p class="fhint">Uses the Google account you sign in with under Google Tasks.</p>
+          <div class="acts"><button class="btn act pri" id="s-gcal"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span><b>Send to Google Calendar</b><small>Open tasks with a start or due date</small></span></button></div>
         </div>
       </section>
       <section class="svc" id="sv-things" data-svc="things" style="--b:#2473e7">
         <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-things"/></svg></span><div><h4>Things 3</h4><span class="kind">Send · Mac, iPhone, iPad</span></div><span class="pill" data-pill="things"></span></header>
-        <p class="dnote">Sends the branch to Things as a new project: its children become to-dos (or headings, when each one has tasks of its own), with notes, deadlines, tags and checklists. Things opens on this device and gives nothing back, so changes made there stay there.</p>
-        <div class="drow">
-          <button class="btn pri" id="s-things">Send to Things</button>
+        <p class="svd">The branch becomes a new Things project: its children become to-dos (or headings, when each has tasks of its own), with notes, deadlines, tags and checklists.</p>
+        <div class="step">
+          <div class="sth"><span class="sn">↗</span><b>Send</b></div>
+          <p class="fhint">Things opens on this device. It gives nothing back: changes made there stay there.</p>
+          <div class="acts"><button class="btn act pri" id="s-things"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span><b>Send to Things</b><small>A new project named after the branch</small></span></button></div>
         </div>
       </section>
       <section class="svc" id="sv-hook" data-svc="hook" style="--b:#ff4f00">
         <header class="svh"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><div><h4>Webhook</h4><span class="kind">Send · Zapier, Make, n8n, Slack…</span></div><span class="pill" data-pill="hook"></span></header>
-        <p class="dnote">Paste the URL of a Zapier "Catch Hook", a Make "Custom webhook", an n8n Webhook node or a Slack incoming webhook. The branch is sent as JSON, with a ready-made <code>text</code> line for chat apps.</p>
-        <label class="dlab">Webhook URL
-          <input type="url" id="s-hook" placeholder="https://hooks.zapier.com/hooks/catch/…" autocomplete="off" spellcheck="false">
-        </label>
-        <label class="chkl setrow"><span><b>Send events too</b><small>whenever a task is done or reopened</small></span><input type="checkbox" id="s-hookauto"></label>
-        <div class="drow">
-          <button class="btn pri" id="s-hooksend">Send to webhook</button>
-          <button class="btn ghost" id="s-hookforget">Forget</button>
+        <p class="svd">The branch goes as JSON to the address you enter, with a ready-made <code>text</code> line for chat apps.</p>
+        <div class="step">
+          <div class="sth"><span class="sn">1</span><b>Where to send</b><span class="sta"><button class="btn ghost sm" id="s-hookforget">Forget</button></span></div>
+          <div class="field">
+            <div class="flab"><label for="s-hook">Webhook URL</label></div>
+            <input type="url" id="s-hook" placeholder="https://hooks.zapier.com/hooks/catch/…" autocomplete="off" spellcheck="false">
+            <p class="fhint">A Zapier "Catch Hook", a Make "Custom webhook", an n8n Webhook node or a Slack incoming webhook.</p>
+          </div>
+          <label class="chkl setrow"><span><b>Send events too</b><small>whenever a task is done or reopened</small></span><input type="checkbox" id="s-hookauto"></label>
+        </div>
+        <div class="step">
+          <div class="sth"><span class="sn">2</span><b>Send</b></div>
+          <div class="acts"><button class="btn act pri" id="s-hooksend"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg><span><b>Send to webhook</b><small>This branch, as JSON</small></span></button></div>
         </div>
       </section>
       </div>
@@ -4252,10 +4333,13 @@ function renderSend() {
     (selected ? ' (the selected branch).' : ' (the current tree; select a node to send only its branch).') +
     ' Sending again updates what was sent before.';
   $('#s-ginfo').textContent = supported
-    ? 'A task list kept in step with the branch both ways: titles, done, due dates and notes, with one level of subtasks there. You sign in with your Google account in a small window.'
+    ? (gsend.cfg.connected ? 'Signed in. ToDoTree only sees your task lists and its own calendar.' : 'A small Google window asks you to allow ToDoTree; it only sees your task lists and its own calendar.')
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
   const cid = $('#s-gcid'); if (document.activeElement !== cid) cid.value = gsend.cfg.clientId;
+  $('#s-ginfo').classList.toggle('warn', !supported);
   $('#s-own').hidden = !!HOST_GOOGLE_ID;
+  const gs = $('#s-gsign'); gs.textContent = gsend.cfg.connected ? 'Signed in with Google' : 'Sign in with Google';
+  gs.classList.toggle('done', !!gsend.cfg.connected); gs.disabled = !supported || send.busy || syncBusy;
   $('#s-gtasks').disabled = $('#s-gimport').disabled = $('#s-gcal').disabled = $('#s-gdo').disabled = !supported || send.busy || syncBusy;
   $('#s-gdisc').disabled = !gsend.cfg.connected || send.busy;
   const h = send.cfg.hook, hu = $('#s-hook');
@@ -4353,6 +4437,9 @@ function bindSend() {
     sendNavOn(cur);
   }, { passive: true });
   $('#s-gtasks').onclick = gtasksLink;
+  // step 1 on its own (the sync and import buttons also sign in when needed); the typed ID is read before any redraw
+  $('#s-gsign').onclick = async () => { if (!send.busy && !syncBusy && await googleSignIn()) setSend('Signed in with Google: sync a branch or import a list', 'ok'); };
+  $('#s-msign').onclick = async () => { if (!send.busy && !syncBusy && await msReady()) setSend('Signed in with Microsoft: sync a branch or import a list', 'ok'); };
   $('#s-gimport').onclick = gtasksLists;
   $('#s-gdo').onclick = () => { const o = $('#s-glist').selectedOptions[0]; $('#s-gpick').hidden = true; if (o) syncImport('gtasks', o.value, o.textContent, 'task'); };
   $('#s-gcal').onclick = () => sendTo('gcal');
@@ -6995,6 +7082,7 @@ function renderSvcState() {
     setPill(pill, st.err ? 'err' : '', st.links || st.conn, st.links ? branches(st.links) + ' synced' : k === 'hook' ? 'URL saved' : 'Connected',
       k === 'vault' || k === 'gcal' || k === 'hook' ? '' : 'Not connected');
     if (dot) dot.className = 'dot' + (st.err ? ' err' : st.links ? ' on' : st.conn ? ' conn' : '');
+    sec.classList.toggle('is-conn', st.conn);
   }
   const n = syncCfg.links.length; $('#s-navn').textContent = n || '';
 }
@@ -7023,10 +7111,12 @@ function renderSync() {
   $('#s-tforget').disabled = busy || !svcToken('todoist');
   const msOk = driveSupported(), mc = $('#s-mcid');
   $('#s-minfo').textContent = msOk
-    ? 'A To Do list kept in step with the branch both ways: titles, done, due dates, repeats, notes, importance and categories; the level under a task becomes its steps (a title and a tick). ' +
-      (msSignedIn() ? 'Signed in with Microsoft.' : 'You sign in with your Microsoft account in a small window.')
+    ? (msSignedIn() ? 'Signed in. The level under a task becomes its steps (a title and a tick).' : 'A small Microsoft window asks you to allow ToDoTree; it only sees your To Do lists.')
     : 'Microsoft sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
+  $('#s-minfo').classList.toggle('warn', !msOk);
   $('#s-mown').hidden = !!HOST_MS_ID;
+  const ms = $('#s-msign'); ms.textContent = msSignedIn() ? 'Signed in with Microsoft' : 'Sign in with Microsoft';
+  ms.classList.toggle('done', msSignedIn()); ms.disabled = !msOk || busy;
   if (document.activeElement !== mc && !mc.dataset.draft) mc.value = msCfg().clientId || '';
   $('#s-mredir').textContent = msRedirect();
   $('#s-mlink').disabled = $('#s-mimport').disabled = $('#s-mdo').disabled = !msOk || busy;
@@ -7055,8 +7145,9 @@ function renderSync() {
   $('#s-jgetid').disabled = $('#s-jprojs').disabled = $('#s-jlink').disabled = $('#s-jimport').disabled = $('#s-jdo').disabled = busy;
   $('#s-jforget').disabled = busy || !Object.keys(jrCfg()).length;
   $('#s-vinfo').textContent = vaultSupported()
-    ? 'The branch becomes a list in a Markdown file of your Obsidian vault or Logseq graph, kept in step both ways: titles, done, due dates, repeats, notes, priority and tags, nested to any depth. Pick or make the file in the vault\'s folder; the app adds an ID to each item to recognise it.'
+    ? 'Pick or make the file inside the vault or graph folder. ToDoTree adds a short ID to each item to recognise it.'
     : 'Syncing with a file needs Chrome, Edge or another Chromium browser, which let a page read and write a file you pick.';
+  $('#s-vinfo').classList.toggle('warn', !vaultSupported());
   $('#s-vlink').disabled = $('#s-vimport').disabled = $('#s-vfmt').disabled = busy || !vaultSupported();
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);

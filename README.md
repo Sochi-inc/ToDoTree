@@ -202,18 +202,19 @@ Calendar API** enabled. The ids of what was sent and the webhook URL are kept in
 ## Sync with other apps
 
 Some apps can stay **in sync both ways** with a branch: what you add, complete, rename, move, reorder or delete on
-either side shows up on the other, together with dates, repeats, notes, priority and tags. Open **Sync**:
+either side shows up on the other, together with dates, repeats, notes, priority and tags. Open **Sync**: each service has a card
+with what stays in step, then **1 · Connect** (sign in, or paste a token: the link next to the field opens the page
+that gives it) and **2 · Sync** (sync the selected branch, or import from the service).
 
-- **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch with
-  Todoist** (it makes a project named after the branch) or **Import a project…** (it becomes a new tree). Works from a
+- **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch** (it makes a project named after the branch) or **Import a project** (it becomes a new tree). Works from a
   `file://` page too.
-- **Google Tasks**: **Sync this branch with Google Tasks** makes a task list named after the branch; **Import a
-  list…** turns a list into a new tree. Its children are tasks and everything under them their subtasks (Google Tasks
+- **Google Tasks**: **Sync this branch** makes a task list named after the branch; **Import a
+  list** turns a list into a new tree. Its children are tasks and everything under them their subtasks (Google Tasks
   has one level of subtasks: deeper nodes keep their place here). Titles, done state, due dates and notes are synced;
   priority, tags and repeats stay here. It needs Google sign-in (above); a sync in the background uses the sign-in
   while it lasts (an hour), then **Sync now** asks Google again.
-- **Microsoft To Do**: **Sync this branch with Microsoft To Do** makes a list named after the branch; **Import a
-  list…** turns a list into a new tree. Its children are tasks and everything under them their steps. Tasks keep
+- **Microsoft To Do**: **Sync this branch** makes a list named after the branch; **Import a
+  list** turns a list into a new tree. Its children are tasks and everything under them their steps. Tasks keep
   titles, done state, due dates, repeats (every day, week or month), notes, importance (High and Medium priority are
   "important" there, Low is low importance) and categories (= tags); steps only a title and a tick. To Do has no order
   an app can set, so the order here is kept, and a task moved under another task (or a step to another task) is made
@@ -221,41 +222,40 @@ either side shows up on the other, together with dates, repeats, notes, priority
   syncs in the background, then **Sync now** asks again. It needs the page served over https (or `npm start`) and a
   Microsoft app ID, set up once by whoever hosts the copy ([SELF-HOSTING.md](SELF-HOSTING.md)). A repeating task
   completed in To Do comes back as done, with the next one as a new task, as To Do makes it.
-- **Trello**: **Sync this branch with Trello** makes a board named after the branch; **Import a board…** turns a
+- **Trello**: **Sync this branch** makes a board named after the branch; **Import a board** turns a
   board into a new tree. The branch's children become lists, theirs cards, and everything under a card the items of
   its checklist. Cards keep titles, done state (the card's *complete* tick), due dates, descriptions (= notes) and
   labels (= tags); lists keep only their title and checklist items a title and a tick. The order is synced both ways,
   a card can move between lists, and anything else that changes level is made again in its new place. Deleted here,
   a list or card is archived in Trello (so it can be restored); archived in Trello, it is deleted here. Paste a token
-  for your Trello account: **Get a token…** opens the Trello page that gives it. A copy hosted by someone else
+  for your Trello account: **Get a token** opens the Trello page that gives it. A copy hosted by someone else
   usually has a Trello API key set up ([SELF-HOSTING.md](SELF-HOSTING.md)); otherwise enter the key of a Power-Up of
   your own. Works from a `file://` page too.
 - **Asana**: paste a personal access token (Asana → *My settings → Apps → Developer apps*, or the
-  [developer console](https://app.asana.com/0/my-apps)), then **Sync this branch with Asana** (it makes a project
-  named after the branch, in your first workspace) or **Import a project…**. Its children are the project's tasks and
+  [developer console](https://app.asana.com/0/my-apps)), then **Sync this branch** (it makes a project
+  named after the branch, in your first workspace) or **Import a project**. Its children are the project's tasks and
   everything under them subtasks, to any depth. Titles, done state, due dates, notes and tags (Asana tags) are synced,
   and priority too when the project has a *Priority* drop-down field (High, Medium, Low); repeats stay here. Sections
   are left as they are: new tasks go to the end of the project. A task deleted here goes to Asana's trash. Works from
   a `file://` page too.
 - **Linear**: paste a personal API key (Linear → *Settings → Security & access → Personal API keys*), then **Sync
-  this branch with Linear** (it makes a project named after the branch, in your first team) or **Import a
-  project…**. Its children are the project's issues and everything under them sub-issues, to any depth. Titles, done
+  this branch** (it makes a project named after the branch, in your first team) or **Import a
+  project**. Its children are the project's issues and everything under them sub-issues, to any depth. Titles, done
   state (a completed or canceled issue is done; done here moves it to the team's first *Done* state, reopened to
   *Todo*), due dates, descriptions, priority (Urgent and High are High here) and labels are synced; repeats stay
   here. Issues Linear archives stay in the tree; a node deleted here goes to Linear's trash. Works from a `file://`
   page too.
 - **GitHub**: paste a personal access token (a [fine-grained one](https://github.com/settings/personal-access-tokens/new)
   for your repositories with *Issues: read and write*, or a classic one with the `repo` scope), then **Choose a
-  repository…** and **Sync this branch here** (it makes an issue named after the branch) or **Import an issue…**.
+  repository** and **Sync this branch here** (it makes an issue named after the branch) or **Import an issue…**.
   Its children are the issue's sub-issues, and everything under them their sub-issues, as deep as GitHub allows
   (eight levels: deeper nodes join their ancestor there). Titles, done state (closed), descriptions and labels are
   synced; due dates, repeats and priority stay here. Sub-issues from other repositories of the same owner are synced
   too. GitHub lets only admins delete issues, so a node deleted here is taken out of its parent there and closed as
   *not planned*. Works from a `file://` page too.
 - **Jira** (Cloud): make an [API token with scopes](https://id.atlassian.com/manage-profile/security/api-tokens)
-  for Jira (`read:jira-work`, `write:jira-work`, `read:jira-user`), then enter your site, its ID (**Get the site
-  ID…** opens the page that shows it: copy the `cloudId`), your account's email and the token. **Choose a
-  project…**, then **Sync this branch here** (it makes an epic named after the branch) or **Import an epic…**. The
+  for Jira (`read:jira-work`, `write:jira-work`, `read:jira-user`), then enter your site, its ID (**Find it**, next to the Site ID field, opens the page that shows it: copy the `cloudId`), your account's email and the token. **Choose a
+  project**, then **Sync this branch here** (it makes an epic named after the branch) or **Import an epic…**. The
   level under the branch becomes the epic's issues (Tasks), the next one their sub-tasks; deeper nodes become
   sub-tasks of their ancestor there. Summaries, done state (through the workflow's transitions), due dates,
   descriptions, priority (Highest and High are High here, Low and Lowest Low; Medium, Jira's default, is no priority)
@@ -264,8 +264,8 @@ either side shows up on the other, together with dates, repeats, notes, priority
   *Delete issues* permission. Works from a `file://` page too.
 - **Obsidian** and **Logseq**: the branch becomes a list in a Markdown file of your vault or graph, kept in step
   both ways, nested to any depth, with titles, done state, due dates, repeats (every day, week or month), notes (the
-  lines under an item), priority and tags. Choose the format, then **Sync this branch to a file…** (pick or make the
-  file in the vault's folder) or **Import a file…**. Obsidian items use the Tasks plugin's format
+  lines under an item), priority and tags. Choose the format, then **Sync this branch to a file** (pick or make the
+  file in the vault's folder) or **Import a file**. Obsidian items use the Tasks plugin's format
   (`- [ ] Title #tag ⏫ 🔁 every week 📅 2026-06-01 ^tdt-ab12cd`); Logseq blocks use `TODO`/`DONE`, `[#A]`, `#tags`,
   `DEADLINE:` and an `id::` property. The ID at the end of each item (Obsidian hides block IDs when reading) is how
   the sync recognises it; items without one get one. What is before and after the list stays, and so do other Tasks
@@ -276,7 +276,7 @@ either side shows up on the other, together with dates, repeats, notes, priority
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
   secret, open a Notion page and add the integration under **••• → Connections**, then paste the secret and the page
-  link in the dialog. **Sync this branch with Notion** makes a page inside that page; **Import this page** turns the
+  link in the dialog. **Sync this branch** makes a page inside that page; **Import this page** turns the
   to-dos of that page into a new tree. Blocks other than to-dos are left alone. Notion cannot move blocks, so a task
   moved in this app is made again in its new place (Notion comments on it stay with the old one).
 

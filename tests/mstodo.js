@@ -165,6 +165,9 @@ function fakeTodo(login) {
     Object.assign(find('Release'), { due: '2026-06-01', rep: 'w', tags: ['launch'], note: 'Ship it' });
   });
   await page.fill('#s-mcid', APP_ID);
+  await page.click('#s-msign'); await waitStatus(/^(Signed in|Could not|Microsoft|The Microsoft)/);
+  log(/^Signed in with Microsoft/.test(await status()) && await page.textContent('#s-msign') === 'Signed in with Microsoft' && await page.$eval('#sv-mstodo', e => e.classList.contains('is-conn')),
+    'step 1 of the card: "Sign in with Microsoft" on its own');
   await page.click('#s-mlink'); await waitStatus(/^(Synced|Could not|Microsoft|The Microsoft)/);
   log(/^Synced with Microsoft To Do: the list "Process: product development"/.test(await status()), 'status: ' + await status());
   log(login.grants.join() === 'authorization_code', 'one sign-in: an authorization code checked against its PKCE challenge, no secret');
