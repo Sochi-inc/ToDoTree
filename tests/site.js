@@ -105,7 +105,7 @@ window.google = { accounts: { oauth2: {
   const serve = spawn(process.execPath, [nodePath.join(root, 'tools', 'serve.js')], { env: { ...process.env, PORT: String(SERVE_PORT), GOOGLE_CLIENT_ID: HOST_ID, BACKUP_DIR: '' }, stdio: 'ignore' });
   try {
     let body = '';
-    for (let i = 0; i < 50 && !body; i++) { try { body = await (await fetch('http://localhost:' + SERVE_PORT + '/')).text(); } catch (e) { await wait(100); } }
+    for (let i = 0; i < 300 && !body.includes('</html>'); i++) { try { body = await (await fetch('http://localhost:' + SERVE_PORT + '/')).text(); } catch (e) { await wait(100); } }   // up to 30 s on a busy machine
     log(body.includes('content="' + HOST_ID + '"') && body.includes('<link rel="manifest" href="manifest.webmanifest">'), 'npm start fills in GOOGLE_CLIENT_ID and the manifest link');
     const priv = await fetch('http://localhost:' + SERVE_PORT + '/privacy.html');
     log(priv.status === 200 && /text\/html/.test(priv.headers.get('content-type')), 'npm start serves the privacy policy too');

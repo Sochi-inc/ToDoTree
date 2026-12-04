@@ -5350,7 +5350,7 @@ async function syncLink(link, manual) {
 
 async function syncAll(manual) {
   if (syncBusy || !syncCfg.links.some(l => !l.broken)) return;
-  if (!manual && (document.hidden || !navigator.onLine || !syncIdle())) return;
+  if (!manual && (!syncCfg.auto || document.hidden || !navigator.onLine || !syncIdle())) return;   // a timer set before "Sync automatically" was turned off does nothing
   if (manual) finishEdit(true);
   syncBusy = true; renderSync();
   const run = async () => {
@@ -8281,8 +8281,9 @@ function bindClipboard() {
 function bindUI() {
   buildSwatches(); bindCard(); bindDrive(); bindDropbox(); bindSend(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard(); bindFonts(); bindDock();
   $('#crumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFocus(b.dataset.id || null); });
-  $('#k-theirs').onclick = () => adoptStored('Loaded the version from the other tab: Ctrl+Z brings yours back', true);
-  $('#k-mine').onclick = () => {
+  $('#k-theirs').onclick = e => { e.currentTarget.blur(); adoptStored('Loaded the version from the other tab: Ctrl+Z brings yours back', true); };   // the keys go back to the tree
+  $('#k-mine').onclick = e => {
+    e.currentTarget.blur();
     const o = readRev(); if (o) baseRev = Math.max(baseRev, o.rev);
     conflict = false; $('#conflict').hidden = true; save(); toast('This version was saved');
   };

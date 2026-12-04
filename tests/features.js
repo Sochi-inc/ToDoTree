@@ -397,7 +397,8 @@ async function newPage(ctx, errors, tag) {
     await a.waitForSelector('#conflict:not([hidden])', { timeout: 5000 }).catch(() => {});
     await a.click('#k-theirs'); await a.waitForTimeout(400);
     log(!!(await ha.find('Saved by B')) && !(await ha.find('Unsaved in A')), '"Load the other version" shows what the other tab saved');
-    await a.keyboard.press('Control+z'); await a.waitForTimeout(300);
+    await a.keyboard.press('Control+z');
+    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'Unsaved in A'), null, { timeout: 5000 }).catch(() => {});
     log(!!(await ha.find('Unsaved in A')), 'and Ctrl+Z brings back what was on screen');
     log(errs.length === 0, 'no console errors (two tabs)' + (errs.length ? ': ' + errs.join(' ; ') : ''));
     await ctx.close();

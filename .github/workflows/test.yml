@@ -16,8 +16,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Uses the Chrome already installed on the runner (channel "chrome", see tests/browser.js)
+      # Uses the Chrome already installed on the runner (channel "chrome", see tests/browser.js).
+      # Three suites at a time: each runs its own browser, and more than that on the runner's 4 cores made timings flaky.
       - run: npm test
+        env:
+          TEST_JOBS: 3
 
   browsers:
     name: ${{ matrix.browser }} (main scenario, features, fuzz)            # the phone suite runs too; the name is a required check
