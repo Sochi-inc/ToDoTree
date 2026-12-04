@@ -260,6 +260,17 @@ positions). A card to another list is a `PUT idList`; a node that changes kind, 
 again (`rids`) and the old one archived; the children of a node made again follow it. Deletes archive lists and
 cards (`closed`) and delete items. 401 → `auth` error (key or token), 429 waits. `push` gets the pull result (`R`)
 for the cards' current labels and checklists. `tests/trello.js` fakes the API (checks the header, JSON, positions).
+Asana adapter (REST API 1.0, `{ data }` bodies, `Bearer` personal access token in `svc.asana`): `maxDepth` Infinity,
+`fields` text, done, due (`due_on`), note (`notes`), prio, tags. Pull: the project (with its custom field settings),
+its tasks (`asAll()` follows `next_page.offset`), then subtasks level by level for tasks with `num_subtasks`, five
+requests at a time; a subtask that is also in the project counts as a subtask. Priority ↔ an enum custom field named
+"Priority" (`asPrio()`: options starting with High/Medium/Low), top-level tasks only; without it, and for subtasks,
+prio and repeat are read back from `base.r`. Tags ↔ workspace tags by `cleanTag` name (listed once per push, missing
+ones made), `addTag`/`removeTag` for the difference. Push walks `ops.groups`: new tasks are made at the end
+(`POST /tasks` with `projects`, or `/tasks/{id}/subtasks`); tasks out of place (`trPlace()` keys) go after their
+predecessor with `addProject` (top level) or `setParent` (subtasks) and `insert_after`/`insert_before`; a move out of
+a parent is `setParent null` + `addProject`, into one `setParent` + `removeProject`. Deletes are `DELETE /tasks`
+(Asana's trash). Sections are not mirrored. 401 → `auth`, 429 waits for `Retry-After`. `tests/asana.js`.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the

@@ -21,6 +21,7 @@
     "test:gtasks": "node tests/gtasks.js",
     "test:mstodo": "node tests/mstodo.js",
     "test:trello": "node tests/trello.js",
+    "test:asana": "node tests/asana.js",
     "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",

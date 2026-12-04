@@ -567,7 +567,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -772,6 +772,20 @@ body.picking #stage{cursor:crosshair}
     <div class="drow" id="s-rpick" hidden>
       <select id="s-rboard" aria-label="Trello board"></select>
       <button class="btn pri" id="s-rdo">Import</button>
+    </div>
+    <h4 class="dsec">Asana: two-way sync</h4>
+    <p class="dnote">Keeps a branch and an Asana project in step both ways: tasks and subtasks (to any depth) with titles, done, due dates, notes, tags, and priority when the project has a "Priority" field. Make a personal access token in the <a href="https://app.asana.com/0/my-apps" target="_blank" rel="noopener">Asana developer console</a> (My settings → Apps → Developer apps) and paste it here.</p>
+    <label class="dlab">Personal access token
+      <input type="password" id="s-atok" placeholder="2/1234…:abcd…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="drow">
+      <button class="btn pri" id="s-alink">Sync this branch with Asana</button>
+      <button class="btn" id="s-aimport">Import a project…</button>
+      <button class="btn" id="s-aforget">Forget</button>
+    </div>
+    <div class="drow" id="s-apick" hidden>
+      <select id="s-aproj" aria-label="Asana project"></select>
+      <button class="btn pri" id="s-ado">Import</button>
     </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
@@ -3394,7 +3408,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -4579,6 +4593,199 @@ async function trelloBoards() {
   finally { send.busy = false; renderSend(); }
 }
 
+/* ---------- Asana ----------
+   An Asana project per synced branch: its children are the project's tasks, everything under them their subtasks, to
+   any depth (Asana nests subtasks). A task holds the title, done state, due date (due_on), note (notes, plain text) and
+   tags (Asana tags of the workspace, by name; missing ones are made); priority goes to the project's "Priority" field
+   when it has one (a drop-down whose options start with High, Medium, Low), otherwise it stays here, as do repeats and
+   the priority of subtasks (they have no project fields). Sections are not synced: new tasks go to the end of the
+   project, tasks keep their section in Asana. Order: tasks are put after their new predecessor (addProject or
+   setParent with insert_after), only those that are out of place. Deleted here: deleted there (Asana keeps it in the
+   trash for 30 days).
+   Sign-in: a personal access token (Asana → My settings → Apps → developer console), which each user pastes: Asana's
+   sign-in for apps needs a client secret. It is kept in trees:sync (svc.asana). Asana answers pages of any origin. */
+const ASANA = 'https://app.asana.com/api/1.0';
+const asTokenOk = t => /^[^\s]{20,300}$/.test(t);
+const asEnc = encodeURIComponent;
+async function asReq(method, path, data) {
+  const headers = { Authorization: 'Bearer ' + ((syncCfg.svc.asana || {}).token || '') };
+  if (data) headers['Content-Type'] = 'application/json';
+  for (let i = 0; ; i++) {
+    const res = await fetch(ASANA + path, { method, headers, ...(data ? { body: JSON.stringify({ data }) } : {}) });
+    if (res.status === 429 && i < 4) { await new Promise(r => setTimeout(r, Math.min(30, +res.headers.get('Retry-After') || 2) * 1000)); continue; }
+    let o = null; try { o = await res.json(); } catch (e) { /* empty */ }
+    if (res.status === 401) throw Object.assign(new Error('Asana did not accept the token: make a new personal access token in the Asana developer console and paste it'), { auth: true });
+    if (!res.ok) { const why = o && o.errors && o.errors[0] ? o.errors[0].message : ''; throw Object.assign(new Error('Asana answered ' + res.status + (why ? ': ' + why : '')), { status: res.status }); }
+    return o || {};
+  }
+}
+async function asAll(path) {                                     // every page of a list
+  const out = []; let off = '';
+  do {
+    const o = await asReq('GET', path + (path.includes('?') ? '&' : '?') + 'limit=100' + (off ? '&offset=' + asEnc(off) : ''));
+    out.push(...(o.data || [])); off = o.next_page && o.next_page.offset || '';
+  } while (off);
+  return out;
+}
+const AS_TASK = 'name,completed,due_on,notes,tags.name,num_subtasks,custom_fields.gid,custom_fields.enum_value.gid';
+const AS_LEVEL = [[3, /^(high|urgent|p1\b)/i], [2, /^(medium|normal|p2\b)/i], [1, /^(low|p3\b)/i]];
+// The project's priority field: { field, opt: prio -> option gid, of: option gid -> prio }, or null
+const asPrio = proj => {
+  const s = (proj.custom_field_settings || []).map(x => x.custom_field).find(f => f && f.resource_subtype === 'enum' && /^priority$/i.test(String(f.name || '').trim()));
+  if (!s) return null;
+  const opt = {}, of = {};
+  for (const o of (s.enum_options || []).filter(o => o.enabled !== false)) {
+    const lv = (AS_LEVEL.find(([, re]) => re.test(String(o.name || '').trim())) || [0])[0];
+    if (lv) { of[o.gid] = lv; if (!opt[lv]) opt[lv] = o.gid; }
+  }
+  return { field: s.gid, opt, of };
+};
+// A task in the shared vocabulary; pr: the priority field (top-level tasks only), br: what the last sync saw there
+const asFields = (t, pr, br) => {
+  let prio = br ? br.prio || 0 : 0;
+  if (pr) { const v = (t.custom_fields || []).find(c => c.gid === pr.field), g = v && v.enum_value ? v.enum_value.gid : ''; prio = g ? pr.of[g] || 0 : 0; }
+  return { text: String(t.name || '').trim() || 'Untitled', done: !!t.completed, due: /^\d{4}-\d{2}-\d{2}$/.test(t.due_on || '') ? t.due_on : '',
+    rep: br ? br.rep || '' : '', note: String(t.notes || '').replace(/\r\n?/g, '\n').trim(), prio, tags: (t.tags || []).map(x => cleanTag(x.name)).filter(Boolean).join(' ') };
+};
+syncAdapters.asana = {
+  name: 'Asana', maxDepth: Infinity, fields: ['text', 'done', 'due', 'note', 'prio', 'tags'],
+  async projects() {
+    const ws = await asAll('/workspaces?opt_fields=name'), out = [];
+    for (const w of ws) for (const p of await asAll('/projects?workspace=' + asEnc(w.gid) + '&archived=false&opt_fields=name')) out.push({ id: p.gid, name: (ws.length > 1 ? w.name + ' · ' : '') + p.name });
+    return out;
+  },
+  async create(name) {                                           // in the first workspace (and the first team of an organization)
+    const ws = (await asAll('/workspaces?opt_fields=name,is_organization'))[0];
+    if (!ws) throw new Error('this Asana account has no workspace');
+    const d = { name, workspace: ws.gid, default_view: 'list' };
+    if (ws.is_organization) { const t = (await asAll('/users/me/teams?workspace=' + asEnc(ws.gid) + '&opt_fields=name'))[0]; if (t) d.team = t.gid; }
+    return (await asReq('POST', '/projects', d)).data.gid;
+  },
+  async pull(link) {
+    let proj;
+    try { proj = (await asReq('GET', '/projects/' + asEnc(link.remote) + '?opt_fields=name,archived,workspace,custom_field_settings.custom_field.name,custom_field_settings.custom_field.resource_subtype,custom_field_settings.custom_field.enum_options.name,custom_field_settings.custom_field.enum_options.enabled')).data; }
+    catch (e) { if (gone(e)) return { gone: 'the Asana project was deleted' }; throw e; }
+    if (proj.archived) return { gone: 'the Asana project was archived' };
+    const pr = asPrio(proj), byRid = new Map(Object.values(link.base).map(b => [b.rid, b])), items = new Map(), tags = new Map();
+    const add = (t, p, o, top) => { const b = byRid.get(t.gid); items.set(t.gid, { p, o, f: asFields(t, top ? pr : null, b && b.r) }); tags.set(t.gid, t.tags || []); };
+    const top = await asAll('/projects/' + asEnc(link.remote) + '/tasks?opt_fields=' + AS_TASK);
+    top.forEach((t, i) => add(t, '', i, true));
+    const seen = new Set(top.map(t => t.gid));
+    let level = top.filter(t => t.num_subtasks > 0);
+    for (let guard = 0; level.length && guard < 50; guard++) {  // subtasks level by level, a few requests at a time
+      const next = [];
+      for (let i = 0; i < level.length; i += 5) await Promise.all(level.slice(i, i + 5).map(async t => {
+        (await asAll('/tasks/' + asEnc(t.gid) + '/subtasks?opt_fields=' + AS_TASK)).forEach((s, k) => {
+          add(s, t.gid, k, false);                               // also in the project: it counts as a subtask
+          if (s.num_subtasks > 0 && !seen.has(s.gid)) { seen.add(s.gid); next.push(s); }
+        });
+      }));
+      level = next;
+    }
+    return { items, title: proj.name, asana: { ws: proj.workspace && proj.workspace.gid, pr, tags } };
+  },
+  async push(link, token, ops, ridOf, R) {
+    const A = R.asana, P = link.remote, created = new Map(), failed = new Set();
+    const rid = id => created.get(id) || ridOf(id);
+    const run = async (id, fn) => { try { await fn(); } catch (e) { if (e.auth) throw e; failed.add(id); } };   // tried again next time
+    let wsTags = null;
+    const tagGid = async name => {
+      if (!wsTags) wsTags = await asAll('/workspaces/' + asEnc(A.ws) + '/tags?opt_fields=name');
+      let t = wsTags.find(x => cleanTag(x.name).toLowerCase() === name.toLowerCase());
+      if (!t) { t = (await asReq('POST', '/workspaces/' + asEnc(A.ws) + '/tags', { name })).data; wsTags.push(t); }
+      return t.gid;
+    };
+    const tagGids = async s => { const out = []; for (const t of s ? s.split(' ') : []) { const g = await tagGid(t); if (!out.includes(g)) out.push(g); } return out; };
+    const body = (f, top) => {
+      const d = {};
+      if ('text' in f) d.name = f.text;
+      if ('done' in f) d.completed = !!f.done;
+      if ('due' in f) d.due_on = f.due || null;
+      if ('note' in f) d.notes = f.note || '';
+      if ('prio' in f && top && A.pr) d.custom_fields = { [A.pr.field]: A.pr.opt[f.prio] || null };
+      return d;
+    };
+    const setTags = async (r, want) => {
+      const have = (A.tags.get(r) || []).map(t => t.gid), g = await tagGids(want);
+      for (const x of g) if (!have.includes(x)) await asReq('POST', '/tasks/' + asEnc(r) + '/addTag', { tag: x });
+      for (const x of have) if (!g.includes(x)) await asReq('POST', '/tasks/' + asEnc(r) + '/removeTag', { tag: x });
+    };
+    const make = async (p, f) => {
+      const d = body(f, !p); for (const k in d) if (d[k] == null) delete d[k];
+      if (f.tags) d.tags = await tagGids(f.tags);
+      if (!p) return (await asReq('POST', '/tasks', { ...d, projects: [P] })).data.gid;
+      const pr = rid(p); if (!pr) throw new Error('its parent is not there');
+      return (await asReq('POST', '/tasks/' + asEnc(pr) + '/subtasks', d)).data.gid;
+    };
+    const near = (ids, i) => {                                   // where it goes: after the one before it, else before the next
+      for (let k = i - 1; k >= 0; k--) { const r = rid(ids[k]); if (r) return { insert_after: r }; }
+      for (let k = i + 1; k < ids.length; k++) { const r = rid(ids[k]); if (r) return { insert_before: r }; }
+      return {};
+    };
+    const put = (r, p, at) => p ? asReq('POST', '/tasks/' + asEnc(r) + '/setParent', { parent: rid(p), ...at }) : asReq('POST', '/tasks/' + asEnc(r) + '/addProject', { project: P, ...at });
+    if (ops.title != null) await run('', () => asReq('PUT', '/projects/' + asEnc(P), { name: ops.title }));
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    for (const d of ops.done) upd.set(d.id, { ...(upd.get(d.id) || {}), done: d.done });
+    const reorder = new Set(ops.orders.map(g => g.p));
+    for (const [p, ids] of ops.groups) {                         // parents first
+      const cur = id => { if (creates.has(id) || moves.has(id)) return null; const it = R.items.get(ridOf(id)); return it && it.p === (p ? ridOf(p) : '') ? it.o : null; };
+      const place = reorder.has(p) ? trPlace(ids, cur) : new Map();   // the ones out of place
+      for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        if (creates.has(id)) {
+          await run(id, async () => {
+            created.set(id, await make(p, creates.get(id).f));    // made at the end
+            if (place.has(id) && ids.slice(i + 1).some(x => !creates.has(x))) await put(created.get(id), p, near(ids, i));
+          });
+          continue;
+        }
+        const r = ridOf(id); if (!r) continue;
+        const f = upd.get(id) || {};
+        await run(id, async () => {
+          if (moves.has(id)) {
+            const wasTop = (R.items.get(r) || {}).p === '';
+            if (!p && !wasTop) await asReq('POST', '/tasks/' + asEnc(r) + '/setParent', { parent: null });
+            await put(r, p, near(ids, i));
+            if (p && wasTop) await asReq('POST', '/tasks/' + asEnc(r) + '/removeProject', { project: P });
+          } else if (place.has(id)) await put(r, p, near(ids, i));
+          const d = body(f, !p);
+          if (Object.keys(d).length) await asReq('PUT', '/tasks/' + asEnc(r), d);
+          if ('tags' in f) await setTags(r, f.tags);
+        });
+      }
+    }
+    for (const id of ops.deletes) await run(id, async () => { try { await asReq('DELETE', '/tasks/' + asEnc(ridOf(id))); } catch (e) { if (!gone(e)) throw e; } });
+    return { created, failed };
+  }
+};
+function asanaSetToken() {
+  const v = $('#s-atok').value.trim();
+  if (v && !asTokenOk(v)) { setSend('Paste the whole Asana personal access token, as the developer console shows it', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.asana = { ...(syncCfg.svc.asana || {}), token: v }; saveSyncCfg();
+  delete $('#s-atok').dataset.draft;
+  return true;
+}
+function asanaReady() {
+  if (!asanaSetToken()) return false;
+  if (!svcToken('asana')) { setSend('Paste your Asana personal access token first', 'err'); return false; }
+  return true;
+}
+async function asanaLink() {
+  if (send.busy || syncBusy || !asanaReady()) return;
+  await syncLinkBranch('asana', top => syncAdapters.asana.create(top.text),
+    top => 'Synced with Asana: the project "' + top.text + '" now follows this branch, and the other way round');
+}
+async function asanaProjects() {
+  if (send.busy || syncBusy || !asanaReady()) return;
+  send.busy = true; setSend('Reading your Asana projects…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'asana').map(l => l.remote));
+    syncPicker('#s-apick', '#s-aproj', (await syncAdapters.asana.projects()).filter(p => !linked.has(p.id)), 'project');
+  } catch (e) { setSend('Could not read the projects: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -4645,6 +4852,10 @@ function renderSync() {
   if (document.activeElement !== rt && !rt.dataset.draft) rt.value = trCfg().token || '';
   $('#s-rget').disabled = $('#s-rlink').disabled = $('#s-rimport').disabled = $('#s-rdo').disabled = busy;
   $('#s-rforget').disabled = busy || !(trCfg().token || trCfg().key);
+  const at = $('#s-atok');
+  if (document.activeElement !== at && !at.dataset.draft) at.value = svcToken('asana');
+  $('#s-alink').disabled = $('#s-aimport').disabled = $('#s-ado').disabled = busy;
+  $('#s-aforget').disabled = busy || !svcToken('asana');
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -4720,6 +4931,15 @@ function bindSync() {
   $('#s-mout').onclick = mstodoSignOut;
   $('#s-mcid').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-rget').onclick = trelloGetToken;
+  $('#s-alink').onclick = asanaLink;
+  $('#s-aimport').onclick = asanaProjects;
+  $('#s-ado').onclick = () => { const o = $('#s-aproj').selectedOptions[0]; $('#s-apick').hidden = true; if (o) syncImport('asana', o.value, o.textContent.replace(/^.* · /, ''), 'task'); };
+  $('#s-aforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.asana; saveSyncCfg(); delete $('#s-atok').dataset.draft;
+    setSend('The Asana token was removed from this browser: its projects stop syncing until you paste it again.', '');
+  };
+  $('#s-atok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
+  $('#s-atok').addEventListener('change', () => { if (asanaSetToken()) renderSend(); });
   $('#s-rlink').onclick = trelloLink;
   $('#s-rimport').onclick = trelloBoards;
   $('#s-rdo').onclick = () => { const o = $('#s-rboard').selectedOptions[0]; $('#s-rpick').hidden = true; if (o) syncImport('trello', o.value, o.textContent, 'item'); };
