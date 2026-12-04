@@ -6,8 +6,8 @@ sharing or syncing.
 
 ## Constraints
 - **A single `index.html` file** with HTML + CSS + JS: no build, no framework, no CDN.
-- **Offline and local**: no network calls, with two exceptions: the optional Google Drive backup and *Send to other
-  apps*, which only talk to Google after the user connects them. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
+- **Offline and local**: no network calls, with two exceptions: the optional Google Drive and Dropbox backups and
+  *Send to other apps*, which only talk to those services after the user connects them. Data lives in `localStorage` (key `trees:v1`; the legacy key `alberi:v1`
   written by earlier versions is still read and migrated) and in IndexedDB (see *Storage and tabs*).
 - **Automatic** saving (350 ms debounce) plus exports and backups so data is never lost.
 - English UI. Node text is always written with `textContent` (never `innerHTML`) for safety.
@@ -166,6 +166,18 @@ Restore goes through `normalize()` and `commit()`, so it can be undone. `npm sta
 `index.html` on http://localhost:5173 because Google sign-in does not work from `file://`.
 `tests/drive.js` replaces Google with Playwright routes (a stub of the sign-in script and an in-memory Drive).
 
+## Dropbox backup
+Section "DROPBOX BACKUP", next to the Drive one and built the same way (`#dropbox` button, `#dbxd` dialog with `x-`
+ids, `dbxScheduleBackup()` from `save()`, `applyBackup()` shared with Drive for restores). Sign-in is OAuth 2.0 with
+PKCE in a popup, as for Microsoft: `www.dropbox.com/oauth2/authorize` with `token_access_type=offline`, the code
+exchanged at `api.dropboxapi.com/oauth2/token` with the verifier and the app key (no secret); the popup comes back to
+the page with `state=todotree-dbx-…`, which the script in `<head>` recognises so the app does not start there. The
+refresh token does not expire, so automatic backups renew the access token without a window; a 401 renews once, a
+failed renewal clears the tokens (`auth`). Files: `POST content.dropboxapi.com/2/files/upload` (`Dropbox-API-Arg`
+`{path: '/todotree-backup.json', mode: 'overwrite'}`, octet-stream) and `files/download` (409 `path/not_found` = no
+backup yet). Settings and tokens in `localStorage` key `trees:dropbox`; `HOST_DROPBOX_KEY` comes from
+`<meta name="todotree-dropbox-app-key">` (`DROPBOX_APP_KEY`). `tests/dropbox.js`.
+
 ## Send to other apps
 Section "SEND TO OTHER APPS" of the script. The *Send* dialog (`#snd`) sends `sendTop()` (the selected node, or the
 current tree's root) to Google Calendar (`sendGCal`); Google Tasks syncs (see Two-way sync). Sign-in (`googleSignIn`) reuses `getToken()` with
@@ -319,7 +331,7 @@ a 403 → `auth` with the missing permission. 401 → `auth`, 429/503 wait for `
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
 repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` (`todotree-microsoft-client-id` from `MICROSOFT_CLIENT_ID`,
-`todotree-trello-key` from `TRELLO_API_KEY`) and adds the manifest, service worker and icon (all with
+`todotree-trello-key` from `TRELLO_API_KEY`, `todotree-dropbox-app-key` from `DROPBOX_APP_KEY`) and adds the manifest, service worker and icon (all with
 relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/serve.js` (`npm start`) and
 `tools/build.js` (`npm run build` → `_site/`) both use it; `.github/workflows/pages.yml` runs the build and publishes
 it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
@@ -327,7 +339,7 @@ the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and u
 what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
 integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as
 Notion and Todoist do), services with a public-client sign-in (PKCE) or a public key use an ID the host registers
-(Microsoft, Trello).
+(Microsoft, Trello, Dropbox).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
 
 ## Interactions
