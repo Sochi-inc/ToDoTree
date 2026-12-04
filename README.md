@@ -203,6 +203,13 @@ either side shows up on the other, together with dates, repeats, notes, priority
   and priority too when the project has a *Priority* drop-down field (High, Medium, Low); repeats stay here. Sections
   are left as they are: new tasks go to the end of the project. A task deleted here goes to Asana's trash. Works from
   a `file://` page too.
+- **Linear**: paste a personal API key (Linear → *Settings → Security & access → Personal API keys*), then **Sync
+  this branch with Linear** (it makes a project named after the branch, in your first team) or **Import a
+  project…**. Its children are the project's issues and everything under them sub-issues, to any depth. Titles, done
+  state (a completed or canceled issue is done; done here moves it to the team's first *Done* state, reopened to
+  *Todo*), due dates, descriptions, priority (Urgent and High are High here) and labels are synced; repeats stay
+  here. Issues Linear archives stay in the tree; a node deleted here goes to Linear's trash. Works from a `file://`
+  page too.
 - **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
@@ -248,9 +255,9 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
 - **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
   or Slack.
-- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello and Asana: tasks, structure, done
-  state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority and tags; with Trello labels;
-  with Asana tags and priority).
+- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana and Linear: tasks, structure,
+  done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority and tags; with Trello
+  labels; with Asana and Linear tags and priority).
 
 ## Tests
 
@@ -284,6 +291,10 @@ npm test
 - `tests/asana.js`: two-way sync with a fake Asana API (workspaces, nested subtasks, tags, a Priority field, pages,
   a 429) from a `file://` page: changes on either side and on both, subtasks moved in and out of the project,
   reordering, import from several workspaces, an archived or deleted project.
+- `tests/linear.js`: two-way sync with a fake Linear GraphQL API (teams and workflow states, nested sub-issues,
+  labels, batched mutations, pages, a rate limit) from a `file://` page: changes on either side and on both,
+  canceled and archived issues, moves in and out of a parent, another team's issue, import, an archived or deleted
+  project.
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
