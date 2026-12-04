@@ -6,6 +6,10 @@
 // so their users just press "Sign in with Google", MICROSOFT_CLIENT_ID, the application ID of their Microsoft app,
 // for "Sign in with Microsoft", TRELLO_API_KEY, the API key of their Trello Power-Up, and DROPBOX_APP_KEY, the app key
 // of their Dropbox app (see SELF-HOSTING.md). All four are public, not secrets.
+//
+// The pages in site/ (about, privacy policy, terms of use and their stylesheet) are published next to the app.
+const fs = require('fs'), path = require('path');
+const PAGES = { 'about.html': 'text/html; charset=utf-8', 'privacy.html': 'text/html; charset=utf-8', 'terms.html': 'text/html; charset=utf-8', 'pages.css': 'text/css; charset=utf-8' };
 const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#6366f1"/>' +
   '<g fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"><path d="M256 168v64M256 232c-80 0-112 40-112 88M256 232c80 0 112 40 112 88M256 232v88"/></g>' +
   '<g fill="#fff"><rect x="186" y="96" width="140" height="84" rx="40"/><rect x="84" y="316" width="120" height="76" rx="36"/>' +
@@ -59,7 +63,8 @@ const files = (html, env) => ({
   'index.html': ['text/html; charset=utf-8', page(html, env)],
   'manifest.webmanifest': ['application/manifest+json', MANIFEST],
   'sw.js': ['text/javascript; charset=utf-8', SW],
-  'icon.svg': ['image/svg+xml', ICON]
+  'icon.svg': ['image/svg+xml', ICON],
+  ...Object.fromEntries(Object.entries(PAGES).map(([n, type]) => [n, [type, fs.readFileSync(path.join(__dirname, '..', 'site', n), 'utf8')]]))
 });
 
 module.exports = { files, page, validClientId, validMsClientId, validTrelloKey, validDropboxKey };

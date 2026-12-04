@@ -26,7 +26,7 @@ window.google = { accounts: { oauth2: {
   const out = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'tdt-site-'));
   let r = build(out, HOST_ID, MS_ID, TR_KEY, DB_KEY);
   const names = fs.readdirSync(out).sort();
-  log(r.status === 0 && names.join(',') === '.nojekyll,icon.svg,index.html,manifest.webmanifest,sw.js', 'npm run build writes the whole site (' + names.join(', ') + ')');
+  log(r.status === 0 && names.join(',') === '.nojekyll,about.html,icon.svg,index.html,manifest.webmanifest,pages.css,privacy.html,sw.js,terms.html', 'npm run build writes the whole site (' + names.join(', ') + ')');
   const html = fs.readFileSync(nodePath.join(out, 'index.html'), 'utf8');
   log(html.includes('<meta name="todotree-google-client-id" content="' + HOST_ID + '">'), 'the host\'s client ID is written into the page');
   log(html.includes('<meta name="todotree-microsoft-client-id" content="' + MS_ID + '">'), 'the host\'s Microsoft application ID is written into the page');
@@ -47,7 +47,7 @@ window.google = { accounts: { oauth2: {
   log(fs.readFileSync(nodePath.join(plain, 'index.html'), 'utf8').includes('<meta name="todotree-google-client-id" content="">'), 'without a client ID the field stays empty (users enter their own)');
 
   // ---------- the built site under /ToDoTree/ ----------
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.css': 'text/css' };
   const srv = http.createServer((req, res) => {
     const p = new URL(req.url, 'http://x').pathname;
     if (!p.startsWith('/ToDoTree/')) { res.writeHead(404); return res.end(); }
@@ -83,6 +83,22 @@ window.google = { accounts: { oauth2: {
     await page.click('#dropbox');
     log(!(await page.isVisible('#x-key')) && (await page.textContent('#x-connect')) === 'Sign in with Dropbox' && !(await page.isDisabled('#x-connect')), 'Dropbox: no app key to enter, just "Sign in with Dropbox"');
     await page.keyboard.press('Escape');
+
+    // the about, privacy and terms pages: linked from the app, and every link between them works
+    await page.click('#viewBtn');
+    const links = await page.$$eval('#popfoot a', as => as.map(a => a.href));
+    log(links.length === 3 && links.every(h => h.startsWith('http://localhost:' + PORT + '/ToDoTree/')) && /privacy\.html$/.test(links[1]), 'the View menu links the about, privacy and terms pages next to the app');
+    await page.keyboard.press('Escape');
+    const pg = await ctx.newPage();
+    for (const name of ['about.html', 'privacy.html', 'terms.html']) {
+      const res = await pg.goto('http://localhost:' + PORT + '/ToDoTree/' + name);
+      const hrefs = await pg.$$eval('a[href]:not([href^="http"]), link[href]', as => as.map(a => a.href));
+      const broken = [];
+      for (const h of hrefs) if ((await fetch(h)).status !== 200) broken.push(h);
+      const css = await pg.evaluate(() => getComputedStyle(document.querySelector('main')).maxWidth);
+      log(res.status() === 200 && !broken.length && css === '720px', name + ' is published, styled, and its links work' + (broken.length ? ' (broken: ' + broken.join(', ') + ')' : ''));
+    }
+    log(/Limited Use requirements/.test(await (await fetch('http://localhost:' + PORT + '/ToDoTree/privacy.html')).text()), 'the privacy policy has the Google API Services User Data Policy statement');
   } finally { srv.close(); }
 
   // ---------- npm start with GOOGLE_CLIENT_ID ----------
@@ -91,6 +107,8 @@ window.google = { accounts: { oauth2: {
     let body = '';
     for (let i = 0; i < 50 && !body; i++) { try { body = await (await fetch('http://localhost:' + SERVE_PORT + '/')).text(); } catch (e) { await wait(100); } }
     log(body.includes('content="' + HOST_ID + '"') && body.includes('<link rel="manifest" href="manifest.webmanifest">'), 'npm start fills in GOOGLE_CLIENT_ID and the manifest link');
+    const priv = await fetch('http://localhost:' + SERVE_PORT + '/privacy.html');
+    log(priv.status === 200 && /text\/html/.test(priv.headers.get('content-type')), 'npm start serves the privacy policy too');
   } finally { serve.kill(); }
   const bad = spawnSync(process.execPath, [nodePath.join(root, 'tools', 'serve.js')], { env: { ...process.env, PORT: String(SERVE_PORT), GOOGLE_CLIENT_ID: 'oops' }, timeout: 5000 });
   log(bad.status === 1 && /not a valid OAuth client ID/.test(String(bad.stderr)), 'npm start refuses an invalid GOOGLE_CLIENT_ID');

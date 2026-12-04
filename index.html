@@ -212,6 +212,9 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .prow>span{display:flex;flex-direction:column;gap:1px}
 .prow b{font-size:13px;font-weight:600;color:var(--ink)}
 .prow small{font-size:11.5px;color:var(--muted)}
+.popfoot{display:flex;gap:14px;padding:10px 10px 6px;margin-top:4px;border-top:1px solid var(--line);font-size:12px}
+.popfoot a{color:var(--muted);text-decoration:none}
+.popfoot a:hover{color:var(--ink);text-decoration:underline}
 .styles{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px 4px 6px}
 .styles button{display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:10.5px;font-weight:500;color:var(--ink-2);
   background:none;border:1px solid transparent;border-radius:11px;padding:7px 2px 6px;cursor:pointer;transition:background .12s,border-color .12s}
@@ -822,6 +825,7 @@ body.picking #stage{cursor:crosshair}
   <div class="styles" id="styleSw">
     <button type="button" data-s="glass" title="Glass"><i></i>Glass</button><button type="button" data-s="minimal" title="Minimal"><i></i>Minimal</button><button type="button" data-s="bold" title="Bold"><i></i>Bold</button><button type="button" data-s="blueprint" title="Blueprint"><i></i>Blueprint</button><button type="button" data-s="brutal" title="Brutalist"><i></i>Brutalist</button>
   </div>
+  <div class="popfoot" id="popfoot"><a href="about.html" target="_blank" rel="noopener">About</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a></div>
   <select id="styleSel" aria-label="Visual style" title="Visual style" hidden><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
 </div>
 
@@ -7109,6 +7113,7 @@ function bindUI() {
   });
   $('#onlyOpen').onchange = e => { onlyOpen = e.target.checked; $('#viewDot').hidden = !onlyOpen; render(); };
   $('#viewBtn').onclick = () => toggleView();
+  $('#popfoot').hidden = location.protocol === 'file:';           // the about, privacy and terms pages come with the published site
   document.addEventListener('pointerdown', e => { if (!$('#viewPop').hidden && !e.target.closest('#viewPop,#viewBtn')) toggleView(false); }, true);
   addEventListener('resize', () => { if (!$('#viewPop').hidden) toggleView(true); });
   $('#styleSw').onclick = e => {
