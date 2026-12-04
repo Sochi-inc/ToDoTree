@@ -42,6 +42,24 @@ jobs:
       - run: npm ci
       - run: npm run test:browsers
 
+  visual:
+    name: Visual (screenshots)
+    runs-on: ubuntu-latest
+    # The same container as the WebKit job, so fonts and rendering match the reference images in tests/visual/
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: node tests/visual.js
+      # what changed: <name>.actual.png (the new look) and <name>.diff.png (the pixels that differ)
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-differences
+          path: tests/visual/__out__/
+
   attribution:
     name: Commit attribution
     if: github.event_name == 'pull_request'

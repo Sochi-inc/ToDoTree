@@ -31,6 +31,7 @@
     "test:fonts": "node tests/fonts.js",
     "test:mobile": "node tests/mobile.js",
     "test:a11y": "node tests/a11y.js",
+    "test:visual": "node tests/visual.js",
     "test:live": "node tests/live.js",
     "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",

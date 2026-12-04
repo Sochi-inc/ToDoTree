@@ -895,6 +895,7 @@ body.picking #stage{cursor:crosshair}
 @media (max-width:1560px){#bar .btn:not(.keep) .lbl{display:none}#bar .btn:not(.keep){padding:0 8px}}
 @media (max-width:1640px){.gcap{display:none}input[type=search]{width:160px}#treeSel{max-width:200px}}
 @media (max-width:1300px){#bar #sendBtn .stack{display:none}}
+@media (max-width:1400px){#saved{font-size:0;gap:0;padding:0 10px}}       /* the dot stays; the words are in its tooltip */
 @media (max-width:760px){#hint{display:none}}
 /* narrow screens: the top bar becomes a single scrollable row instead of taking half the screen */
 @media (max-width:700px){
@@ -1787,7 +1788,7 @@ function btnBusy(box, busy) {
   if (busy && lastBtn && box.contains(lastBtn) && !lastBtn.classList.contains('xbtn') && !lastBtn.classList.contains('ghost')) lastBtn.classList.add('loading');
 }
 
-function setSaved(text, err) { $('#sheetSaved').textContent = text; $('#moreBtn').classList.toggle('err', !!err); const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); s.classList.toggle('busy', !err && /…$/.test(text)); }
+function setSaved(text, err) { $('#sheetSaved').textContent = text; $('#moreBtn').classList.toggle('err', !!err); const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); s.classList.toggle('busy', !err && /…$/.test(text)); s.title = text; }
 function scheduleSave() { if (!conflict) setSaved('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 350); }
 function save() {
   clearTimeout(saveT); saveT = 0;
