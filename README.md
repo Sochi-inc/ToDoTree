@@ -377,7 +377,8 @@ runs the suites that do not depend on Chrome-only features.
 `npm run bench` measures frame times while dragging, zooming and panning big trees with a throttled CPU.
 
 The tests also run on GitHub Actions on every push to `main` and on pull requests: every suite in Chrome, and the
-main scenario, the features and the fuzz test in Firefox and WebKit.
+main scenario, the features and the fuzz test in WebKit (Safari's engine). Firefox is not run there; run it locally
+with `BROWSER=firefox`.
 
 ## Development notes
 

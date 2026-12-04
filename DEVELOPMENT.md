@@ -399,9 +399,10 @@ reminders with a fake Notification, every export/import, IndexedDB with a full l
 `tests/drive.js` tests the Drive backup against fakes; `tests/bench.js` (`npm run bench`) measures frame times.
 The fuzz test also focuses, duplicates, deletes several nodes at once and links nodes; its invariants include a valid
 focus and dependencies that point at existing nodes.
-CI: `.github/workflows/test.yml` runs `npm test` in Chrome and `npm run test:browsers` in Firefox and WebKit on every
-push to `main` and on pull requests.
-The Firefox and WebKit jobs run inside Playwright's Docker image, which already has the browsers: when Playwright is
+CI: `.github/workflows/test.yml` runs `npm test` in Chrome and `npm run test:browsers` in WebKit on every push to
+`main` and on pull requests. Firefox was taken out of CI (its job failed on most runs on GitHub's runners);
+`BROWSER=firefox` still works locally.
+The WebKit job runs inside Playwright's Docker image, which already has the browsers: when Playwright is
 updated in `package-lock.json`, update the image tag in the workflow too (a step fails with a clear message otherwise).
 
 ## Ideas not done yet
