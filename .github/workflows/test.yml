@@ -20,7 +20,7 @@ jobs:
       - run: npm test
 
   browsers:
-    name: ${{ matrix.browser }} (main scenario, features, fuzz)
+    name: ${{ matrix.browser }} (main scenario, features, fuzz)            # the phone suite runs too; the name is a required check
     runs-on: ubuntu-latest
     # Playwright's image already has the browsers and their system libraries, so nothing is installed at run time.
     # Its tag must match the Playwright version in package-lock.json (the first step checks it).
@@ -41,6 +41,24 @@ jobs:
           [ "$want" = "1.65.0" ] || { echo "::error::package-lock.json has Playwright $want: update the container image tag"; exit 1; }
       - run: npm ci
       - run: npm run test:browsers
+
+  visual:
+    name: Visual (screenshots)
+    runs-on: ubuntu-latest
+    # The same container as the WebKit job, so fonts and rendering match the reference images in tests/visual/
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.0-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: node tests/visual.js
+      # what changed: <name>.actual.png (the new look) and <name>.diff.png (the pixels that differ)
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-differences
+          path: tests/visual/__out__/
 
   attribution:
     name: Commit attribution

@@ -101,6 +101,23 @@ when tasks are due or late (once a day per task, while the app is open in a tab)
 ToDoTree gives back one tree per outline; one from another outliner becomes a single tree. Importing the same file twice
 never mixes up the nodes.
 
+## Look and fonts
+
+**View** (the sliders button next to search) holds the display options: *Open only*, *All trees*, *Numbers*, the
+font and the style. **Studio**, the default style, is warm and quiet: paper background, hairline cards in the colour of
+their branch and an ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and *Brutalist* are the others. The moon button
+switches light and dark.
+
+**View → Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
+(over 2,000 free and open-source fonts) with search and kinds, each name drawn in its own font, and a preview. A font
+can be used for the whole app or for the nodes only. It is downloaded once (from jsDelivr) and kept in the browser,
+so it still works offline; **Use the system font** goes back and deletes it.
+
+## On a phone
+
+The top bar keeps the tree, search, View and Agenda; a dock at the bottom has undo, redo, tidy up, fit, Sync and
+**More**, a sheet with the backups (with their state), export and import, templates, delete tree and the theme.
+
 ## Install it as an app
 
 Served by `npm start` (<http://localhost:5173>) the page can be **installed** (the install icon in the address bar of
@@ -295,7 +312,7 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Ceiling**: no node can go above the surface of the root.
 - **Virtual 28 px grid** with snapping while dragging.
 - **Vector graphics**: borders, text and links stay sharp at any zoom level.
-- Multiple trees, undo/redo, search, "open only" filter, light/dark theme, five visual styles, touch support.
+- Multiple trees, undo/redo, search, "open only" filter, light/dark theme, six visual styles, 2,000+ fonts, phone layout, touch support.
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder, to Google Drive or to Dropbox.
@@ -365,10 +382,20 @@ npm test
   sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
 - `tests/things.js`: sending to Things 3, reading the `things:///json` link the page opens: headings or to-dos,
   checklists, fields, a single task, the 250 to-do limit, long checklists.
+- `tests/fonts.js`: the font picker against a fake Fontsource catalogue and font files: featured fonts and the
+  catalogue, search and kinds, using a font, offline after a reload, nodes only, a failed download, back to the
+  system font, an offline catalogue, invalid saved data.
+- `tests/mobile.js`: the phone layout: the top bar fits, the dock (undo, redo, fit, Sync), the More sheet and its
+  state dots, touch target sizes, and the full bar back on a wide screen.
+- `tests/a11y.js`: axe-core (WCAG 2.1 A and AA) on the app and every dialog and menu, light, dark and phone; serious
+  and critical problems fail.
 - `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID,
   Microsoft application ID and Trello API key, and `npm start` with `GOOGLE_CLIENT_ID`.
 - `tests/live.js` (`LIVE_URL=… npm run test:live`, not part of `npm test`): a published copy in a real browser, run by
   the Pages workflow after each deployment: the files, the settings in the page, the app, the service worker, offline.
+- `tests/visual.js` (`npm run test:visual`, not part of `npm test`): 11 screenshots compared pixel by pixel with
+  `tests/visual/*.png`. The references come from Playwright's container (the CI job **Visual**), because fonts and
+  anti-aliasing differ between machines; when a change of the look is wanted, the job's artifact has the new images.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
   consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
 
@@ -378,8 +405,8 @@ runs the suites that do not depend on Chrome-only features.
 
 `npm run bench` measures frame times while dragging, zooming and panning big trees with a throttled CPU.
 
-The tests also run on GitHub Actions on every push to `main` and on pull requests: every suite in Chrome, and the
-main scenario, the features and the fuzz test in WebKit (Safari's engine). Firefox is not run there; run it locally
+The tests also run on GitHub Actions on every push to `main` and on pull requests: every suite in Chrome, the
+main scenario, the features, the fuzz test and the phone layout in WebKit (Safari's engine), and the visual test. Firefox is not run there; run it locally
 with `BROWSER=firefox`.
 
 What the suites cannot cover (the real sign-in windows and services) is in [MANUAL-CHECKS.md](MANUAL-CHECKS.md): a

@@ -144,7 +144,29 @@ carry their state as a dot (`barState`: ok, auth, err, busy); the dialogs show i
 button the user pressed shows a spinner while its dialog is busy (`btnBusy`). In *Sync and send* the list on the
 left scrolls to each service's card and follows the scrolling; `renderSvcState` fills the pills and dots from
 `svcState` (signed in or holding a token, synced branches, errors), and `renderBarSync` puts the logos of the synced
-services and their count on the Sync button. Glass panels use
+services and their count on the Sync button.
+
+Styles are `html[data-style]` variants of the same tokens; `studio` is the default (`normalize()` and the `<html>`
+attribute, so the first paint already has it). Fonts: `--font-sys` is the system stack, `--font-ui` the font of the
+app and `--font-node` that of the nodes (both follow `data.font`, see `fontVars`). The picker (`#fontd`) reads the
+Fontsource catalogue (`FONT_API`, fetched once per session, Latin fonts without icon fonts) and shows each name in its
+own font through a `FontFace` named `tdtp-<id>`, loaded when its row scrolls into view (`IntersectionObserver`).
+Using a font downloads, for each weight the app uses (400 to 700), the closest one the font has, from jsDelivr
+(`FONT_CDN`), keeps the files in the IndexedDB database `todotree-fonts` and adds them with `document.fonts`;
+`fontStartup` loads them from there when the app opens (downloading them again only if they are missing), then the
+nodes are measured again (`remeasure`). Only the font in use stays stored (`fontPrune`).
+
+Phones (≤ 700 px): the top bar hides the edit, backup and Sync groups; `#dock` and the More sheet (`#sheet`) have
+buttons with `data-proxy="#id"` that press the button of the top bar they stand for, so there is one code path.
+`barState` and `renderBarSync` also mark the sheet's tiles and the dock's Sync button, a MutationObserver copies
+`disabled` (undo, redo), and `fitTarget` leaves room for the dock.
+
+Accessibility: the nodes are `treeitem`s whose name starts with what is on screen (number, title, chips, the fold
+button) and then says the rest in words; the check, fold and progress elements are `aria-hidden`. `tests/a11y.js`
+checks every dialog with axe-core. The visual references in `tests/visual/` come from the CI container: after a
+wanted change of the look, take the `.actual.png` files from the *Visual* job's artifact.
+
+Glass panels use
 `backdrop-filter`; entrance animations use the individual `translate`/`scale` properties so they never fight with the
 inline `transform` that positions the nodes, and all animations are switched off by `prefers-reduced-motion`.
 The stage background must stay a single layer (the script sets its `background-size/position` while panning); the soft

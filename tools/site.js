@@ -16,7 +16,7 @@ const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rec
   '<rect x="196" y="316" width="120" height="76" rx="36" opacity=".85"/><rect x="308" y="316" width="120" height="76" rx="36"/></g></svg>';
 const MANIFEST = JSON.stringify({
   name: 'ToDoTree', short_name: 'ToDoTree', description: 'Process trees and to-do trees with draggable nodes',
-  start_url: './', scope: './', display: 'standalone', background_color: '#f3f5fb', theme_color: '#6366f1',
+  start_url: './', scope: './', display: 'standalone', background_color: '#f5f3ef', theme_color: '#2f4a7a',
   icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
 });
 // The page always comes from the network when it can, from the cache when it cannot
