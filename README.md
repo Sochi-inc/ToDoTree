@@ -218,6 +218,16 @@ either side shows up on the other, together with dates, repeats, notes, priority
   synced; due dates, repeats and priority stay here. Sub-issues from other repositories of the same owner are synced
   too. GitHub lets only admins delete issues, so a node deleted here is taken out of its parent there and closed as
   *not planned*. Works from a `file://` page too.
+- **Jira** (Cloud): make an [API token with scopes](https://id.atlassian.com/manage-profile/security/api-tokens)
+  for Jira (`read:jira-work`, `write:jira-work`, `read:jira-user`), then enter your site, its ID (**Get the site
+  ID…** opens the page that shows it: copy the `cloudId`), your account's email and the token. **Choose a
+  project…**, then **Sync this branch here** (it makes an epic named after the branch) or **Import an epic…**. The
+  level under the branch becomes the epic's issues (Tasks), the next one their sub-tasks; deeper nodes become
+  sub-tasks of their ancestor there. Summaries, done state (through the workflow's transitions), due dates,
+  descriptions, priority (Highest and High are High here, Low and Lowest Low; Medium, Jira's default, is no priority)
+  and labels are synced; repeats stay here. Issues follow the board order (Rank); sub-tasks keep Jira's order. A node
+  that changes level is made again as the right type. A node deleted here is deleted in Jira, which needs the
+  *Delete issues* permission. Works from a `file://` page too.
 - **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
@@ -263,9 +273,9 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
 - **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
   or Slack.
-- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear and GitHub issues:
-  tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority and
-  tags; with Trello and GitHub labels; with Asana and Linear tags and priority; GitHub has no dates).
+- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub issues and
+  Jira: tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority
+  and tags; with Trello and GitHub labels; with Asana, Linear and Jira tags and priority; GitHub has no dates).
 
 ## Tests
 
@@ -307,6 +317,10 @@ npm test
   limits on depth and parents) from a `file://` page: changes on either side and on both, a branch deeper than eight
   levels, sub-issues from another repository, deletes closed as not planned, a refused token, a rate limit, a
   repository the token may not change, import, a deleted issue.
+- `tests/jira.js`: two-way sync with a fake Jira Cloud API behind the Atlassian gateway (projects and issue types,
+  epics, sub-tasks, transitions, JQL pages, Rank, screens) from a `file://` page: the site ID page, changes on either
+  side and on both, nodes that change level, a refused token, a 429, import from a project without Rank, priority
+  or the right to delete, a deleted epic.
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
