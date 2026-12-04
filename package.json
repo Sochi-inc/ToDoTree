@@ -29,15 +29,20 @@
     "test:vault": "node tests/vault.js",
     "test:things": "node tests/things.js",
     "test:fonts": "node tests/fonts.js",
+    "test:mobile": "node tests/mobile.js",
+    "test:a11y": "node tests/a11y.js",
     "test:live": "node tests/live.js",
     "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",
     "test:fuzz": "node tests/fuzz.js",
-    "test:browsers": "node tests/all.js run features fuzz",
+    "test:browsers": "node tests/all.js run features fuzz mobile",
     "bench": "node tests/bench.js"
   },
   "devDependencies": {
-    "playwright": "^1.50.0"
+    "axe-core": "^4.14.1",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.50.0",
+    "pngjs": "^7.0.0"
   }
 }

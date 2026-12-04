@@ -2,7 +2,7 @@
 <html lang="en" data-style="studio">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f3ef">
 <title>Trees — process maps</title>
 <!-- Whoever hosts this copy can put their Google OAuth client ID here, so users just sign in (see SELF-HOSTING.md) -->
@@ -49,7 +49,7 @@ if (window.opener && /[?&]state=todotree-(ms|dbx)-/.test(location.search)) windo
 html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);-webkit-font-smoothing:antialiased;
   font:14px/1.45 var(--font-ui)}
 :root{--font-sys:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;--font-ui:var(--font-sys);--font-node:var(--font-ui)}
-html{background:var(--bg)}
+html{background:var(--bg);touch-action:manipulation}       /* pinch zoom stays possible (the canvas has its own), double-tap zoom does not */
 body{background:radial-gradient(1100px 640px at 10% -10%,var(--glow-a),transparent 62%),
   radial-gradient(900px 560px at 108% 2%,var(--glow-b),transparent 58%),var(--bg)}
 [hidden]{display:none!important}
@@ -83,20 +83,20 @@ body{background:radial-gradient(1100px 640px at 10% -10%,var(--glow-a),transpare
 .node.drop{outline:2.5px dashed var(--accent);outline-offset:5px}
 .node.hit{box-shadow:0 0 0 4px rgba(250,204,21,.65),0 10px 22px -8px rgba(250,204,21,.6)}
 .node.dim{opacity:.28}
-.node.done .txt{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.55}
+.node.done .txt{text-decoration:line-through;text-decoration-thickness:1.5px;opacity:.7}
 .node.editing{cursor:text;user-select:text;-webkit-user-select:text}
 .node.enter{animation:pop .24s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes pop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 .body{min-width:0}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere;outline:none;min-width:24px}
-.num{font-size:10.5px;font-weight:700;opacity:.5;letter-spacing:.04em}
+.num{font-size:10.5px;font-weight:700;opacity:.72;letter-spacing:.04em}
 .num:empty{display:none}
 .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .chip{font-size:10.5px;font-weight:600;line-height:1;padding:3.5px 8px;border-radius:999px;letter-spacing:.01em;
   background:color-mix(in srgb,currentColor 12%,transparent)}
-.chip.p1{background:color-mix(in srgb,#10b981 22%,transparent);color:#059669}
-.chip.p2{background:color-mix(in srgb,#f59e0b 24%,transparent);color:#b45309}
-.chip.p3{background:color-mix(in srgb,#f43f5e 22%,transparent);color:#e11d48}
+.chip.p1{background:color-mix(in srgb,#10b981 22%,transparent);color:#03684a}
+.chip.p2{background:color-mix(in srgb,#f59e0b 24%,transparent);color:#8a3c06}
+.chip.p3{background:color-mix(in srgb,#f43f5e 22%,transparent);color:#b0103a}
 [data-theme=dark] .chip.p1{color:#34d399}[data-theme=dark] .chip.p2{color:#fbbf24}[data-theme=dark] .chip.p3{color:#fb7185}
 .chip.late{background:#e11d48;color:#fff}
 .chip.tag{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
@@ -518,10 +518,10 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .fopt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;background:none;border:1px solid transparent;border-radius:11px;
   padding:9px 10px;cursor:pointer;color:var(--ink)}
 .fopt:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.fopt[aria-selected=true]{background:color-mix(in srgb,var(--accent) 9%,transparent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.fopt[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 9%,transparent);border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
 .fopt:focus-visible{outline:none;box-shadow:var(--ring)}
 .fopt .fn{flex:1;min-width:0;font-size:17px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s}
-.fopt .fn.wait{opacity:.45}
+.fopt .fn.wait{opacity:.75}
 .fopt small{font-size:11px;color:var(--muted);white-space:nowrap}
 .fopt .cur{font-size:10.5px;font-weight:700;color:var(--ok);text-transform:uppercase;letter-spacing:.06em}
 .fmore{margin:8px 10px 0;width:calc(100% - 20px);justify-content:center}
@@ -536,7 +536,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .fmock .k{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;padding:7px 12px;font-weight:560;font-size:13.5px}
 .fmock .k i{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--c)}
 .fmock .k.d i{background:var(--c)}
-.fmock .k.d span{text-decoration:line-through;opacity:.55}
+.fmock .k.d span{text-decoration:line-through;opacity:.72}
 .fweights{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .fweights div{font-size:20px;line-height:1.2}
 .fweights small{display:block;font-family:var(--font-sys);font-size:10.5px;color:var(--muted);margin-top:2px}
@@ -570,6 +570,60 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 #hint b{color:var(--ink-2);font-weight:600}
 #hint.pick{display:block!important;color:var(--ink);font-weight:600;border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
 @keyframes fadeUp{from{opacity:0;translate:-50% 10px}to{opacity:1;translate:-50% 0}}
+/* ---------- Phones: a compact top bar, the main actions in a dock at the bottom, the rest in a sheet ---------- */
+#dock,#sheet{display:none}
+@media (max-width:700px){
+  #bar{flex-wrap:nowrap;left:8px;right:8px;top:8px;gap:6px;pointer-events:none}
+  .g-edit,.g-data,.g-end,#tplBtn,#delTree{display:none!important}
+  .grp{height:46px;border-radius:16px}
+  .g-tree{flex:1;min-width:0}
+  #treeSel{flex:1;min-width:0;max-width:none}
+  #newTree .lbl{display:none}
+  #bar input[type=search]{width:36px;padding-right:0;transition:width .2s;color:transparent;background-color:transparent;border-color:transparent}
+  #bar input[type=search]::placeholder{color:transparent}
+  #bar input[type=search]:focus,#bar input[type=search]:not(:placeholder-shown){width:min(46vw,200px);color:var(--ink);background-color:var(--surface-2);border-color:var(--line)}
+  #bar input[type=search]:focus::placeholder{color:var(--muted)}
+  #dock{display:flex;position:fixed;z-index:22;left:50%;translate:-50% 0;bottom:calc(10px + env(safe-area-inset-bottom));gap:2px;padding:5px;
+    background:var(--bar);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);
+    border-radius:20px;box-shadow:var(--shadow)}
+  .dbtn{position:relative;width:46px;height:44px;display:grid;place-items:center;border:0;border-radius:14px;background:none;color:var(--ink-2);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:background .12s,transform .08s}
+  .dbtn:active{transform:scale(.93)}
+  .dbtn:focus-visible{outline:none;box-shadow:var(--ring)}
+  .dbtn[disabled]{opacity:.35}
+  .dbtn .ic{width:20px;height:20px}
+  .dbtn.dsync{width:58px;background:var(--accent);color:var(--accent-ink);box-shadow:0 8px 16px -8px color-mix(in srgb,var(--accent) 80%,transparent)}
+  .dbtn.dsync.busy .ic{animation:spin 1s linear infinite}
+  .dbtn.dsync.err{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--danger)}
+  .dbtn .badge{position:absolute;top:2px;right:2px;min-width:17px;height:17px;font-size:10px;box-shadow:0 0 0 2px var(--accent)}
+  #moreBtn.err::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
+  #moreBtn[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+  #sheet{position:fixed;inset:0;z-index:48;display:flex;align-items:flex-end;background:rgba(8,12,24,.36);animation:fadeIn .15s}
+  #sheet[hidden]{display:none}
+  .sbox{width:100%;background:var(--surface);color:var(--ink);border-radius:24px 24px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));
+    box-shadow:var(--shadow);animation:slideUp .22s cubic-bezier(.2,.8,.2,1);max-height:85vh;overflow:auto}
+  .grab{display:block;width:40px;height:5px;border-radius:3px;background:var(--line-2);margin:2px auto 10px}
+  .shead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px 4px}
+  .shead b{font-size:17px;letter-spacing:-.01em}
+  .shead span{font-size:12px;color:var(--muted)}
+  .sgrp{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:14px 4px 8px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:78px;padding:10px 6px;
+    font:inherit;font-size:12.5px;font-weight:500;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:16px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .tile:active{transform:scale(.97)}
+  .tile:focus-visible{outline:none;box-shadow:var(--ring)}
+  .tile .ic{width:22px;height:22px;color:var(--b,var(--ink-2))}
+  .tile.danger,.tile.danger .ic{color:var(--danger)}
+  .tile::after{content:"";position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;display:none}
+  .tile.ok::after,.tile.auth::after,.tile.err::after,.tile.busy::after{display:block}
+  .tile.ok::after{background:var(--ok)}.tile.auth::after{background:var(--warn)}.tile.err::after{background:var(--danger)}
+  .tile.busy::after{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  #agenda{bottom:calc(72px + env(safe-area-inset-bottom))}
+  #tb{max-width:calc(100vw - 16px)}
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes zoomIn{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
 @keyframes slideIn{from{opacity:0;translate:30px 0}to{opacity:1;translate:0 0}}
 @keyframes slideUp{from{opacity:0;translate:0 30px}to{opacity:1;translate:0 0}}
@@ -612,7 +666,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=studio] .prog i{background:var(--cc)}
 [data-style=studio] .chip{border-radius:6px;font-weight:600}
 [data-style=studio] .chip.tag{background:color-mix(in srgb,var(--accent) 10%,transparent)}
-[data-style=studio] .num{opacity:.45;font-weight:600}
+[data-style=studio] .num{opacity:.72;font-weight:600}
 [data-style=studio] .fold{border:1px solid var(--line-2);color:var(--ink-2);box-shadow:0 2px 6px -2px rgba(28,25,23,.15)}
 [data-style=studio] .fold:hover{background:var(--surface-2)}
 [data-style=studio] #links path{stroke-width:1.6;opacity:.42}
@@ -844,11 +898,7 @@ body.picking #stage{cursor:crosshair}
 @media (max-width:760px){#hint{display:none}}
 /* narrow screens: the top bar becomes a single scrollable row instead of taking half the screen */
 @media (max-width:700px){
-  #treeSel{max-width:150px}
-  #bar{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;left:8px;right:8px;top:8px;padding-bottom:3px}
-  #bar::-webkit-scrollbar{display:none}
-  .grp{flex:none}
-  #saved:not(.err){display:none}
+  .g-view{flex:none}
 }
 </style>
 </head>
@@ -886,6 +936,7 @@ body.picking #stage{cursor:crosshair}
   <symbol id="b-things" viewBox="0 0 24 24"><path d="m15.815 0 1.099.003c.492.01 1.138.013 1.856.165.713.147 1.489.49 2.086 1.04a3.94 3.94 0 0 1 1.167 1.911c.178.664.193 1.264.211 1.722l.021 1.026.016.905.047 2.685.049 2.71.016.925.016 1.055v.071c0 .338-.004.741-.062 1.193l-.636 4.978-.089.495a3.8 3.8 0 0 1-1.064 1.902c-.56.55-1.303.896-1.99 1.044-.693.153-1.32.158-1.796.167L15.698 24H8.3l-1.065-.003c-.477-.01-1.102-.014-1.795-.167-.687-.148-1.43-.494-1.991-1.044a3.8 3.8 0 0 1-1.064-1.902l-.088-.495-.637-4.978a9 9 0 0 1-.06-1.193v-.072l.015-1.054.016-.926.048-2.709.047-2.685.016-.905.02-1.026c.019-.458.034-1.059.212-1.722.173-.658.56-1.37 1.166-1.911.6-.55 1.376-.893 2.089-1.04C5.947.016 6.593.012 7.085.003L8.183 0zm1.625 4.203H6.196c-.149.003-.346.005-.566.051a1.35 1.35 0 0 0-.636.32c-.173.157-.295.36-.353.584-.055.203-.058.386-.063.526l-.005.335-.129 10.284-.003.16.018.017q.135.127.292.229l.039.025.198.105.359.139.344.084.397.064.396.049.257.031.25.035.408.076.188.046.173.052.102.036.098.037c.258.104.421.228.507.341.106.143.114.27.124.368l.011.217.012.255.038.887.039.86.009.2.005.103c.005.046.009.105.06.17s.16.138.335.19l.043.013q.276.072.561.09l.537.017h3.514l.537-.016c.19-.014.397-.044.563-.092l.039-.012c.176-.052.288-.124.337-.19.051-.065.055-.124.06-.17l.006-.104.008-.2.038-.859.038-.887.01-.255.013-.217c.01-.098.018-.225.125-.368.085-.114.25-.238.51-.342l.095-.037.102-.035.174-.052.186-.047.411-.075.247-.035.256-.03.399-.051.399-.063.341-.083.358-.138.195-.104.042-.026q.168-.11.314-.249l-.002-.159-.131-10.284-.006-.335c-.005-.141-.008-.323-.061-.526a1.2 1.2 0 0 0-.353-.584c-.18-.162-.4-.272-.636-.32-.22-.046-.418-.048-.567-.05zm-2.941 13.986-.009.182-.082 1.893h-.003l-.138.017-.023.001-.505.016h-3.485l-.504-.016-.161-.018h-.004l-.082-1.893-.01-.182zm1.427-11.177a.78.78 0 0 1 .722.093.67.67 0 0 1 .251.641c-.045.229-.232.421-.48.723a50 50 0 0 0-3.836 5.257c-.308.575-.593.808-.9.844-.308.037-.64-.123-1.087-.613l-1.824-1.755c-.29-.28-.488-.456-.57-.692a.66.66 0 0 1 .175-.72c.2-.182.512-.233.764-.16.253.074.445.27.741.539l1.546 1.417a51 51 0 0 1 3.844-4.982c.261-.293.425-.502.654-.592"/></symbol>
   <symbol id="b-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
   <symbol id="b-microsoft" viewBox="0 0 24 24"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
@@ -935,7 +986,7 @@ body.picking #stage{cursor:crosshair}
   </div>
 </div>
 
-<div class="pop" id="viewPop" hidden role="menu" aria-label="View">
+<div class="pop" id="viewPop" hidden role="dialog" aria-label="View">
   <div class="poph">Show</div>
   <label class="chkl prow"><span><b>Open only</b><small>Hide what is done</small></span><input type="checkbox" id="onlyOpen"></label>
   <label class="chkl prow" title="Show every tree side by side on the same page"><span><b>All trees</b><small>Every tree side by side</small></span><input type="checkbox" id="allTrees"></label>
@@ -948,6 +999,36 @@ body.picking #stage{cursor:crosshair}
   </div>
   <div class="popfoot" id="popfoot"><a href="about.html" target="_blank" rel="noopener">About</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a></div>
   <select id="styleSel" aria-label="Visual style" title="Visual style" hidden><option value="studio">Studio</option><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
+</div>
+
+<nav id="dock" aria-label="Actions">
+  <button class="dbtn" data-proxy="#undo" aria-label="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
+  <button class="dbtn" data-proxy="#redo" aria-label="Redo"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
+  <button class="dbtn" data-proxy="#reorder" aria-label="Tidy up"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg></button>
+  <button class="dbtn" data-proxy="#fit" aria-label="Fit the tree to the screen"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button>
+  <button class="dbtn dsync" id="dockSync" data-proxy="#sendBtn" aria-label="Sync and send"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span class="badge" id="dockSyncN" hidden></span></button>
+  <button class="dbtn" id="moreBtn" aria-label="More" aria-haspopup="dialog" aria-expanded="false" aria-controls="sheet"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+</nav>
+
+<div id="sheet" hidden>
+  <div class="sbox" role="dialog" aria-label="More" aria-modal="true">
+    <i class="grab" aria-hidden="true"></i>
+    <div class="shead"><b>More</b><span id="sheetSaved"></span></div>
+    <div class="sgrp">Backup</div>
+    <div class="tiles">
+      <button class="tile" data-proxy="#folder"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span>Folder</span></button>
+      <button class="tile" data-proxy="#drive" style="--b:#1a73e8"><svg class="ic bl" aria-hidden="true"><use href="#b-gdrive"/></svg><span>Google Drive</span></button>
+      <button class="tile" data-proxy="#dropbox" style="--b:#0061ff"><svg class="ic bl" aria-hidden="true"><use href="#b-dropbox"/></svg><span>Dropbox</span></button>
+    </div>
+    <div class="sgrp">Files and trees</div>
+    <div class="tiles">
+      <button class="tile" data-proxy="#expBtn"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Export</span></button>
+      <button class="tile" data-proxy="#imp"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span>Import</span></button>
+      <button class="tile" data-proxy="#tplBtn"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span>Templates</span></button>
+      <button class="tile danger" data-proxy="#delTree"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete tree</span></button>
+      <button class="tile" data-proxy="#theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg><span>Theme</span></button>
+    </div>
+  </div>
 </div>
 
 <nav id="crumbs" hidden aria-label="Focused branch"></nav>
@@ -1358,7 +1439,7 @@ body.picking #stage{cursor:crosshair}
         <div class="fcats" id="fo-cats" role="group" aria-label="Kind of font">
           <button type="button" data-c="" aria-pressed="true">All</button><button type="button" data-c="sans-serif" aria-pressed="false">Sans serif</button><button type="button" data-c="serif" aria-pressed="false">Serif</button><button type="button" data-c="display" aria-pressed="false">Display</button><button type="button" data-c="handwriting" aria-pressed="false">Handwriting</button><button type="button" data-c="monospace" aria-pressed="false">Monospace</button>
         </div>
-        <div class="flist" id="fo-list" role="listbox" aria-label="Fonts"></div>
+        <div class="flist" id="fo-list" role="group" aria-label="Fonts"></div>
       </div>
       <div class="fprev">
         <div class="fcard" id="fo-card">
@@ -1688,7 +1769,9 @@ function readRev() {
 
 /* ---------- State shown on buttons and in the dialogs ---------- */
 // ok / auth / err / busy as a dot on a backup button of the top bar
-function barState(b, st) { b.classList.remove('ok', 'auth', 'err', 'busy'); if (st) b.classList.add(st); }
+function barState(b, st) {
+  for (const x of [b, ...document.querySelectorAll('#sheet [data-proxy="#' + b.id + '"]')]) { x.classList.remove('ok', 'auth', 'err', 'busy'); if (st) x.classList.add(st); }
+}
 // the pill next to a dialog's title
 function setPill(sel, st, on, onText, offText) {
   const p = typeof sel === 'string' ? $(sel) : sel;
@@ -1704,7 +1787,7 @@ function btnBusy(box, busy) {
   if (busy && lastBtn && box.contains(lastBtn) && !lastBtn.classList.contains('xbtn') && !lastBtn.classList.contains('ghost')) lastBtn.classList.add('loading');
 }
 
-function setSaved(text, err) { const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); s.classList.toggle('busy', !err && /…$/.test(text)); }
+function setSaved(text, err) { $('#sheetSaved').textContent = text; $('#moreBtn').classList.toggle('err', !!err); const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); s.classList.toggle('busy', !err && /…$/.test(text)); }
 function scheduleSave() { if (!conflict) setSaved('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 350); }
 function save() {
   clearTimeout(saveT); saveT = 0;
@@ -1841,10 +1924,10 @@ const matches = (n, q) => n.text.toLowerCase().includes(q) || (n.tags || []).som
 function buildNode(id) {
   const el = document.createElement('div');
   el.className = 'node'; el.dataset.id = id; el.setAttribute('role', 'treeitem');
-  el.innerHTML = '<button class="chk" tabindex="-1" aria-label="Mark as done"></button>' +
-    '<div class="body"><div class="num"></div><div class="txt"></div><div class="meta"></div></div>' +
-    '<button class="fold" tabindex="-1" aria-label="Collapse or expand"></button>' +
-    '<div class="prog"><i></i></div>';
+  el.innerHTML = '<button class="chk" tabindex="-1" aria-hidden="true" title="Mark as done (Space)"></button>' +
+    '<div class="body"><div class="num" aria-hidden="true"></div><div class="txt"></div><div class="meta" aria-hidden="true"></div></div>' +
+    '<button class="fold" tabindex="-1" aria-hidden="true"></button>' +
+    '<div class="prog" aria-hidden="true"><i></i></div>';
   const t = el.querySelector('.txt');
   el._t = t; el._num = el.querySelector('.num'); el._meta = el.querySelector('.meta');      // cached references
   el._fold = el.querySelector('.fold'); el._prog = el.querySelector('.prog i');
@@ -1883,7 +1966,7 @@ function updateNode(el, n) {
   el.classList.toggle('blocked', !!wait);
   if (editing !== n.id && el._text !== n.text) { el._text = n.text; el._t.textContent = n.text; }
   const num = data.numbers && !isRootNode ? numOf.get(n.id) : '';
-  if (el._numText !== num) { el._numText = num; el._num.textContent = num; }
+  if (el._numText !== num) { el._numText = num; el._num.textContent = num ? num + ' ' : ''; }
   const title = n.note || ''; if (el.title !== title) el.title = title;
   const chips = [];                                           // [text, class]
   if (n.prio) chips.push([PRIO[n.prio], 'p' + n.prio]);
@@ -1900,12 +1983,12 @@ function updateNode(el, n) {
   const key = chips.map(c => c[1] + '\u0001' + c[0]).join('\u0002');
   if (el._chips !== key) {
     el._chips = key; el._meta.textContent = '';
-    chips.forEach(c => chip(el._meta, c[0], c[1]));
+    chips.forEach(c => { el._meta.append(' '); chip(el._meta, c[0], c[1]); });
     el._meta.hidden = !chips.length;
   }
   el._fold.hidden = !has;
   const ft = n.collapsed ? '+' + n.children.length : '−';
-  if (el._foldText !== ft) { el._foldText = ft; el._fold.textContent = ft; }
+  if (el._foldText !== ft) { el._foldText = ft; el._fold.textContent = ' ' + ft; }
   const pw = has ? Math.round(100 * s.d / s.t) + '%' : '0';
   if (el._pw !== pw) { el._pw = pw; el._prog.style.width = pw; }
   const q = query.trim().toLowerCase(), m = q && matches(n, q);
@@ -1915,7 +1998,8 @@ function updateNode(el, n) {
   if (el._sig !== sig) { el._sig = sig; el._sz = null; }      // size must be measured again
   // accessibility: the canvas is a tree for screen readers (the DOM is flat, so level and position are explicit)
   const lvl = depthOf.get(n.id) || 1, pos = posOf.get(n.id) || [1, 1], isSel = selected === n.id || multi.has(n.id);
-  const label = n.text + (all ? ', done' : s.d ? ', ' + s.d + ' of ' + s.t + ' done' : '') + (n.due ? ', due ' + fmtDate(n.due) : '') + (wait ? ', waiting for another task' : '');
+  // the name starts with what is on screen (number, title, chips), then says the rest in words
+  const label = [num, n.text, ...chips.map(c => c[0]), has ? ft : ''].filter(Boolean).join(' ') + (all ? ', done' : s.d ? ', ' + s.d + ' of ' + s.t + ' done' : '') + (n.due ? ', due ' + fmtDate(n.due) : '') + (wait ? ', waiting for another task' : '');
   const ak = lvl + '|' + pos + '|' + (has ? (n.collapsed ? 'c' : 'o') : '') + '|' + isSel + '|' + label;
   if (el._aria !== ak) {
     el._aria = ak;
@@ -2289,9 +2373,10 @@ function fitTarget(list = order) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const n of list) { const t = tgt[n.id]; x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x + t.w); y1 = Math.max(y1, t.y + t.h); }
   const cr = $('#crumbs'), above = cr.hidden ? $('#bar') : cr;           // the breadcrumbs (focus) sit below the top bar
-  const W = innerWidth, H = innerHeight, top = above.getBoundingClientRect().bottom + 36, pad = 40;
+  const W = innerWidth, H = innerHeight, top = above.getBoundingClientRect().bottom + 36, pad = W < 500 ? 16 : 40;
+  const dock = $('#dock'), bottom = dock.offsetParent ? H - dock.getBoundingClientRect().top + 16 : pad;   // phones: above the dock
   const bw = x1 - x0, bh = y1 - y0;
-  const k = Math.max(0.25, Math.min(1, (W - 2 * pad) / bw, (H - top - pad) / bh));
+  const k = Math.max(0.25, Math.min(1, (W - 2 * pad) / bw, (H - top - bottom) / bh));
   return { k, x: (W - bw * k) / 2 - x0 * k,      // horizontally centered
     y: top - y0 * k };                            // the root starts at the top
 }
@@ -3117,6 +3202,7 @@ world.addEventListener('click', e => {
    ===================================================================== */
 document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, t = e.target;
+  if (!$('#sheet').hidden) { if (e.key === 'Escape') { e.preventDefault(); toggleSheet(false); $('#moreBtn').focus(); } return; }
   if (!$('#viewPop').hidden && e.key === 'Escape') { e.preventDefault(); toggleView(false); if ($('#viewPop').contains(t)) t.blur(); return; }
   if (!fld.hidden) { if (e.key === 'Escape') closeFolder(); return; }
   if (!drv.hidden) { if (e.key === 'Escape') closeDrive(); return; }   // the Drive dialog is open: keys do not reach the tree
@@ -6754,8 +6840,8 @@ function fontPreview(f, el) {
 }
 function fontRow(f) {
   const b = document.createElement('button'), n = document.createElement('span'), m = document.createElement('small');
-  b.type = 'button'; b.className = 'fopt'; b.setAttribute('role', 'option'); b.dataset.id = f.id;
-  b.setAttribute('aria-selected', String(!!font.pick && font.pick.id === f.id));
+  b.type = 'button'; b.className = 'fopt'; b.dataset.id = f.id;
+  b.setAttribute('aria-pressed', String(!!font.pick && font.pick.id === f.id));
   n.className = 'fn'; n.dataset.id = f.id; n.textContent = f.family;
   m.textContent = { 'sans-serif': 'Sans serif', serif: 'Serif', display: 'Display', handwriting: 'Handwriting', monospace: 'Monospace' }[f.category] || f.category;
   b.append(n);
@@ -6804,7 +6890,7 @@ function renderFontPreview() {
   $('#fo-apply').disabled = font.busy || !f || same;
   $('#fo-apply').textContent = same ? 'In use' : 'Use this font';
   $('#fo-reset').disabled = font.busy || !data.font;
-  for (const o of $('#fo-list').querySelectorAll('.fopt')) o.setAttribute('aria-selected', String(!!f && o.dataset.id === f.id));
+  for (const o of $('#fo-list').querySelectorAll('.fopt')) o.setAttribute('aria-pressed', String(!!f && o.dataset.id === f.id));
   const st = $('#fo-status'); st.className = 'dstatus' + (font.state === 'err' ? ' err' : font.state === 'ok' ? ' ok' : ''); st.textContent = font.msg;
   btnBusy($('#fontd'), font.busy);
 }
@@ -6859,6 +6945,26 @@ function bindFonts() {
   $('#fo-reset').onclick = fontReset;
 }
 
+/* ---------- Phones: dock and sheet; each of their buttons presses the button of the top bar it stands for ---------- */
+function toggleSheet(open) {
+  const sh = $('#sheet'); if (open == null) open = sh.hidden;
+  sh.hidden = !open; $('#moreBtn').setAttribute('aria-expanded', String(open));
+  if (open) { $('#sheetSaved').textContent = $('#saved').textContent; const f = sh.querySelector('.tile'); if (f) f.focus({ preventScroll: true }); }
+}
+function bindDock() {
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#dock [data-proxy],#sheet [data-proxy]'); if (!b) return;
+    const t = $(b.dataset.proxy); if (!t || t.disabled) return;
+    if (b.closest('#sheet')) toggleSheet(false);
+    t.click(); b.blur();
+  });
+  $('#moreBtn').onclick = () => toggleSheet();
+  $('#sheet').addEventListener('pointerdown', e => { if (e.target.id === 'sheet') toggleSheet(false); });
+  // the dock follows the state of the buttons it stands for (undo and redo can be disabled)
+  const mirror = () => { for (const b of document.querySelectorAll('#dock [data-proxy]')) { const t = $(b.dataset.proxy); if (t) b.disabled = t.disabled; } };
+  new MutationObserver(mirror).observe($('#bar'), { subtree: true, attributes: true, attributeFilter: ['disabled'] }); mirror();
+}
+
 /* ---------- Services: logos and state ---------- */
 const SVC_LOOK = {
   gtasks: ['b-gtasks', '#1a73e8'], mstodo: ['b-microsoft', '#2564cf'], todoist: ['b-todoist', '#e44332'], notion: ['b-notion', 'var(--ink)'],
@@ -6896,8 +7002,10 @@ function renderBarSync() {
   const b = $('#sendBtn'), stack = $('#syncStack'), links = syncCfg.links, kinds = [...new Set(links.map(svcOfLink))];
   stack.textContent = '';
   for (const k of kinds.slice(0, 3)) stack.append(svcLogo(k, ''));
-  const badge = $('#syncN'); badge.hidden = !links.length; badge.textContent = links.length;
-  b.classList.toggle('busy', syncBusy); b.classList.toggle('err', links.some(l => l.broken || l.err));
+  for (const [bb, badge] of [[b, $('#syncN')], [$('#dockSync'), $('#dockSyncN')]]) {
+    badge.hidden = !links.length; badge.textContent = links.length;
+    bb.classList.toggle('busy', syncBusy); bb.classList.toggle('err', links.some(l => l.broken || l.err));
+  }
   b.title = links.length ? branches(links.length) + ' synced' + (kinds.length ? ' with ' + kinds.map(k => k === 'vault' ? 'Obsidian / Logseq' : (syncAdapters[k] || { name: { obsidian: 'Obsidian', logseq: 'Logseq' }[k] || k }).name).join(', ') : '') + '. Sync and send…'
     : 'Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar, Things or a webhook';
 }
@@ -7458,7 +7566,7 @@ function bindClipboard() {
 }
 
 function bindUI() {
-  buildSwatches(); bindCard(); bindDrive(); bindDropbox(); bindSend(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard(); bindFonts();
+  buildSwatches(); bindCard(); bindDrive(); bindDropbox(); bindSend(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard(); bindFonts(); bindDock();
   $('#crumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFocus(b.dataset.id || null); });
   $('#k-theirs').onclick = () => adoptStored('Loaded the version from the other tab: Ctrl+Z brings yours back', true);
   $('#k-mine').onclick = () => {
@@ -7577,7 +7685,7 @@ readStored().then(d => { if (d && (d.rev || 0) > baseRev && idle() && contentHas
 checkReminders();
 // The page is served by `npm start` (which adds the manifest): it can be installed and opened offline
 if (document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* not installable, still works */ });
-window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, sync: async () => { while (syncBusy) await new Promise(r => setTimeout(r, 20)); return syncAll(true); }, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg, normalize };   // handy for console debugging (also used by the tests)
+window.__trees = { get data() { return data; }, get busy() { return !!(raf || viewAnim || wheelRaf); }, save, render, sync: async () => { while (syncBusy) await new Promise(r => setTimeout(r, 20)); return syncAll(true); }, toMd, toOpml, toMm, toMermaid, toIcs, sceneSvg, normalize, barState };   // handy for console debugging (also used by the tests)
 })();
 </script>
 </body>

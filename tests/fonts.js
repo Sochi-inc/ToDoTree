@@ -67,7 +67,7 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   // ---- choose and use it ----
   const before = await rootWidth();
   await page.click('.fopt[data-id=pacifico]');
-  log(await page.textContent('#fo-name') === 'Pacifico' && /Handwriting · 1 weight · OFL-1.1/.test(await page.textContent('#fo-meta')) && await page.getAttribute('.fopt[data-id=pacifico]', 'aria-selected') === 'true',
+  log(await page.textContent('#fo-name') === 'Pacifico' && /Handwriting · 1 weight · OFL-1.1/.test(await page.textContent('#fo-meta')) && await page.getAttribute('.fopt[data-id=pacifico]', 'aria-pressed') === 'true',
     'clicking a font shows its preview and details');
   log(!(await page.isDisabled('#fo-apply')) && await page.isDisabled('#fo-reset'), 'it can be applied; there is nothing to reset yet');
   fileCalls = [];
