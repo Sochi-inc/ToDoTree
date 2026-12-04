@@ -238,6 +238,16 @@ either side shows up on the other, together with dates, repeats, notes, priority
   and labels are synced; repeats stay here. Issues follow the board order (Rank); sub-tasks keep Jira's order. A node
   that changes level is made again as the right type. A node deleted here is deleted in Jira, which needs the
   *Delete issues* permission. Works from a `file://` page too.
+- **Obsidian** and **Logseq**: the branch becomes a list in a Markdown file of your vault or graph, kept in step
+  both ways, nested to any depth, with titles, done state, due dates, repeats (every day, week or month), notes (the
+  lines under an item), priority and tags. Choose the format, then **Sync this branch to a file…** (pick or make the
+  file in the vault's folder) or **Import a file…**. Obsidian items use the Tasks plugin's format
+  (`- [ ] Title #tag ⏫ 🔁 every week 📅 2026-06-01 ^tdt-ab12cd`); Logseq blocks use `TODO`/`DONE`, `[#A]`, `#tags`,
+  `DEADLINE:` and an `id::` property. The ID at the end of each item (Obsidian hides block IDs when reading) is how
+  the sync recognises it; items without one get one. What is before and after the list stays, and so do other Tasks
+  fields, Logseq markers (`LATER`, `NOW`…), properties, `SCHEDULED:` and drawers. A file edited while the app writes
+  it is read again first. It needs Chrome, Edge or another Chromium browser (they let a page read and write a file
+  you pick), also from a `file://` page; after a restart, **Sync now** asks once to open the file again.
 - **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
@@ -283,8 +293,8 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder, to Google Drive or to Dropbox.
 - **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
   or Slack.
-- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub issues and
-  Jira: tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority
+- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub issues,
+  Jira, Obsidian and Logseq: tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority
   and tags; with Trello and GitHub labels; with Asana, Linear and Jira tags and priority; GitHub has no dates).
 
 ## Tests
@@ -334,6 +344,9 @@ npm test
   epics, sub-tasks, transitions, JQL pages, Rank, screens) from a `file://` page: the site ID page, changes on either
   side and on both, nodes that change level, a refused token, a 429, import from a project without Rank, priority
   or the right to delete, a deleted epic.
+- `tests/vault.js`: two-way sync with Markdown files through an in-memory File System Access API: Obsidian (Tasks
+  format) and Logseq, edits in the file (front matter, moves, new items without IDs), edits here, a file changed while
+  it is written, lost access and "Sync now", import of a Logseq page, a deleted file, a browser without file access.
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
