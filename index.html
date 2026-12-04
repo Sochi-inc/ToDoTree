@@ -567,7 +567,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -800,6 +800,24 @@ body.picking #stage{cursor:crosshair}
     <div class="drow" id="s-lpick" hidden>
       <select id="s-lproj" aria-label="Linear project"></select>
       <button class="btn pri" id="s-ldo">Import</button>
+    </div>
+    <h4 class="dsec">GitHub: two-way sync</h4>
+    <p class="dnote">The branch becomes a GitHub issue whose sub-issues follow it both ways, nested as deep as GitHub allows: titles, done (closed), descriptions and labels. Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained personal access token</a> for your repositories with the permission Issues: read and write, and paste it here.</p>
+    <label class="dlab">Personal access token
+      <input type="password" id="s-ghtok" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="drow">
+      <button class="btn pri" id="s-ghrepos">Choose a repository…</button>
+      <button class="btn" id="s-ghforget">Forget</button>
+    </div>
+    <div class="drow" id="s-ghpick" hidden>
+      <select id="s-ghrepo" aria-label="GitHub repository"></select>
+      <button class="btn pri" id="s-ghlink">Sync this branch here</button>
+      <button class="btn" id="s-ghimport">Import an issue…</button>
+    </div>
+    <div class="drow" id="s-ghipick" hidden>
+      <select id="s-ghissue" aria-label="GitHub issue"></select>
+      <button class="btn pri" id="s-ghdo">Import</button>
     </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
@@ -3422,7 +3440,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok', '#s-ghtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = $('#s-ghpick').hidden = $('#s-ghipick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -4999,6 +5017,242 @@ async function linearProjects() {
   finally { send.busy = false; renderSend(); }
 }
 
+/* ---------- GitHub (REST API: issues and sub-issues) ----------
+   An issue per synced branch, in a repository of the user's: the branch's children are its sub-issues, and what is
+   under them their sub-issues, as deep as GitHub allows (maxDepth 7: deeper nodes become sub-issues of their ancestor
+   at that depth there and keep their place here). An issue holds the title, done (closed, for any reason), the body
+   (= note) and labels (= tags, by name; missing ones are made in the issue's repository, labels whose name is no tag
+   stay on the issue). Issues have no due date, repeat or priority: those stay here. Sub-issues keep GitHub's order;
+   the sync moves only those out of place. Sub-issues from other repositories of the same owner are synced too; new
+   ones go to the repository of their parent. Only admins can delete an issue, so a node deleted here leaves its parent
+   there and is closed as "not planned", with the open ones under it; an issue deleted there, or taken out of the tree,
+   is deleted here.
+   Reads are conditional (the browser sends the ETag back): an unchanged answer does not count against GitHub's limit
+   of 5,000 requests an hour. Writes go one at a time, as GitHub asks, and wait when GitHub says to slow down.
+   Sign-in: a personal access token (fine-grained, with Issues: read and write; or classic, with the repo scope),
+   pasted by each user: GitHub's sign-in for apps needs a client secret. Kept in trees:sync (svc.github), with the
+   repository chosen last. GitHub answers pages of any origin. */
+const GITHUB = 'https://api.github.com';
+const ghTokenOk = t => /^[A-Za-z0-9_]{20,255}$/.test(t);
+const ghRoot = remote => { const m = /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(remote || ''); return m ? '/repos/' + m[1] + '/issues/' + m[2] : ''; };   // "owner/repo#12"
+const ghPathOf = x => new URL(x.url).pathname;                    // /repos/owner/repo/issues/12
+const ghRepoOf = path => path.replace(/\/issues\/\d+$/, '');
+const GH_COLORS = ['0e8a16', 'fbca04', 'd93f0b', 'b60205', '5319e7', '1d76db', '0052cc', 'c5def5', 'f9d0c4', 'bfdadc'];
+async function ghReq(method, path, body) {
+  const headers = { Authorization: 'Bearer ' + ((syncCfg.svc.github || {}).token || ''), Accept: 'application/vnd.github+json' };
+  if (body) headers['Content-Type'] = 'application/json';
+  for (let i = 0; ; i++) {
+    // GETs check with GitHub every time (no stale copy right after a write), and the browser sends the ETag along
+    const res = await fetch(GITHUB + path, { method, headers, cache: method === 'GET' ? 'no-cache' : 'no-store', ...(body ? { body: JSON.stringify(body) } : {}) });
+    const t = await res.text();
+    let o = null; try { o = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
+    const msg = String((o && o.message) || t.trim()).slice(0, 200);
+    if (res.status === 401) throw Object.assign(new Error('GitHub did not accept the token: make a new one (GitHub → Settings → Developer settings → Personal access tokens) and paste it'), { auth: true });
+    if (res.status === 403 || res.status === 429) {
+      const left = res.headers.get('X-RateLimit-Remaining'), reset = +res.headers.get('X-RateLimit-Reset') * 1000, after = res.headers.get('Retry-After');
+      const wait = after != null ? +after * 1000 : left === '0' && reset ? reset - Date.now() + 1000 : /rate limit/i.test(msg) ? 60000 : -1;
+      if (wait >= 0 && wait <= 60000 && i < 3) { await new Promise(r => setTimeout(r, wait)); continue; }
+      if (wait >= 0) throw new Error('GitHub asks to slow down: ' + (left === '0' && reset ? 'the hourly limit is used up until ' + new Date(reset).toLocaleTimeString() : 'the sync goes on in a few minutes'));
+      throw Object.assign(new Error('GitHub: the token may not do that (' + msg + '); it needs Issues: read and write on the repository'), { auth: true });
+    }
+    if (!res.ok) throw Object.assign(new Error('GitHub answered ' + res.status + (msg ? ': ' + msg : '')), { status: res.status });
+    return o;
+  }
+}
+const ghFields = x => ({
+  text: String(x.title || '').replace(/\s+/g, ' ').trim() || 'Untitled', done: x.state === 'closed',
+  note: String(x.body || '').replace(/\r\n?/g, '\n').trim(),
+  tags: (x.labels || []).map(l => cleanTag(typeof l === 'string' ? l : l.name)).filter(Boolean).join(' ') });
+syncAdapters.github = {
+  name: 'GitHub', maxDepth: 7, fields: ['text', 'done', 'note', 'tags'],
+  async repos() {                                                // the ones with issues, the most recently changed first
+    const out = [];
+    for (let page = 1; page <= 5; page++) {
+      const l = await ghReq('GET', '/user/repos?per_page=100&sort=updated&page=' + page);
+      out.push(...l.filter(r => r.has_issues && !r.archived).map(r => ({ id: r.full_name, name: r.full_name })));
+      if (l.length < 100) break;
+    }
+    return out;
+  },
+  async issues(repo) {                                           // open issues, those with sub-issues first
+    const n = x => (x.sub_issues_summary || {}).total || 0;
+    const l = (await ghReq('GET', '/repos/' + repo + '/issues?state=open&per_page=100&sort=updated')).filter(x => !x.pull_request);
+    return l.sort((a, b) => (n(b) > 0) - (n(a) > 0)).map(x => ({ id: repo + '#' + x.number, title: x.title,
+      name: '#' + x.number + ' ' + x.title + (n(x) ? ' (' + plural(n(x), 'sub-issue') + ')' : '') }));
+  },
+  async create(repo, name) { return repo + '#' + (await ghReq('POST', '/repos/' + repo + '/issues', { title: name })).number; },
+  async pull(link) {
+    const P = ghRoot(link.remote);
+    if (!P) return { gone: 'the GitHub issue is not valid' };
+    let root;
+    try { root = await ghReq('GET', P); } catch (e) { if (gone(e)) return { gone: 'the GitHub issue was deleted' }; throw e; }
+    if (root.pull_request) return { gone: 'it is a pull request, not an issue' };
+    const items = new Map(), info = new Map(), seen = new Set([String(root.id)]);
+    const byRid = new Map(Object.values(link.base).map(b => [b.rid, b]));
+    const tagSet = s => s.toLowerCase().split(' ').sort().join(' ');
+    let level = [['', root]];
+    while (level.length) {                                       // a level at a time, a few parents at once
+      const next = [], parents = level.filter(([, x]) => (x.sub_issues_summary || {}).total > 0);
+      for (let i = 0; i < parents.length; i += 4) {
+        await Promise.all(parents.slice(i, i + 4).map(async ([p, x]) => {
+          let list;
+          try { list = await ghReq('GET', ghPathOf(x) + '/sub_issues?per_page=100'); }
+          catch (e) { if (p && gone(e)) return; throw e; }       // gone since: its sub-issues with it
+          list.forEach((k, o) => {
+            const r = String(k.id); if (seen.has(r)) return;     // twice in the tree? keep the first
+            seen.add(r);
+            const f = ghFields(k), b = byRid.get(r);
+            if (b && b.r.tags != null && tagSet(b.r.tags) === tagSet(f.tags)) f.tags = b.r.tags;   // GitHub sorts labels, and matches them in any case
+            items.set(r, { p, o: o + 1, f });
+            info.set(r, { path: ghPathOf(k), open: k.state === 'open', keep: (k.labels || []).map(l => typeof l === 'string' ? l : l.name).filter(l => !cleanTag(l)) });
+            next.push([r, k]);
+          });
+        }));
+      }
+      level = next;
+    }
+    return { items, title: String(root.title || '').replace(/\s+/g, ' ').trim() || 'Untitled', github: { info, path: ghPathOf(root) } };
+  },
+  async push(link, token, ops, ridOf, R) {
+    const X = R.github, created = new Map(), failed = new Set(), made = new Map();
+    const rid = id => created.get(id) || ridOf(id);
+    const pathOf = r => r ? made.get(r) || (X.info.get(r) || {}).path : X.path;   // '' = the linked issue
+    const labels = new Map();                                    // per repository: label names
+    const labelNames = async (tags, repo) => {
+      if (!labels.has(repo)) {
+        const all = [];
+        for (let page = 1; page <= 10; page++) { const l = await ghReq('GET', repo + '/labels?per_page=100&page=' + page); all.push(...l.map(x => x.name)); if (l.length < 100) break; }
+        labels.set(repo, all);
+      }
+      const have = labels.get(repo), out = [];
+      for (const t of tags ? tags.split(' ') : []) {
+        let n = have.find(x => cleanTag(x).toLowerCase() === t.toLowerCase());
+        if (!n) { n = (await ghReq('POST', repo + '/labels', { name: t, color: GH_COLORS[have.length % GH_COLORS.length] })).name; have.push(n); }
+        if (!out.includes(n)) out.push(n);
+      }
+      return out;
+    };
+    const fields = async (f, path, r) => {
+      const d = {};
+      if ('text' in f) d.title = f.text;
+      if ('note' in f) d.body = f.note || '';
+      if ('tags' in f) d.labels = [...((r && X.info.get(r) || {}).keep || []), ...await labelNames(f.tags, ghRepoOf(path))];
+      if ('done' in f) Object.assign(d, f.done ? { state: 'closed', state_reason: 'completed' } : { state: 'open', state_reason: 'reopened' });
+      return d;
+    };
+    const run = async (id, fn) => { try { await fn(); return true; } catch (e) { if (e.auth) throw e; failed.add(id); return false; } };
+    if (ops.title != null) await run('', () => ghReq('PATCH', X.path, { title: ops.title }));
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    for (const d of ops.done) upd.set(d.id, { ...(upd.get(d.id) || {}), done: d.done });
+    const reorder = new Set(ops.orders.map(g => g.p)), away = new Set();   // away: not under the parent the group wants
+    for (const [p, ids] of ops.groups) {                         // parents first
+      const pp = p ? rid(p) && pathOf(rid(p)) : X.path;
+      for (const id of ids) {
+        if (creates.has(id)) {
+          if (!pp) { failed.add(id); away.add(id); continue; }   // its parent was not made
+          const f = creates.get(id).f;
+          const ok = await run(id, async () => {
+            const d = await fields({ text: f.text, note: f.note, tags: f.tags }, pp);
+            if (!d.body) delete d.body;
+            if (!d.labels.length) delete d.labels;
+            const x = await ghReq('POST', ghRepoOf(pp) + '/issues', d), path = ghPathOf(x);
+            try { await ghReq('POST', pp + '/sub_issues', { sub_issue_id: x.id }); }
+            catch (e) { await ghReq('PATCH', path, { state: 'closed', state_reason: 'not_planned' }).catch(() => {}); throw e; }   // outside the tree: made again next time
+            created.set(id, String(x.id)); made.set(String(x.id), path);
+            if (f.done) await ghReq('PATCH', path, { state: 'closed', state_reason: 'completed' });
+          });
+          if (!ok && !created.has(id)) away.add(id);
+          continue;
+        }
+        const r = ridOf(id); if (!r) continue;
+        if (moves.has(id) && !(pp && await run(id, () => ghReq('POST', pp + '/sub_issues', { sub_issue_id: +r, replace_parent: true })))) { failed.add(id); away.add(id); continue; }
+        const f = upd.get(id);
+        if (f) await run(id, async () => ghReq('PATCH', pathOf(r), await fields(f, pathOf(r), r)));
+      }
+      if (!reorder.has(p) || !pp) continue;
+      // Order: the longest run already in order stays, each other one goes after the one before it (or before the
+      // first one that stays)
+      const cur = id => { if (creates.has(id) || moves.has(id)) return null; const it = R.items.get(ridOf(id)); return it && it.p === (p ? ridOf(p) : '') ? it.o : null; };
+      const move = trPlace(ids, cur), here = j => !away.has(ids[j]) && rid(ids[j]);
+      for (let i = 0; i < ids.length; i++) {
+        if (!move.has(ids[i]) || !here(i)) continue;
+        let after = '', before = '';
+        for (let j = i - 1; j >= 0 && !after; j--) after = here(j) || '';
+        for (let j = i + 1; j < ids.length && !after && !before; j++) if (!move.has(ids[j])) before = here(j) || '';
+        if (after || before) await run(ids[i], () => ghReq('PATCH', pp + '/sub_issues/priority', { sub_issue_id: +rid(ids[i]), ...(after ? { after_id: +after } : { before_id: +before }) }));
+      }
+    }
+    // Deleted here: out of its parent there, then closed as "not planned" with the open issues under it (not those
+    // that stay in the tree elsewhere)
+    const kids = new Map(), stay = new Set();
+    for (const [r, it] of R.items) (kids.get(it.p) || kids.set(it.p, []).get(it.p)).push(r);
+    for (const ids of ops.groups.values()) for (const id of ids) { const r = ridOf(id); if (r) stay.add(r); }
+    for (const id of ops.deletes) {
+      const r = ridOf(id), it = R.items.get(r); if (!it) continue;
+      await run(id, async () => {
+        try { await ghReq('DELETE', pathOf(it.p) + '/sub_issue', { sub_issue_id: +r }); } catch (e) { if (!gone(e)) throw e; }
+        const all = [r];
+        for (let i = 0; i < all.length; i++) all.push(...(kids.get(all[i]) || []).filter(k => !stay.has(k)));
+        for (const x of all) {
+          const i = X.info.get(x);
+          if (i && i.open) try { await ghReq('PATCH', i.path, { state: 'closed', state_reason: 'not_planned' }); } catch (e) { if (!gone(e)) throw e; }
+        }
+      });
+    }
+    return { created, failed };
+  }
+};
+function githubSetToken() {
+  const v = $('#s-ghtok').value.trim();
+  if (v && !ghTokenOk(v)) { setSend('Paste a GitHub personal access token (it starts with github_pat_ or ghp_): GitHub → Settings → Developer settings', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.github = { ...(syncCfg.svc.github || {}), token: v }; saveSyncCfg();
+  delete $('#s-ghtok').dataset.draft;
+  return true;
+}
+function githubReady() {
+  if (!githubSetToken()) return false;
+  if (!svcToken('github')) { setSend('Paste your GitHub personal access token first', 'err'); return false; }
+  return true;
+}
+async function githubRepos() {
+  if (send.busy || syncBusy || !githubReady()) return;
+  send.busy = true; setSend('Reading your GitHub repositories…', '');
+  try {
+    const list = await syncAdapters.github.repos(), s = $('#s-ghrepo');
+    s.textContent = '';
+    for (const p of list) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; s.append(o); }
+    const last = (syncCfg.svc.github || {}).repo; if (list.some(p => p.id === last)) s.value = last;
+    $('#s-ghpick').hidden = !list.length; $('#s-ghipick').hidden = true;
+    setSend(list.length ? 'Choose a repository: Sync this branch here makes an issue in it, Import turns one of its issues into a new tree' : 'This token sees no repository with issues', list.length ? '' : 'err');
+    if (list.length) s.focus();
+  } catch (e) { setSend('Could not read the repositories: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+function githubRepo() {                                          // the chosen repository, remembered for next time
+  const repo = $('#s-ghrepo').value;
+  if (repo) { syncCfg = loadSyncCfg(); syncCfg.svc.github = { ...(syncCfg.svc.github || {}), repo }; saveSyncCfg(); }
+  return repo;
+}
+async function githubLink() {
+  if (send.busy || syncBusy || !githubReady()) return;
+  const repo = githubRepo(); if (!repo) return;
+  await syncLinkBranch('github', top => syncAdapters.github.create(repo, top.text),
+    top => 'Synced with GitHub: the issue "' + top.text + '" in ' + repo + ' now follows this branch, and the other way round');
+}
+async function githubIssues() {
+  if (send.busy || syncBusy || !githubReady()) return;
+  const repo = githubRepo(); if (!repo) return;
+  send.busy = true; setSend('Reading the issues of ' + repo + '…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'github').map(l => l.remote));
+    const list = (await syncAdapters.github.issues(repo)).filter(x => !linked.has(x.id));
+    syncPicker('#s-ghipick', '#s-ghissue', list, 'issue');
+    for (const o of $('#s-ghissue').options) o.dataset.title = list.find(x => x.id === o.value).title;
+  } catch (e) { setSend('Could not read the issues: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -5073,6 +5327,10 @@ function renderSync() {
   if (document.activeElement !== lt && !lt.dataset.draft) lt.value = svcToken('linear');
   $('#s-llink').disabled = $('#s-limport').disabled = $('#s-ldo').disabled = busy;
   $('#s-lforget').disabled = busy || !svcToken('linear');
+  const ght = $('#s-ghtok');
+  if (document.activeElement !== ght && !ght.dataset.draft) ght.value = svcToken('github');
+  $('#s-ghrepos').disabled = $('#s-ghlink').disabled = $('#s-ghimport').disabled = $('#s-ghdo').disabled = busy;
+  $('#s-ghforget').disabled = busy || !svcToken('github');
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -5158,6 +5416,18 @@ function bindSync() {
   };
   $('#s-ltok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ltok').addEventListener('change', () => { if (linearSetToken()) renderSend(); });
+  $('#s-ghrepos').onclick = githubRepos;
+  $('#s-ghlink').onclick = githubLink;
+  $('#s-ghimport').onclick = githubIssues;
+  $('#s-ghrepo').onchange = () => { $('#s-ghipick').hidden = true; };
+  $('#s-ghdo').onclick = () => { const o = $('#s-ghissue').selectedOptions[0]; $('#s-ghipick').hidden = true; if (o) syncImport('github', o.value, o.dataset.title, 'sub-issue'); };
+  $('#s-ghforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.github; saveSyncCfg(); delete $('#s-ghtok').dataset.draft;
+    $('#s-ghpick').hidden = $('#s-ghipick').hidden = true;
+    setSend('The GitHub token was removed from this browser: its issues stop syncing until you paste it again.', '');
+  };
+  $('#s-ghtok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
+  $('#s-ghtok').addEventListener('change', () => { if (githubSetToken()) renderSend(); });
   $('#s-aimport').onclick = asanaProjects;
   $('#s-ado').onclick = () => { const o = $('#s-aproj').selectedOptions[0]; $('#s-apick').hidden = true; if (o) syncImport('asana', o.value, o.textContent.replace(/^.* · /, ''), 'task'); };
   $('#s-aforget').onclick = () => {
