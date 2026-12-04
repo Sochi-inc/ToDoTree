@@ -22,7 +22,7 @@ sharing or syncing.
   `shownTrees()` only. `layout()` places the trees left to right (`GAP_TREE`, a tree's width is the width of its root's
   subtree); a root's own `dx/dy` moves its whole tree. Roots are the heaviest `rank` in `relax()`, so the bubbles also
   keep trees apart. Nodes can be dragged between trees because `reparent()` works on the global maps.
-- After using a checkbox or the tree list in the top bar the element is blurred, so shortcuts keep working.
+- After using a checkbox or the tree list in the top bar or the View menu the element is blurred, so shortcuts keep working.
 
 Node: `{ id, text, done, collapsed, children[], color?, dx?, dy?, prio? (1-3), due? ('YYYY-MM-DD'), start? ('YYYY-MM-DD'),
 rep? ('d'|'w'|'m'), items? [{t, d}] (checklist, max 100), tags? [string] (max 12), note?, deps? [id] (max 20) }`
@@ -135,8 +135,16 @@ Repeat: a leaf node with `rep` marked "done" does not stay done; it moves its du
 All colors, shadows and the focus ring are CSS custom properties (design tokens) at the top of the `<style>` block
 (`:root` for light, `[data-theme=dark]` for dark); node colors come from `PALETTE` / `ROOT_COLOR` in the script and are
 mixed with the surface color through `color-mix()`, so both themes follow the same rules. Toolbar icons are an inline SVG
-sprite (`<symbol id="i-…">`, used with `<use href="#i-…">`), so there are no external files. The top bar keeps the
-labels of its main buttons and shows only icons of the others below 1700 px (`.lbl`, `.keep`). Glass panels use
+sprite (`<symbol id="i-…">`, used with `<use href="#i-…">`), so there are no external files. Service logos come from
+Simple Icons (CC0) as `<symbol id="b-…">`, drawn in the service's colour (`--b` on the card, `SVC_LOOK` in the script).
+The top bar fits one row from about 1280 px: the labels of the buttons without `.keep` disappear below 1560 px, the
+*Backup* caption below 1640 px and the logos on the Sync button below 1300 px. *Open only*, *All trees*, *Numbers*
+and the visual style sit in the View menu (`#viewPop`, placed under its button by `toggleView`). The backup buttons
+carry their state as a dot (`barState`: ok, auth, err, busy); the dialogs show it in a pill (`setPill`), and the
+button the user pressed shows a spinner while its dialog is busy (`btnBusy`). In *Sync and send* the list on the
+left scrolls to each service's card and follows the scrolling; `renderSvcState` fills the pills and dots from
+`svcState` (signed in or holding a token, synced branches, errors), and `renderBarSync` puts the logos of the synced
+services and their count on the Sync button. Glass panels use
 `backdrop-filter`; entrance animations use the individual `translate`/`scale` properties so they never fight with the
 inline `transform` that positions the nodes, and all animations are switched off by `prefers-reduced-motion`.
 The stage background must stay a single layer (the script sets its `background-size/position` while panning); the soft

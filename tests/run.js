@@ -248,7 +248,7 @@ const countOverlaps = ns => {
   await page.keyboard.press('Control+z'); await page.waitForTimeout(500);
 
   // "All trees" off: one tree at a time, chosen from the list
-  await page.uncheck('#allTrees'); await page.waitForTimeout(600);
+  await page.click('#viewBtn'); await page.uncheck('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
   await page.selectOption('#treeSel', { index: 0 }); await page.waitForTimeout(600);
   ns = await nodes();
   log(ns.some(n => n.t === 'Engineering') && !ns.some(n => n.t === 'Order process'), 'with "All trees" off only the current tree is shown (nodes=' + ns.length + ')');
@@ -338,7 +338,7 @@ const countOverlaps = ns => {
 
   // the choice "one tree / all trees" is remembered; with all trees on, every tree is on the page again
   log(!(await page.isChecked('#allTrees')), '"All trees" setting is remembered after a reload');
-  await page.check('#allTrees'); await page.waitForTimeout(700);
+  await page.click('#viewBtn'); await page.check('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
   ns = await nodes();
   log(['Engineering', 'Order process', 'Project X', 'Returns handling'].every(t => ns.some(n => n.t === t)), 'all trees are back on the page (nodes=' + ns.length + ')');
   log(countOverlaps(ns) === 0, 'no overlaps with four trees on the page');

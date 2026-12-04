@@ -164,7 +164,7 @@ async function run(seed) {
       if ((await page.evaluate(() => window.__trees.data.trees.length)) < 2) return null;
       await page.click('#delTree'); return 'delete the current tree';
     },
-    async toggleAll() { await page.click('#allTrees'); return 'toggle "All trees"'; },
+    async toggleAll() { await page.click('#viewBtn'); await page.click('#allTrees'); await page.keyboard.press('Escape'); return 'toggle "All trees"'; },
     async switchTree() {
       const values = await page.$$eval('#treeSel option', o => o.map(x => x.value)); if (values.length < 2) return null;
       await page.selectOption('#treeSel', pick(values)); return 'switch tree from the list';
