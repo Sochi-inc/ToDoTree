@@ -52,6 +52,7 @@ html{background:var(--bg)}
 body{background:radial-gradient(1100px 640px at 10% -10%,var(--glow-a),transparent 62%),
   radial-gradient(900px 560px at 108% 2%,var(--glow-b),transparent 58%),var(--bg)}
 [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- Stage ---------- */
@@ -124,10 +125,10 @@ body{background:radial-gradient(1100px 640px at 10% -10%,var(--glow-a),transpare
 .root .prog i{background:#fff}
 
 /* ---------- Top bar ---------- */
-#bar{position:fixed;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;z-index:20;pointer-events:none}
-.grp{pointer-events:auto;display:flex;align-items:center;gap:2px;height:42px;background:var(--bar);
+#bar{position:fixed;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;z-index:20;pointer-events:none}
+.grp{pointer-events:auto;display:flex;align-items:center;gap:2px;height:44px;background:var(--bar);
   backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);
-  border:1px solid var(--line);border-radius:14px;padding:0 5px;box-shadow:var(--shadow-sm)}
+  border:1px solid var(--line);border-radius:15px;padding:0 6px;box-shadow:var(--shadow-sm)}
 .btn{display:inline-flex;align-items:center;gap:6px;height:30px;font:inherit;font-size:13px;font-weight:500;padding:0 10px;
   border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink-2);cursor:pointer;white-space:nowrap;
   transition:background .12s,color .12s,box-shadow .12s,transform .06s}
@@ -150,10 +151,9 @@ select:focus,input:focus,textarea:focus{outline:none;border-color:color-mix(in s
 select{appearance:none;-webkit-appearance:none;cursor:pointer;max-width:210px;padding-right:28px;background-repeat:no-repeat;
   background-position:right 9px center;background-size:12px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
-#treeSel,#styleSel{font-weight:600;background-color:transparent;border-color:transparent}
-#styleSel{font-weight:500;max-width:120px}
-#treeSel:hover,#styleSel:hover{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
-input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;background-position:10px center;background-size:15px;
+#treeSel{font-weight:600;background-color:transparent;border-color:transparent;max-width:230px}
+#treeSel:hover{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
+input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;background-position:10px center;background-size:15px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E")}
 .chkl{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);padding:0 8px;height:30px;cursor:pointer;
   white-space:nowrap;border-radius:9px;transition:background .12s}
@@ -167,8 +167,71 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 .chkl input[type=checkbox]:indeterminate{background:color-mix(in srgb,var(--accent) 55%,var(--line-2))}
 .chkl input[type=checkbox]:indeterminate::after{transform:translateX(6px)}
 .chkl input[type=checkbox]:focus-visible{box-shadow:var(--ring)}
-#saved{font-size:12px;color:var(--muted);padding:0 8px;min-width:92px}
+#saved{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);padding:0 10px 0 8px;min-width:0;white-space:nowrap}
+#saved::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 16%,transparent)}
 #saved.err{color:var(--danger);font-weight:600}
+#saved.busy::before{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 16%,transparent);animation:pulse 1s ease-in-out infinite}
+#saved.err::before{background:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 16%,transparent)}
+.g-data{margin-left:auto}
+.mark{width:22px;height:22px;color:var(--ink);margin:0 0 0 7px;flex:none}
+.gcap{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);padding:0 4px 0 8px}
+.vsep{width:1px;height:20px;background:var(--line-2);margin:0 4px}
+#bar .btn.bk{position:relative;width:34px;padding:0;justify-content:center}
+#bar .btn.bk .ic{width:17px;height:17px}
+#drive .ic{color:#1a73e8}
+#dropbox .ic{color:#0061ff}
+[data-theme=dark] #drive .ic{color:#8ab4f8}
+[data-theme=dark] #dropbox .ic{color:#6b9cff}
+.btn.bk::after{content:"";position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px var(--surface);display:none}
+.btn.bk.ok::after,.btn.bk.auth::after,.btn.bk.err::after,.btn.bk.busy::after{display:block}
+.btn.bk.ok::after{background:var(--ok)}
+.btn.bk.auth::after{background:var(--warn)}
+.btn.bk.err::after{background:var(--danger)}
+.btn.bk.busy::after{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+/* the sync button: what is synced, at a glance */
+#bar #sendBtn{height:32px;padding:0 11px 0 10px;gap:7px;font-weight:600;color:var(--accent-ink);
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 14px -7px color-mix(in srgb,var(--accent) 85%,transparent)}
+#bar #sendBtn:hover{filter:brightness(1.07);color:var(--accent-ink)}
+#sendBtn.busy>.ic{animation:spin 1s linear infinite}
+#sendBtn.err{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--danger)}
+.stack{display:inline-flex;align-items:center}
+.stack:empty{display:none}
+.stack span{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#fff;margin-left:-4px;
+  box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 70%,#fff);color:var(--b)}
+.stack span:first-child{margin-left:0}
+.stack svg{width:11px;height:11px}
+#sendBtn .badge{background:rgba(255,255,255,.26);color:inherit}
+#viewBtn{position:relative}
+.vdot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+#viewBtn[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+/* the View menu */
+.pop{position:fixed;z-index:35;width:288px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:6px;animation:zoomIn .14s ease-out;transform-origin:top left}
+.poph{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:10px 10px 4px}
+.prow{display:flex;justify-content:space-between;gap:12px;width:100%;height:auto;padding:8px 10px;border-radius:11px}
+.prow>span{display:flex;flex-direction:column;gap:1px}
+.prow b{font-size:13px;font-weight:600;color:var(--ink)}
+.prow small{font-size:11.5px;color:var(--muted)}
+.styles{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px 4px 6px}
+.styles button{display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:10.5px;font-weight:500;color:var(--ink-2);
+  background:none;border:1px solid transparent;border-radius:11px;padding:7px 2px 6px;cursor:pointer;transition:background .12s,border-color .12s}
+.styles button:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.styles button.on{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--ink);font-weight:600}
+.styles button:focus-visible{outline:none;box-shadow:var(--ring)}
+.styles i{width:38px;height:26px;border-radius:8px;display:block;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(15,23,42,.12)}
+.styles i::before,.styles i::after{content:"";position:absolute;height:7px;border-radius:3px}
+.styles i::before{left:6px;top:5px;width:16px}
+.styles i::after{right:6px;bottom:5px;width:14px}
+[data-s=glass] i{background:linear-gradient(135deg,#eef0ff,#fbeaf3)}
+[data-s=glass] i::before{background:#6366f1}[data-s=glass] i::after{background:#f472b6}
+[data-s=minimal] i{background:#fafafa}
+[data-s=minimal] i::before{background:#18181b}[data-s=minimal] i::after{background:#d4d4d8}
+[data-s=bold] i{background:#f3edff}
+[data-s=bold] i::before{background:linear-gradient(90deg,#7c3aed,#db2777)}[data-s=bold] i::after{background:#a78bfa}
+[data-s=blueprint] i{background:#0a2540;background-image:linear-gradient(rgba(125,211,252,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(125,211,252,.25) 1px,transparent 1px);background-size:6px 6px}
+[data-s=blueprint] i::before{background:#38bdf8}[data-s=blueprint] i::after{background:#e0f2fe}
+[data-s=brutal] i{background:#fff4d6;box-shadow:inset 0 0 0 2px #111}
+[data-s=brutal] i::before{background:#ff5c8a;border:1.5px solid #111}[data-s=brutal] i::after{background:#ffd23f;border:1.5px solid #111}
 .i-sun{display:none}
 [data-theme=dark] .i-sun{display:inline-block}
 [data-theme=dark] .i-moon{display:none}
@@ -245,35 +308,180 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 @media (max-width:700px){#card{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh;animation-name:slideUp}
   #agenda{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh}}
 
-/* ---------- Google Drive backup dialog ---------- */
+/* ---------- Dialogs: backups, sync and send ---------- */
 #drv,#dbxd,#fld,#exp,#tpl,#snd{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
-  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:16px}
-.mbox{width:min(470px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
+.mbox{width:min(480px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);
   border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px 20px;user-select:text;-webkit-user-select:text;
   animation:zoomIn .2s cubic-bezier(.2,.8,.2,1)}
-.mbox header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.mbox>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .mbox h3{margin:0;font-size:17px;letter-spacing:-.01em}
-.dnote{font-size:12.5px;color:var(--muted);margin:4px 0 12px}
-.dlab{display:block;font-size:12px;color:var(--muted)}
-.dlab input{width:100%;margin-top:4px;color:var(--ink)}
-.drow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.mbox .btn{border-color:var(--line);height:34px;padding:0 14px}
-.mbox .btn.pri{border-color:transparent}
-.dauto{padding:0;margin:6px 0 0}
-.dsec{margin:14px 0 0;font-size:13.5px}
-.dnote a{color:var(--accent)}
-.dlab+.dlab{margin-top:8px}
-.slink{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)}
-.slink.err span{color:var(--danger)}
-.slink .btn{flex:none}
+.dnote{font-size:12.5px;line-height:1.5;color:var(--muted);margin:4px 0 12px}
+.dnote code{font-size:11.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.dlab{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.dlab input{width:100%;margin-top:5px;color:var(--ink);min-height:36px}
+.drow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.mbox .btn{border-color:var(--line);height:36px;padding:0 14px;border-radius:11px;background:var(--surface)}
+.mbox .btn:hover:not([disabled]){border-color:var(--line-2);background:var(--surface-2)}
+.mbox .btn.pri{border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);font-weight:600}
+.mbox .btn.pri:hover:not([disabled]){background:linear-gradient(135deg,var(--accent),var(--accent-2));filter:brightness(1.07);border-color:transparent}
+.mbox .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.mbox .btn.ghost:hover:not([disabled]){color:var(--danger);background:color-mix(in srgb,var(--danger) 9%,transparent);border-color:transparent}
+.mbox .btn .ic{width:15px;height:15px}
+.dnote a,.howto a{color:var(--accent);font-weight:500}
+.dlab+.dlab{margin-top:10px}
 .dstatus{font-size:12.5px;margin-top:10px;min-height:18px;color:var(--muted)}
 .dstatus.err{color:var(--danger)}
 .dstatus.ok{color:var(--ok)}
-#drive::after,#dropbox::after,#folder::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:2px;background:transparent}
-#drive.ok::after,#dropbox.ok::after,#folder.ok::after{background:var(--ok)}
-#drive.auth::after,#dropbox.auth::after,#folder.auth::after{background:var(--warn)}
-#drive.err::after,#dropbox.err::after,#folder.err::after{background:var(--danger)}
-#drive.busy::after,#dropbox.busy::after,#folder.busy::after{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+.svcbox .dstatus:empty{min-height:0;margin:0}
+.dstatus:not(:empty)::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:currentColor;opacity:.8}
+
+/* header with the service's logo and its state */
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.mtitle{flex:1;min-width:0}
+.mtitle h3{font-size:16.5px;line-height:1.25}
+.msub{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;line-height:1.4}
+.xbtn{width:34px!important;padding:0!important;justify-content:center;flex:none;font-size:14px}
+.logo{--b2:var(--b,var(--accent));width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;color:var(--b2);
+  background:color-mix(in srgb,var(--b2) 11%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--b2) 20%,transparent)}
+.logo svg{width:22px;height:22px}
+.logo .ic{stroke-width:2}
+.logo.acc{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);box-shadow:0 8px 18px -8px color-mix(in srgb,var(--accent) 80%,transparent)}
+.ic.bl,.bl{fill:currentColor;stroke:none}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap;flex:none;
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill:empty{display:none}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+.pill.on{color:var(--ok);background:color-mix(in srgb,var(--ok) 11%,transparent);border-color:color-mix(in srgb,var(--ok) 26%,transparent)}
+.pill.on::before{opacity:1}
+.pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.pill.err{color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent);border-color:color-mix(in srgb,var(--danger) 28%,transparent)}
+.pill.busy{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-color:color-mix(in srgb,var(--accent) 26%,transparent)}
+.pill.busy::before{opacity:1;animation:pulse 1s ease-in-out infinite}
+
+/* the three backups, one tab each */
+.bktabs{display:flex;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:3px;margin:0 0 18px}
+.bktabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:12.5px;font-weight:500;color:var(--muted);
+  background:none;border:0;border-radius:10px;height:32px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.bktabs button:hover{color:var(--ink)}
+.bktabs button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
+.bktabs button:focus-visible{outline:none;box-shadow:var(--ring)}
+.bktabs .ic{width:15px;height:15px}
+.bktabs [data-bk=drive] .ic{color:#1a73e8}
+.bktabs [data-bk=dropbox] .ic{color:#0061ff}
+
+/* brand buttons: the colour of the service, its sign-in button where it has one */
+.svcbox .btn.pri,.svc .btn.pri{background:var(--b);color:var(--bi,#fff);font-weight:600;
+  box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 8px 16px -10px color-mix(in srgb,var(--b) 90%,transparent)}
+.svcbox .btn.pri:hover:not([disabled]),.svc .btn.pri:hover:not([disabled]){background:color-mix(in srgb,var(--b) 88%,#000);border-color:transparent;transform:translateY(-1px)}
+.svcbox .btn.pri[disabled],.svc .btn.pri[disabled]{background:var(--b)}
+.mbox .btn.gsign{background:#fff;color:#1f1f1f;border:1px solid #dadce0;box-shadow:none;font-weight:500;gap:10px;padding:0 14px 0 12px}
+.mbox .btn.gsign:hover:not([disabled]){background:#f8faff;border-color:#d2e3fc;transform:none}
+.mbox .btn.gsign::before{content:"";width:18px;height:18px;flex:none;background:no-repeat center/contain
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z'/%3E%3Cpath fill='%23FBBC05' d='M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z'/%3E%3C/svg%3E")}
+[data-theme=dark] .mbox .btn.gsign{background:#131314;color:#e3e3e3;border-color:#8e918f}
+[data-theme=dark] .mbox .btn.gsign:hover:not([disabled]){background:#1f1f22}
+.mbox .btn.dbxsign{gap:9px;padding:0 15px 0 12px}
+.mbox .btn.dbxsign::before{content:"";width:17px;height:17px;flex:none;background:currentColor;
+  -webkit-mask:var(--dbx) no-repeat center/contain;mask:var(--dbx) no-repeat center/contain;
+  --dbx:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z'/%3E%3C/svg%3E")}
+#s-syncnow::before{content:"";width:15px;height:15px;flex:none;background:currentColor;
+  -webkit-mask:var(--syn) no-repeat center/contain;mask:var(--syn) no-repeat center/contain;
+  --syn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14.4-4.6L4 8.5'/%3E%3Cpath d='M4 4v4.5h4.5'/%3E%3Cpath d='M4 13a8 8 0 0 0 14.4 4.6L20 15.5'/%3E%3Cpath d='M20 20v-4.5h-4.5'/%3E%3C/svg%3E")}
+/* a button whose work is under way shows a spinner instead of its icon */
+.mbox .btn.loading{opacity:1}
+.mbox .btn.loading::before{content:"";width:14px;height:14px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;
+  background:none;-webkit-mask:none;mask:none;animation:spin .7s linear infinite}
+.mbox .btn.loading>.ic{display:none}
+@keyframes spin{to{rotate:360deg}}
+
+/* setting rows: a title, what it does, and a switch */
+.setrow{display:flex!important;justify-content:space-between;gap:12px;width:100%;height:auto!important;padding:11px 12px!important;margin:6px 0 0;
+  border:1px solid var(--line);border-radius:13px;background:var(--surface-2);white-space:normal!important}
+.setrow:hover{background:color-mix(in srgb,var(--ink) 4%,var(--surface-2))!important}
+.setrow>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.setrow b{font-size:13px;font-weight:600;color:var(--ink)}
+.setrow small{font-size:11.5px;color:var(--muted)}
+.setrow:has(input:disabled){opacity:.55;cursor:default}
+.ownbox{border:1px dashed var(--line-2);border-radius:13px;padding:11px 12px 1px;margin:0 0 6px}
+.ownbox .dnote{margin:8px 0 10px}
+.drow.acts{padding-top:12px;margin-bottom:4px;border-top:1px solid var(--line)}
+.drow.pick{background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:8px;margin-top:-2px}
+.drow.pick select{flex:1;min-width:160px;max-width:none;min-height:36px;background-color:var(--surface)}
+
+/* sync and send: services on the left, their cards on the right, the sync controls at the bottom */
+.mbox.wide{width:min(960px,100%);height:min(780px,calc(100vh - 32px));padding:0;display:flex;flex-direction:column;overflow:hidden}
+.mbox.wide>.mhead{padding:16px 18px 14px 20px;margin:0;border-bottom:1px solid var(--line)}
+.mbox.wide .msub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbody{flex:1;min-height:0;display:grid;grid-template-columns:228px minmax(0,1fr)}
+.snav{overflow:auto;padding:12px 10px 16px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--surface-2) 70%,transparent);
+  display:flex;flex-direction:column;gap:1px}
+.snav button{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px 0 7px;border-radius:10px;border:0;background:none;font:inherit;
+  font-size:13px;color:var(--ink-2);cursor:pointer;text-align:left;transition:background .12s,color .12s;flex:none}
+.snav button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}
+.snav button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:var(--shadow-sm)}
+.snav button:focus-visible{outline:none;box-shadow:var(--ring)}
+.snav .nl{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--surface);
+  box-shadow:inset 0 0 0 1px var(--line);color:var(--b,var(--ink-2))}
+.snav .nl svg{width:14px;height:14px}
+.snav .nn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snav .dot{width:7px;height:7px;border-radius:50%;flex:none}
+.snav .dot.conn{box-shadow:inset 0 0 0 1.5px var(--ok)}
+.snav .dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+.snav .dot.err{background:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 18%,transparent)}
+.snav .cnt{font-size:11px;font-weight:700;min-width:20px;height:20px;padding:0 6px;border-radius:999px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.snav .cnt:empty{display:none}
+.snh{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:16px 10px 6px}
+.spane{position:relative;overflow:auto;padding:16px 20px 28px;overscroll-behavior:contain}
+.svgrp{margin:22px 4px 10px;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.svc{border:1px solid var(--line);border-radius:18px;padding:16px 16px 6px;margin:0 0 12px;background:var(--surface);scroll-margin-top:14px;
+  transition:border-color .25s,box-shadow .25s}
+.svc:hover{border-color:var(--line-2)}
+.svc.flash{border-color:color-mix(in srgb,var(--b,var(--accent)) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--b,var(--accent)) 14%,transparent)}
+.svh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.svh>div{flex:1;min-width:0}
+.svh h4{margin:0;font-size:14.5px;letter-spacing:-.005em}
+.svh .kind{font-size:12px;color:var(--muted)}
+.svh .logo{width:38px;height:38px;border-radius:12px}
+.svh .logo svg{width:20px;height:20px}
+.svc>.dnote{margin-top:0}
+.svc .two{gap:10px;margin-bottom:2px}
+.svc .two .dlab{margin:0}
+.howto{margin:-4px 0 12px;font-size:12.5px}
+.howto summary{cursor:pointer;color:var(--accent);font-weight:600;list-style:none;display:inline-flex;align-items:center;gap:6px;border-radius:6px}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.8px 1.8px 0;rotate:-45deg;transition:rotate .15s;margin-right:2px}
+.howto[open] summary::before{rotate:45deg}
+.howto summary:focus-visible{outline:none;box-shadow:var(--ring)}
+.howto p{color:var(--ink-2);line-height:1.55;margin:8px 0 0;padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line)}
+#s-links{display:flex;flex-direction:column;gap:8px;padding-bottom:10px}
+#s-links>.dnote{margin:0;padding:14px;text-align:center;border:1px dashed var(--line-2);border-radius:13px}
+.slink{display:flex;align-items:center;gap:12px;font-size:12.5px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2)}
+.slink .logo{width:32px;height:32px;border-radius:10px}
+.slink .logo svg{width:17px;height:17px}
+.slink>span:not(.logo){flex:1;min-width:0;line-height:1.45}
+.slink small{display:block;color:var(--muted);font-size:11.5px}
+.slink small::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+.slink.err{border-color:color-mix(in srgb,var(--danger) 35%,transparent);background:color-mix(in srgb,var(--danger) 5%,var(--surface-2))}
+.slink.err small{color:var(--danger)}
+.slink.err small::before{background:var(--danger)}
+.slink .btn{flex:none;height:32px!important}
+@media (max-width:560px){.slink{flex-wrap:wrap}.slink .btn{margin-left:44px}}
+.sfoot{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 20px;border-top:1px solid var(--line);background:var(--surface)}
+.sfoot .chkl{padding:0;flex:none}
+.sfoot .dstatus{flex:1;min-width:0;margin:0;min-height:0;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sfoot .btn{flex:none}
+@media (max-width:760px){
+  .sbody{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .snav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px;gap:4px;scrollbar-width:none}
+  .snh{display:none}
+  .snav button{padding:0 10px 0 6px}
+  .spane{padding:12px 12px 20px}
+  .sfoot{flex-wrap:wrap;gap:8px 12px;padding:10px 12px}
+  .sfoot .dstatus{order:3;flex-basis:100%}
+  .svc .two{grid-template-columns:1fr}
+}
 @keyframes pulse{50%{opacity:.25}}
 
 /* ---------- Toast, hint, animations ---------- */
@@ -509,10 +717,13 @@ body.picking #stage{cursor:crosshair}
 #c-pick{border-color:var(--line);background:var(--surface-2);margin-top:4px}
 
 /* ---------- Responsive ---------- */
-@media (max-width:1700px){#bar .btn:not(.keep) .lbl{display:none}#bar .btn:not(.keep){padding:0 8px}}
+@media (max-width:1560px){#bar .btn:not(.keep) .lbl{display:none}#bar .btn:not(.keep){padding:0 8px}}
+@media (max-width:1640px){.gcap{display:none}input[type=search]{width:160px}#treeSel{max-width:200px}}
+@media (max-width:1300px){#bar #sendBtn .stack{display:none}}
 @media (max-width:760px){#hint{display:none}}
 /* narrow screens: the top bar becomes a single scrollable row instead of taking half the screen */
 @media (max-width:700px){
+  #treeSel{max-width:150px}
   #bar{flex-wrap:nowrap;overflow-x:auto;pointer-events:auto;scrollbar-width:none;left:8px;right:8px;top:8px;padding-bottom:3px}
   #bar::-webkit-scrollbar{display:none}
   .grp{flex:none}
@@ -538,6 +749,27 @@ body.picking #stage{cursor:crosshair}
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></symbol>
+  <symbol id="b-gdrive" viewBox="0 0 24 24"><path d="M12.01 1.485c-2.082 0-3.754.02-3.743.047.01.02 1.708 3.001 3.774 6.62l3.76 6.574h3.76c2.081 0 3.753-.02 3.742-.047-.005-.02-1.708-3.001-3.775-6.62l-3.76-6.574zm-4.76 1.73a789.828 789.861 0 0 0-3.63 6.319L0 15.868l1.89 3.298 1.885 3.297 3.62-6.335 3.618-6.33-1.88-3.287C8.1 4.704 7.255 3.22 7.25 3.214zm2.259 12.653-.203.348c-.114.198-.96 1.672-1.88 3.287a423.93 423.948 0 0 1-1.698 2.97c-.01.026 3.24.042 7.222.042h7.244l1.796-3.157c.992-1.734 1.85-3.23 1.906-3.323l.104-.167h-7.249z"/></symbol>
+  <symbol id="b-dropbox" viewBox="0 0 24 24"><path d="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z"/></symbol>
+  <symbol id="b-gtasks" viewBox="0 0 24 24"><path d="M11.383.617C5.097.617 0 5.714 0 12c0 6.286 5.097 11.383 11.383 11.383 6.286 0 11.38-5.097 11.38-11.383a11.34 11.34 0 0 0-.878-4.389l-3.203 3.203c.062.387.1.782.1 1.186a7.398 7.398 0 1 1-7.4-7.398c1.499 0 2.889.448 4.054 1.214l2.857-2.857a11.325 11.325 0 0 0-6.91-2.342zm9.674.756c-.292 0-.583.112-.805.334-2.97 2.965-5.934 5.934-8.9 8.902L9.596 8.854a1.139 1.139 0 0 0-1.61 0l-1.775 1.773a1.139 1.139 0 0 0 0 1.61l4.166 4.163a1.421 1.421 0 0 0 2.012 0L23.666 5.121a1.136 1.136 0 0 0 0-1.61l-1.805-1.804a1.136 1.136 0 0 0-.804-.334z"/></symbol>
+  <symbol id="b-gcal" viewBox="0 0 24 24"><path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931l.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z"/></symbol>
+  <symbol id="b-todoist" viewBox="0 0 24 24"><path d="M21 0H3C1.35 0 0 1.35 0 3v3.858s3.854 2.24 4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.608 8.136-4.675.279-.161.58-.107.748-.01.164.097.606.348.84.48.232.134.221.502.013.622l-9.712 5.59c-.346.2-.69.204-1.048.002C3.478 10.907.998 9.463 0 8.882v2.02l4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.609 8.136-4.676.279-.16.58-.106.748-.008.164.096.606.347.84.48.232.133.221.5.013.62-.208.121-9.288 5.346-9.712 5.59-.346.2-.69.205-1.048.002C3.478 14.951.998 13.506 0 12.926v2.02l4.098 2.38c.31.18.694.177 1.004 0 .26-.147 8.02-4.609 8.136-4.676.279-.16.58-.106.748-.009.164.097.606.348.84.48.232.133.221.502.013.622l-9.712 5.59c-.346.199-.69.204-1.048.001C3.478 18.994.998 17.55 0 16.97V21c0 1.65 1.35 3 3 3h18c1.65 0 3-1.35 3-3V3c0-1.65-1.35-3-3-3z"/></symbol>
+  <symbol id="b-notion" viewBox="0 0 24 24"><path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.748 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.139c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z"/></symbol>
+  <symbol id="b-trello" viewBox="0 0 24 24"><path d="M21.147 0H2.853A2.86 2.86 0 000 2.853v18.294A2.86 2.86 0 002.853 24h18.294A2.86 2.86 0 0024 21.147V2.853A2.86 2.86 0 0021.147 0zM10.34 17.287a.953.953 0 01-.953.953h-4a.954.954 0 01-.954-.953V5.38a.953.953 0 01.954-.953h4a.954.954 0 01.953.953zm9.233-5.467a.944.944 0 01-.953.947h-4a.947.947 0 01-.953-.947V5.38a.953.953 0 01.953-.953h4a.954.954 0 01.953.953z"/></symbol>
+  <symbol id="b-asana" viewBox="0 0 24 24"><path d="M18.78 12.653c-2.882 0-5.22 2.336-5.22 5.22s2.338 5.22 5.22 5.22 5.22-2.34 5.22-5.22-2.336-5.22-5.22-5.22zm-13.56 0c-2.88 0-5.22 2.337-5.22 5.22s2.338 5.22 5.22 5.22 5.22-2.338 5.22-5.22-2.336-5.22-5.22-5.22zm12-6.525c0 2.883-2.337 5.22-5.22 5.22-2.882 0-5.22-2.337-5.22-5.22 0-2.88 2.338-5.22 5.22-5.22 2.883 0 5.22 2.34 5.22 5.22z"/></symbol>
+  <symbol id="b-linear" viewBox="0 0 24 24"><path d="M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z"/></symbol>
+  <symbol id="b-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+  <symbol id="b-jira" viewBox="0 0 24 24"><path d="M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z"/></symbol>
+  <symbol id="b-obsidian" viewBox="0 0 24 24"><path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z"/></symbol>
+  <symbol id="b-logseq" viewBox="0 0 24 24"><path d="M19.3 9.838c-2.677-1.366-5.467-1.56-8.316-.607-1.738.58-3.197 1.58-4.267 3.088-1.031 1.452-1.45 3.071-1.184 4.837.268 1.781 1.164 3.228 2.505 4.4C9.96 23.231 12.24 23.942 15.092 24c.41-.053 1.157-.103 1.883-.255 2.004-.418 3.754-1.325 5.08-2.915 1.621-1.942 2.108-4.148 1.272-6.562-.704-2.034-2.138-3.467-4.027-4.43ZM7.515 6.295c.507-2.162-.88-4.664-2.988-5.37-1.106-.37-2.156-.267-3.075.492C.61 2.114.294 3.064.271 4.146c.009.135.016.285.029.435.01.102.021.205.042.305.351 1.703 1.262 2.98 2.9 3.636 1.912.766 3.808-.244 4.273-2.227Zm4.064-1.146c1.075.377 2.152.31 3.22-.033.94-.3 1.755-.793 2.341-1.609.803-1.117.5-2.387-.717-3.027-.6-.317-1.246-.438-1.927-.48-.47.076-.95.117-1.41.234-1.068.27-2.002.781-2.653 1.7-.495.697-.64 1.45-.174 2.227.303.504.779.799 1.32.988Z"/></symbol>
+  <symbol id="b-things" viewBox="0 0 24 24"><path d="m15.815 0 1.099.003c.492.01 1.138.013 1.856.165.713.147 1.489.49 2.086 1.04a3.94 3.94 0 0 1 1.167 1.911c.178.664.193 1.264.211 1.722l.021 1.026.016.905.047 2.685.049 2.71.016.925.016 1.055v.071c0 .338-.004.741-.062 1.193l-.636 4.978-.089.495a3.8 3.8 0 0 1-1.064 1.902c-.56.55-1.303.896-1.99 1.044-.693.153-1.32.158-1.796.167L15.698 24H8.3l-1.065-.003c-.477-.01-1.102-.014-1.795-.167-.687-.148-1.43-.494-1.991-1.044a3.8 3.8 0 0 1-1.064-1.902l-.088-.495-.637-4.978a9 9 0 0 1-.06-1.193v-.072l.015-1.054.016-.926.048-2.709.047-2.685.016-.905.02-1.026c.019-.458.034-1.059.212-1.722.173-.658.56-1.37 1.166-1.911.6-.55 1.376-.893 2.089-1.04C5.947.016 6.593.012 7.085.003L8.183 0zm1.625 4.203H6.196c-.149.003-.346.005-.566.051a1.35 1.35 0 0 0-.636.32c-.173.157-.295.36-.353.584-.055.203-.058.386-.063.526l-.005.335-.129 10.284-.003.16.018.017q.135.127.292.229l.039.025.198.105.359.139.344.084.397.064.396.049.257.031.25.035.408.076.188.046.173.052.102.036.098.037c.258.104.421.228.507.341.106.143.114.27.124.368l.011.217.012.255.038.887.039.86.009.2.005.103c.005.046.009.105.06.17s.16.138.335.19l.043.013q.276.072.561.09l.537.017h3.514l.537-.016c.19-.014.397-.044.563-.092l.039-.012c.176-.052.288-.124.337-.19.051-.065.055-.124.06-.17l.006-.104.008-.2.038-.859.038-.887.01-.255.013-.217c.01-.098.018-.225.125-.368.085-.114.25-.238.51-.342l.095-.037.102-.035.174-.052.186-.047.411-.075.247-.035.256-.03.399-.051.399-.063.341-.083.358-.138.195-.104.042-.026q.168-.11.314-.249l-.002-.159-.131-10.284-.006-.335c-.005-.141-.008-.323-.061-.526a1.2 1.2 0 0 0-.353-.584c-.18-.162-.4-.272-.636-.32-.22-.046-.418-.048-.567-.05zm-2.941 13.986-.009.182-.082 1.893h-.003l-.138.017-.023.001-.505.016h-3.485l-.504-.016-.161-.018h-.004l-.082-1.893-.01-.182zm1.427-11.177a.78.78 0 0 1 .722.093.67.67 0 0 1 .251.641c-.045.229-.232.421-.48.723a50 50 0 0 0-3.836 5.257c-.308.575-.593.808-.9.844-.308.037-.64-.123-1.087-.613l-1.824-1.755c-.29-.28-.488-.456-.57-.692a.66.66 0 0 1 .175-.72c.2-.182.512-.233.764-.16.253.074.445.27.741.539l1.546 1.417a51 51 0 0 1 3.844-4.982c.261-.293.425-.502.654-.592"/></symbol>
+  <symbol id="b-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+  <symbol id="b-microsoft" viewBox="0 0 24 24"><path fill="#F25022" d="M2 2h9.5v9.5H2z"/><path fill="#7FBA00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00A4EF" d="M2 12.5h9.5V22H2z"/><path fill="#FFB900" d="M12.5 12.5H22V22h-9.5z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.4-4.6L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.4 4.6L20 15.5"/><path d="M20 20v-4.5h-4.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 3 8.2 7 9.5 4-1.3 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 </defs></svg>
 
@@ -547,36 +779,50 @@ body.picking #stage{cursor:crosshair}
 </defs></svg></div></div>
 
 <div id="bar">
-  <div class="grp">
+  <div class="grp g-tree">
+    <svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 170V250M176 250H336M176 250V300M336 250V300" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="146" r="52" fill="currentColor"/><rect x="130" y="292" width="92" height="92" rx="22" fill="currentColor"/><rect x="290" y="292" width="92" height="92" rx="22" fill="#f2545b"/></svg>
     <select id="treeSel" aria-label="Tree"></select>
     <button class="btn keep" id="newTree" title="Create a new tree"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl">New</span></button>
-    <button class="btn danger" id="delTree" title="Delete the current tree (the one with the selected node)"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg><span class="lbl">Delete</span></button>
-    <button class="btn" id="tplBtn" title="Templates: save a branch and reuse it"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg><span class="lbl">Templates</span></button>
+    <button class="btn" id="tplBtn" title="Templates: save a branch and reuse it" aria-label="Templates"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
+    <button class="btn danger" id="delTree" title="Delete the current tree (the one with the selected node)" aria-label="Delete the tree"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
   </div>
-  <div class="grp">
+  <div class="grp g-view">
     <input id="search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search">
-    <label class="chkl"><input type="checkbox" id="onlyOpen"> Open only</label>
-    <label class="chkl" title="Show every tree side by side on the same page"><input type="checkbox" id="allTrees"> All trees</label>
-    <label class="chkl"><input type="checkbox" id="numbers"> Numbers</label>
+    <button class="btn" id="viewBtn" title="View: what to show and how it looks" aria-haspopup="true" aria-expanded="false" aria-controls="viewPop"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span class="lbl">View</span><span class="vdot" id="viewDot" hidden></span></button>
     <button class="btn" id="agendaBtn" title="Agenda: what is late, due today and coming up"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span class="lbl">Agenda</span><span class="badge" id="agendaN" hidden></span></button>
   </div>
-  <div class="grp">
+  <div class="grp g-edit">
     <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
     <button class="btn" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
-    <button class="btn keep" id="reorder" title="Reset manual moves and realign the tree"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="lbl">Tidy up</span></button>
-    <button class="btn keep" id="fit" title="Fit the tree to the window"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span class="lbl">Fit</span></button>
+    <button class="btn" id="reorder" title="Tidy up: reset manual moves and realign the tree"><svg class="ic" aria-hidden="true"><use href="#i-sparkles"/></svg><span class="lbl">Tidy up</span></button>
+    <button class="btn" id="fit" title="Fit the tree to the window"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg><span class="lbl">Fit</span></button>
   </div>
-  <div class="grp">
-    <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
-    <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
-    <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar, Things or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
-    <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
-    <button class="btn" id="dropbox" title="Back up to Dropbox"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="lbl">Dropbox</span></button>
-    <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
+  <div class="grp g-data" role="group" aria-label="Backup and files">
+    <span class="gcap">Backup</span>
+    <button class="btn bk" id="folder" title="Automatic backup to a folder on this computer" aria-label="Folder backup"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></button>
+    <button class="btn bk" id="drive" title="Back up to Google Drive" aria-label="Google Drive backup"><svg class="ic bl" aria-hidden="true"><use href="#b-gdrive"/></svg></button>
+    <button class="btn bk" id="dropbox" title="Back up to Dropbox" aria-label="Dropbox backup"><svg class="ic bl" aria-hidden="true"><use href="#b-dropbox"/></svg></button>
+    <i class="vsep"></i>
+    <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image" aria-label="Export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button>
+    <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map" aria-label="Import"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></button>
+  </div>
+  <div class="grp g-end">
+    <button class="btn keep" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar, Things or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span class="lbl">Sync</span><span class="stack" id="syncStack" aria-hidden="true"></span><span class="badge" id="syncN" hidden></span></button>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
     <span id="saved" aria-live="polite">—</span>
   </div>
+</div>
+
+<div class="pop" id="viewPop" hidden role="menu" aria-label="View">
+  <div class="poph">Show</div>
+  <label class="chkl prow"><span><b>Open only</b><small>Hide what is done</small></span><input type="checkbox" id="onlyOpen"></label>
+  <label class="chkl prow" title="Show every tree side by side on the same page"><span><b>All trees</b><small>Every tree side by side</small></span><input type="checkbox" id="allTrees"></label>
+  <label class="chkl prow"><span><b>Numbers</b><small>1, 1.1, 1.2… on the nodes</small></span><input type="checkbox" id="numbers"></label>
+  <div class="poph">Style</div>
+  <div class="styles" id="styleSw">
+    <button type="button" data-s="glass" title="Glass"><i></i>Glass</button><button type="button" data-s="minimal" title="Minimal"><i></i>Minimal</button><button type="button" data-s="bold" title="Bold"><i></i>Bold</button><button type="button" data-s="blueprint" title="Blueprint"><i></i>Blueprint</button><button type="button" data-s="brutal" title="Brutalist"><i></i>Brutalist</button>
+  </div>
+  <select id="styleSel" aria-label="Visual style" title="Visual style" hidden><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
 </div>
 
 <nav id="crumbs" hidden aria-label="Focused branch"></nav>
@@ -656,258 +902,344 @@ body.picking #stage{cursor:crosshair}
 </aside>
 
 <div id="drv" hidden>
-  <div class="mbox" role="dialog" aria-label="Google Drive backup">
-    <header><h3>Google Drive backup</h3><button class="btn" id="d-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+  <div class="mbox svcbox" role="dialog" aria-label="Google Drive backup" style="--b:#1a73e8">
+    <nav class="bktabs" aria-label="Backup to"><button type="button" data-bk="folder"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Folder</button><button type="button" data-bk="drive" class="on" aria-current="true"><svg class="ic bl" aria-hidden="true"><use href="#b-gdrive"/></svg>Google Drive</button><button type="button" data-bk="dropbox"><svg class="ic bl" aria-hidden="true"><use href="#b-dropbox"/></svg>Dropbox</button></nav>
+    <header class="mhead">
+      <span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gdrive"/></svg></span>
+      <div class="mtitle"><h3>Google Drive</h3><span class="msub">Backup to your own Drive</span></div>
+      <span class="pill" id="d-pill"></span>
+      <button class="btn xbtn" id="d-close" title="Close (Esc)" aria-label="Close">✕</button>
+    </header>
     <p class="dnote" id="d-info"></p>
-    <div id="d-own">
+    <div id="d-own" class="ownbox">
       <label class="dlab">OAuth client ID
         <input type="text" id="d-cid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
       </label>
       <div class="dnote">Create one in the Google Cloud Console (Web application, Google Drive API enabled). See SELF-HOSTING.md for the steps.</div>
     </div>
     <div class="drow">
-      <button class="btn pri" id="d-connect">Connect</button>
-      <button class="btn" id="d-disconnect">Disconnect</button>
+      <button class="btn pri gsign" id="d-connect">Connect</button>
+      <button class="btn ghost" id="d-disconnect">Disconnect</button>
     </div>
-    <label class="chkl dauto"><input type="checkbox" id="d-auto"> Back up automatically after every change</label>
-    <div class="drow">
-      <button class="btn" id="d-now">Back up now</button>
-      <button class="btn" id="d-restore">Restore from Drive…</button>
+    <label class="chkl setrow"><span><b>Back up automatically</b><small>after every change</small></span><input type="checkbox" id="d-auto"></label>
+    <div class="drow acts">
+      <button class="btn" id="d-now"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Back up now</button>
+      <button class="btn" id="d-restore"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Restore from Drive…</button>
     </div>
     <div id="d-status" class="dstatus" aria-live="polite"></div>
   </div>
 </div>
 
 <div id="dbxd" hidden>
-  <div class="mbox" role="dialog" aria-label="Dropbox backup">
-    <header><h3>Dropbox backup</h3><button class="btn" id="x-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+  <div class="mbox svcbox" role="dialog" aria-label="Dropbox backup" style="--b:#0061ff">
+    <nav class="bktabs" aria-label="Backup to"><button type="button" data-bk="folder"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Folder</button><button type="button" data-bk="drive"><svg class="ic bl" aria-hidden="true"><use href="#b-gdrive"/></svg>Google Drive</button><button type="button" data-bk="dropbox" class="on" aria-current="true"><svg class="ic bl" aria-hidden="true"><use href="#b-dropbox"/></svg>Dropbox</button></nav>
+    <header class="mhead">
+      <span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-dropbox"/></svg></span>
+      <div class="mtitle"><h3>Dropbox</h3><span class="msub">Backup to an app folder</span></div>
+      <span class="pill" id="x-pill"></span>
+      <button class="btn xbtn" id="x-close" title="Close (Esc)" aria-label="Close">✕</button>
+    </header>
     <p class="dnote" id="x-info"></p>
-    <div id="x-own">
+    <div id="x-own" class="ownbox">
       <label class="dlab">App key
         <input type="text" id="x-key" placeholder="abcd1234efgh567" autocomplete="off" spellcheck="false">
       </label>
       <div class="dnote">The key of a Dropbox app of your own (scoped access, App folder, permissions files.content.write and files.content.read), with <code id="x-redir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
     </div>
     <div class="drow">
-      <button class="btn pri" id="x-connect">Connect</button>
-      <button class="btn" id="x-disconnect">Disconnect</button>
+      <button class="btn pri dbxsign" id="x-connect">Connect</button>
+      <button class="btn ghost" id="x-disconnect">Disconnect</button>
     </div>
-    <label class="chkl dauto"><input type="checkbox" id="x-auto"> Back up automatically after every change</label>
-    <div class="drow">
-      <button class="btn" id="x-now">Back up now</button>
-      <button class="btn" id="x-restore">Restore from Dropbox…</button>
+    <label class="chkl setrow"><span><b>Back up automatically</b><small>after every change</small></span><input type="checkbox" id="x-auto"></label>
+    <div class="drow acts">
+      <button class="btn" id="x-now"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Back up now</button>
+      <button class="btn" id="x-restore"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Restore from Dropbox…</button>
     </div>
     <div id="x-status" class="dstatus" aria-live="polite"></div>
   </div>
 </div>
 
 <div id="snd" hidden>
-  <div class="mbox" role="dialog" aria-label="Send and sync">
-    <header><h3>Send and sync</h3><button class="btn" id="s-close" title="Close (Esc)" aria-label="Close">✕</button></header>
-    <p class="dnote" id="s-what"></p>
-    <h4 class="dsec">Google Tasks (two-way sync) and Google Calendar</h4>
-    <p class="dnote" id="s-ginfo"></p>
-    <div id="s-own">
-      <label class="dlab">OAuth client ID
-        <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-      </label>
-      <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
+  <div class="mbox wide" role="dialog" aria-label="Sync and send">
+    <header class="mhead">
+      <span class="logo acc"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg></span>
+      <div class="mtitle"><h3>Sync and send</h3><span class="msub" id="s-what"></span></div>
+      <button class="btn xbtn" id="s-close" title="Close (Esc)" aria-label="Close">✕</button>
+    </header>
+    <div class="sbody">
+      <nav class="snav" id="s-nav" aria-label="Services">
+        <button type="button" data-go="sv-links" class="on"><span class="nl"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span><span class="nn">Synced branches</span><span class="cnt" id="s-navn"></span></button>
+        <div class="snh">Two-way sync</div>
+        <button type="button" data-go="sv-gtasks" data-svc="gtasks" style="--b:#1a73e8"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-gtasks"/></svg></span><span class="nn">Google Tasks</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-mstodo" data-svc="mstodo" style="--b:#2564cf"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-microsoft"/></svg></span><span class="nn">Microsoft To Do</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-todoist" data-svc="todoist" style="--b:#e44332"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-todoist"/></svg></span><span class="nn">Todoist</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-notion" data-svc="notion" style="--b:var(--ink)"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-notion"/></svg></span><span class="nn">Notion</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-trello" data-svc="trello" style="--b:#0052cc"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-trello"/></svg></span><span class="nn">Trello</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-asana" data-svc="asana" style="--b:#f06a6a"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-asana"/></svg></span><span class="nn">Asana</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-linear" data-svc="linear" style="--b:#5e6ad2"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-linear"/></svg></span><span class="nn">Linear</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-github" data-svc="github" style="--b:var(--ink)"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-github"/></svg></span><span class="nn">GitHub</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-jira" data-svc="jira" style="--b:#0052cc"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-jira"/></svg></span><span class="nn">Jira</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-vault" data-svc="vault" style="--b:#7c3aed"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-obsidian"/></svg></span><span class="nn">Obsidian · Logseq</span><i class="dot"></i></button>
+        <div class="snh">Send</div>
+        <button type="button" data-go="sv-gcal" data-svc="gcal" style="--b:#1a73e8"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-gcal"/></svg></span><span class="nn">Google Calendar</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-things" data-svc="things" style="--b:#2473e7"><span class="nl"><svg class="bl" aria-hidden="true"><use href="#b-things"/></svg></span><span class="nn">Things 3</span><i class="dot"></i></button>
+        <button type="button" data-go="sv-hook" data-svc="hook" style="--b:#ff4f00"><span class="nl"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="nn">Webhook</span><i class="dot"></i></button>
+      </nav>
+      <div class="spane" id="s-pane">
+      <section class="svc" id="sv-links">
+        <header class="svh"><span class="logo acc"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></span><div><h4>Synced branches</h4><span class="kind">Kept in step with the services below</span></div></header>
+        <div id="s-links"></div>
+      </section>
+      <h5 class="svgrp">Two-way sync</h5>
+      <section class="svc" id="sv-gtasks" data-svc="gtasks" style="--b:#1a73e8">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gtasks"/></svg></span><div><h4>Google Tasks</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="gtasks"></span></header>
+        <p class="dnote" id="s-ginfo"></p>
+        <div id="s-own" class="ownbox">
+          <label class="dlab">OAuth client ID
+            <input type="text" id="s-gcid" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="dnote">The same kind of client ID as for the Drive backup, with the Google Tasks API and the Google Calendar API enabled. See SELF-HOSTING.md for the steps.</div>
+        </div>
+        <div class="drow">
+          <button class="btn pri" id="s-gtasks">Sync this branch with Google Tasks</button>
+          <button class="btn" id="s-gimport">Import a list…</button>
+          <button class="btn ghost" id="s-gdisc">Disconnect</button>
+        </div>
+        <div class="drow pick" id="s-gpick" hidden>
+          <select id="s-glist" aria-label="Google Tasks list"></select>
+          <button class="btn pri" id="s-gdo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-mstodo" data-svc="mstodo" style="--b:#2564cf">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-microsoft"/></svg></span><div><h4>Microsoft To Do</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="mstodo"></span></header>
+        <p class="dnote" id="s-minfo"></p>
+        <div id="s-mown" class="ownbox">
+          <label class="dlab">Application (client) ID
+            <input type="text" id="s-mcid" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="dnote">The ID of a Microsoft app registered as a single-page application, with <code id="s-mredir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
+        </div>
+        <div class="drow">
+          <button class="btn pri" id="s-mlink">Sync this branch with Microsoft To Do</button>
+          <button class="btn" id="s-mimport">Import a list…</button>
+          <button class="btn ghost" id="s-mout">Sign out</button>
+        </div>
+        <div class="drow pick" id="s-mpick" hidden>
+          <select id="s-mlist" aria-label="Microsoft To Do list"></select>
+          <button class="btn pri" id="s-mdo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-todoist" data-svc="todoist" style="--b:#e44332">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-todoist"/></svg></span><div><h4>Todoist</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="todoist"></span></header>
+        <p class="dnote">Keeps a branch and a Todoist project in step both ways: tasks added, completed, renamed, moved or deleted on either side show up on the other.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Your API token is in Todoist under Settings → Integrations → Developer. Copy it and paste it below.</p></details>
+        <label class="dlab">API token
+          <input type="password" id="s-ttok" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="drow">
+          <button class="btn pri" id="s-tlink">Sync this branch with Todoist</button>
+          <button class="btn" id="s-timport">Import a project…</button>
+          <button class="btn ghost" id="s-tforget">Forget</button>
+        </div>
+        <div class="drow pick" id="s-tpick" hidden>
+          <select id="s-tproj" aria-label="Todoist project"></select>
+          <button class="btn pri" id="s-tdo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-notion" data-svc="notion" style="--b:var(--ink);--bi:var(--surface)">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-notion"/></svg></span><div><h4>Notion</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="notion"></span></header>
+        <p class="dnote">The branch becomes a Notion page of nested to-dos, kept in step both ways.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Once: create an internal integration at <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> and copy its secret, then open a Notion page and add the integration under ••• → Connections. <b>Sync this branch</b> makes a page inside the page of the link; <b>Import this page</b> turns the page of the link (its to-dos) into a new tree.</p></details>
+        <label class="dlab">Integration secret
+          <input type="password" id="s-ntok" placeholder="ntn_…" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="dlab">Notion page (its link)
+          <input type="url" id="s-npage" placeholder="https://www.notion.so/…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="drow">
+          <button class="btn pri" id="s-notion">Sync this branch with Notion</button>
+          <button class="btn" id="s-nimport">Import this page</button>
+          <button class="btn ghost" id="s-nforget">Forget</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-trello" data-svc="trello" style="--b:#0052cc">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-trello"/></svg></span><div><h4>Trello</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="trello"></span></header>
+        <p class="dnote">The branch becomes a Trello board kept in step both ways: the level under it becomes lists, the next one cards (title, done, due date, description and labels), and what is under a card its checklist items.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Press <b>Get a token…</b>, allow the app in the Trello page that opens, then copy the token it shows and paste it below.</p></details>
+        <div id="s-rown" class="ownbox">
+          <label class="dlab">API key
+            <input type="text" id="s-rkey" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="dnote">The key of a Trello Power-Up of your own: <a href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin</a> → New → API key. See SELF-HOSTING.md.</div>
+        </div>
+        <label class="dlab">Token
+          <input type="password" id="s-rtok" placeholder="ATTA…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="drow">
+          <button class="btn" id="s-rget">Get a token…</button>
+          <button class="btn pri" id="s-rlink">Sync this branch with Trello</button>
+          <button class="btn" id="s-rimport">Import a board…</button>
+          <button class="btn ghost" id="s-rforget">Forget</button>
+        </div>
+        <div class="drow pick" id="s-rpick" hidden>
+          <select id="s-rboard" aria-label="Trello board"></select>
+          <button class="btn pri" id="s-rdo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-asana" data-svc="asana" style="--b:#f06a6a">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-asana"/></svg></span><div><h4>Asana</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="asana"></span></header>
+        <p class="dnote">Keeps a branch and an Asana project in step both ways: tasks and subtasks (to any depth) with titles, done, due dates, notes, tags, and priority when the project has a "Priority" field.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Make a personal access token in the <a href="https://app.asana.com/0/my-apps" target="_blank" rel="noopener">Asana developer console</a> (My settings → Apps → Developer apps) and paste it below.</p></details>
+        <label class="dlab">Personal access token
+          <input type="password" id="s-atok" placeholder="2/1234…:abcd…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="drow">
+          <button class="btn pri" id="s-alink">Sync this branch with Asana</button>
+          <button class="btn" id="s-aimport">Import a project…</button>
+          <button class="btn ghost" id="s-aforget">Forget</button>
+        </div>
+        <div class="drow pick" id="s-apick" hidden>
+          <select id="s-aproj" aria-label="Asana project"></select>
+          <button class="btn pri" id="s-ado">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-linear" data-svc="linear" style="--b:#5e6ad2">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-linear"/></svg></span><div><h4>Linear</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="linear"></span></header>
+        <p class="dnote">Keeps a branch and a Linear project in step both ways: issues and sub-issues (to any depth) with titles, done (completed state), due dates, descriptions, priority and labels.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Make a personal API key in Linear under Settings → Security &amp; access → Personal API keys and paste it below.</p></details>
+        <label class="dlab">Personal API key
+          <input type="password" id="s-ltok" placeholder="lin_api_…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="drow">
+          <button class="btn pri" id="s-llink">Sync this branch with Linear</button>
+          <button class="btn" id="s-limport">Import a project…</button>
+          <button class="btn ghost" id="s-lforget">Forget</button>
+        </div>
+        <div class="drow pick" id="s-lpick" hidden>
+          <select id="s-lproj" aria-label="Linear project"></select>
+          <button class="btn pri" id="s-ldo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-github" data-svc="github" style="--b:var(--ink);--bi:var(--surface)">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-github"/></svg></span><div><h4>GitHub</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="github"></span></header>
+        <p class="dnote">The branch becomes a GitHub issue whose sub-issues follow it both ways, nested as deep as GitHub allows: titles, done (closed), descriptions and labels.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained personal access token</a> for your repositories with the permission Issues: read and write, and paste it below.</p></details>
+        <label class="dlab">Personal access token
+          <input type="password" id="s-ghtok" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="drow">
+          <button class="btn pri" id="s-ghrepos">Choose a repository…</button>
+          <button class="btn ghost" id="s-ghforget">Forget</button>
+        </div>
+        <div class="drow pick" id="s-ghpick" hidden>
+          <select id="s-ghrepo" aria-label="GitHub repository"></select>
+          <button class="btn pri" id="s-ghlink">Sync this branch here</button>
+          <button class="btn" id="s-ghimport">Import an issue…</button>
+        </div>
+        <div class="drow pick" id="s-ghipick" hidden>
+          <select id="s-ghissue" aria-label="GitHub issue"></select>
+          <button class="btn pri" id="s-ghdo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-jira" data-svc="jira" style="--b:#0052cc">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-jira"/></svg></span><div><h4>Jira</h4><span class="kind">Two-way sync</span></div><span class="pill" data-pill="jira"></span></header>
+        <p class="dnote">The branch becomes a Jira epic kept in step both ways: the level under it becomes the epic's issues, the next one their sub-tasks, with summaries, done (through the workflow), due dates, descriptions, priority and labels.</p>
+        <details class="howto"><summary>How to set it up</summary><p>Make an <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">API token with scopes</a> for Jira (read:jira-work, write:jira-work, read:jira-user) and enter it with your account's email and your site's ID (<b>Get the site ID…</b> opens the page that shows it).</p></details>
+        <div class="two">
+          <label class="dlab">Jira site
+            <input type="text" id="s-jsite" placeholder="yourcompany.atlassian.net" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="dlab">Site ID
+            <input type="text" id="s-jcloud" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="dlab">Email
+            <input type="email" id="s-jemail" placeholder="you@example.com" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="dlab">API token
+            <input type="password" id="s-jtok" placeholder="ATATT…" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="drow">
+          <button class="btn" id="s-jgetid">Get the site ID…</button>
+          <button class="btn pri" id="s-jprojs">Choose a project…</button>
+          <button class="btn ghost" id="s-jforget">Forget</button>
+        </div>
+        <div class="drow pick" id="s-jpick" hidden>
+          <select id="s-jproj" aria-label="Jira project"></select>
+          <button class="btn pri" id="s-jlink">Sync this branch here</button>
+          <button class="btn" id="s-jimport">Import an epic…</button>
+        </div>
+        <div class="drow pick" id="s-jipick" hidden>
+          <select id="s-jepic" aria-label="Jira epic"></select>
+          <button class="btn pri" id="s-jdo">Import</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-vault" data-svc="vault" style="--b:#7c3aed">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-obsidian"/></svg></span><div><h4>Obsidian · Logseq</h4><span class="kind">Two-way sync with a Markdown file</span></div><span class="pill" data-pill="vault"></span></header>
+        <p class="dnote" id="s-vinfo"></p>
+        <div class="drow">
+          <select id="s-vfmt" aria-label="Markdown format"><option value="obsidian">Obsidian (Tasks format)</option><option value="logseq">Logseq</option></select>
+          <button class="btn pri" id="s-vlink">Sync this branch to a file…</button>
+          <button class="btn" id="s-vimport">Import a file…</button>
+        </div>
+      </section>
+      <h5 class="svgrp">Send</h5>
+      <section class="svc" id="sv-gcal" data-svc="gcal" style="--b:#1a73e8">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-gcal"/></svg></span><div><h4>Google Calendar</h4><span class="kind">Send · the open tasks with dates</span></div><span class="pill" data-pill="gcal"></span></header>
+        <p class="dnote">The open tasks with dates become all-day events in a "ToDoTree" calendar, with the same Google account as Google Tasks; the app cannot see your other calendars.</p>
+        <div class="drow">
+          <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-things" data-svc="things" style="--b:#2473e7">
+        <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-things"/></svg></span><div><h4>Things 3</h4><span class="kind">Send · Mac, iPhone, iPad</span></div><span class="pill" data-pill="things"></span></header>
+        <p class="dnote">Sends the branch to Things as a new project: its children become to-dos (or headings, when each one has tasks of its own), with notes, deadlines, tags and checklists. Things opens on this device and gives nothing back, so changes made there stay there.</p>
+        <div class="drow">
+          <button class="btn pri" id="s-things">Send to Things</button>
+        </div>
+      </section>
+      <section class="svc" id="sv-hook" data-svc="hook" style="--b:#ff4f00">
+        <header class="svh"><span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><div><h4>Webhook</h4><span class="kind">Send · Zapier, Make, n8n, Slack…</span></div><span class="pill" data-pill="hook"></span></header>
+        <p class="dnote">Paste the URL of a Zapier "Catch Hook", a Make "Custom webhook", an n8n Webhook node or a Slack incoming webhook. The branch is sent as JSON, with a ready-made <code>text</code> line for chat apps.</p>
+        <label class="dlab">Webhook URL
+          <input type="url" id="s-hook" placeholder="https://hooks.zapier.com/hooks/catch/…" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="chkl setrow"><span><b>Send events too</b><small>whenever a task is done or reopened</small></span><input type="checkbox" id="s-hookauto"></label>
+        <div class="drow">
+          <button class="btn pri" id="s-hooksend">Send to webhook</button>
+          <button class="btn ghost" id="s-hookforget">Forget</button>
+        </div>
+      </section>
+      </div>
     </div>
-    <div class="drow">
-      <button class="btn pri" id="s-gtasks">Sync this branch with Google Tasks</button>
-      <button class="btn" id="s-gimport">Import a list…</button>
-    </div>
-    <div class="drow" id="s-gpick" hidden>
-      <select id="s-glist" aria-label="Google Tasks list"></select>
-      <button class="btn pri" id="s-gdo">Import</button>
-    </div>
-    <div class="drow">
-      <button class="btn pri" id="s-gcal">Send to Google Calendar</button>
-      <button class="btn" id="s-gdisc">Disconnect</button>
-    </div>
-    <h4 class="dsec">Webhook: Zapier, Make, n8n, Slack…</h4>
-    <p class="dnote">Paste the URL of a Zapier "Catch Hook", a Make "Custom webhook", an n8n Webhook node or a Slack incoming webhook. The branch is sent as JSON, with a ready-made <code>text</code> line for chat apps.</p>
-    <label class="dlab">Webhook URL
-      <input type="url" id="s-hook" placeholder="https://hooks.zapier.com/hooks/catch/…" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="chkl dauto"><input type="checkbox" id="s-hookauto"> Also send an event whenever a task is done or reopened</label>
-    <div class="drow">
-      <button class="btn pri" id="s-hooksend">Send to webhook</button>
-      <button class="btn" id="s-hookforget">Forget</button>
-    </div>
-    <h4 class="dsec">Things 3 (Mac, iPhone, iPad)</h4>
-    <p class="dnote">Sends the branch to Things as a new project: its children become to-dos (or headings, when each one has tasks of its own), with notes, deadlines, tags and checklists. Things opens on this device and gives nothing back, so changes made there stay there.</p>
-    <div class="drow">
-      <button class="btn pri" id="s-things">Send to Things</button>
-    </div>
-    <h4 class="dsec">Notion: two-way sync</h4>
-    <p class="dnote">The branch becomes a Notion page of nested to-dos, kept in step both ways. Once: create an internal integration at <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> and copy its secret, then open a Notion page and add the integration under ••• → Connections. <b>Sync this branch</b> makes a page inside the page of the link; <b>Import this page</b> turns the page of the link (its to-dos) into a new tree.</p>
-    <label class="dlab">Integration secret
-      <input type="password" id="s-ntok" placeholder="ntn_…" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="dlab">Notion page (its link)
-      <input type="url" id="s-npage" placeholder="https://www.notion.so/…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn pri" id="s-notion">Sync this branch with Notion</button>
-      <button class="btn" id="s-nimport">Import this page</button>
-      <button class="btn" id="s-nforget">Forget</button>
-    </div>
-    <h4 class="dsec">Todoist: two-way sync</h4>
-    <p class="dnote">Keeps a branch and a Todoist project in step both ways: tasks added, completed, renamed, moved or deleted on either side show up on the other. Your API token is in Todoist under Settings → Integrations → Developer.</p>
-    <label class="dlab">API token
-      <input type="password" id="s-ttok" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn pri" id="s-tlink">Sync this branch with Todoist</button>
-      <button class="btn" id="s-timport">Import a project…</button>
-      <button class="btn" id="s-tforget">Forget</button>
-    </div>
-    <div class="drow" id="s-tpick" hidden>
-      <select id="s-tproj" aria-label="Todoist project"></select>
-      <button class="btn pri" id="s-tdo">Import</button>
-    </div>
-    <h4 class="dsec">Microsoft To Do: two-way sync</h4>
-    <p class="dnote" id="s-minfo"></p>
-    <div id="s-mown">
-      <label class="dlab">Application (client) ID
-        <input type="text" id="s-mcid" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
-      </label>
-      <div class="dnote">The ID of a Microsoft app registered as a single-page application, with <code id="s-mredir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
-    </div>
-    <div class="drow">
-      <button class="btn pri" id="s-mlink">Sync this branch with Microsoft To Do</button>
-      <button class="btn" id="s-mimport">Import a list…</button>
-      <button class="btn" id="s-mout">Sign out</button>
-    </div>
-    <div class="drow" id="s-mpick" hidden>
-      <select id="s-mlist" aria-label="Microsoft To Do list"></select>
-      <button class="btn pri" id="s-mdo">Import</button>
-    </div>
-    <h4 class="dsec">Trello: two-way sync</h4>
-    <p class="dnote">The branch becomes a Trello board kept in step both ways: the level under it becomes lists, the next one cards (title, done, due date, description and labels), and what is under a card its checklist items. Get a token for your Trello account once and paste it here.</p>
-    <div id="s-rown">
-      <label class="dlab">API key
-        <input type="text" id="s-rkey" placeholder="0123456789abcdef…" autocomplete="off" spellcheck="false">
-      </label>
-      <div class="dnote">The key of a Trello Power-Up of your own: <a href="https://trello.com/power-ups/admin" target="_blank" rel="noopener">trello.com/power-ups/admin</a> → New → API key. See SELF-HOSTING.md.</div>
-    </div>
-    <label class="dlab">Token
-      <input type="password" id="s-rtok" placeholder="ATTA…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn" id="s-rget">Get a token…</button>
-      <button class="btn pri" id="s-rlink">Sync this branch with Trello</button>
-      <button class="btn" id="s-rimport">Import a board…</button>
-      <button class="btn" id="s-rforget">Forget</button>
-    </div>
-    <div class="drow" id="s-rpick" hidden>
-      <select id="s-rboard" aria-label="Trello board"></select>
-      <button class="btn pri" id="s-rdo">Import</button>
-    </div>
-    <h4 class="dsec">Asana: two-way sync</h4>
-    <p class="dnote">Keeps a branch and an Asana project in step both ways: tasks and subtasks (to any depth) with titles, done, due dates, notes, tags, and priority when the project has a "Priority" field. Make a personal access token in the <a href="https://app.asana.com/0/my-apps" target="_blank" rel="noopener">Asana developer console</a> (My settings → Apps → Developer apps) and paste it here.</p>
-    <label class="dlab">Personal access token
-      <input type="password" id="s-atok" placeholder="2/1234…:abcd…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn pri" id="s-alink">Sync this branch with Asana</button>
-      <button class="btn" id="s-aimport">Import a project…</button>
-      <button class="btn" id="s-aforget">Forget</button>
-    </div>
-    <div class="drow" id="s-apick" hidden>
-      <select id="s-aproj" aria-label="Asana project"></select>
-      <button class="btn pri" id="s-ado">Import</button>
-    </div>
-    <h4 class="dsec">Linear: two-way sync</h4>
-    <p class="dnote">Keeps a branch and a Linear project in step both ways: issues and sub-issues (to any depth) with titles, done (completed state), due dates, descriptions, priority and labels. Make a personal API key in Linear under Settings → Security &amp; access → Personal API keys and paste it here.</p>
-    <label class="dlab">Personal API key
-      <input type="password" id="s-ltok" placeholder="lin_api_…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn pri" id="s-llink">Sync this branch with Linear</button>
-      <button class="btn" id="s-limport">Import a project…</button>
-      <button class="btn" id="s-lforget">Forget</button>
-    </div>
-    <div class="drow" id="s-lpick" hidden>
-      <select id="s-lproj" aria-label="Linear project"></select>
-      <button class="btn pri" id="s-ldo">Import</button>
-    </div>
-    <h4 class="dsec">GitHub: two-way sync</h4>
-    <p class="dnote">The branch becomes a GitHub issue whose sub-issues follow it both ways, nested as deep as GitHub allows: titles, done (closed), descriptions and labels. Make a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained personal access token</a> for your repositories with the permission Issues: read and write, and paste it here.</p>
-    <label class="dlab">Personal access token
-      <input type="password" id="s-ghtok" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn pri" id="s-ghrepos">Choose a repository…</button>
-      <button class="btn" id="s-ghforget">Forget</button>
-    </div>
-    <div class="drow" id="s-ghpick" hidden>
-      <select id="s-ghrepo" aria-label="GitHub repository"></select>
-      <button class="btn pri" id="s-ghlink">Sync this branch here</button>
-      <button class="btn" id="s-ghimport">Import an issue…</button>
-    </div>
-    <div class="drow" id="s-ghipick" hidden>
-      <select id="s-ghissue" aria-label="GitHub issue"></select>
-      <button class="btn pri" id="s-ghdo">Import</button>
-    </div>
-    <h4 class="dsec">Jira: two-way sync</h4>
-    <p class="dnote">The branch becomes a Jira epic kept in step both ways: the level under it becomes the epic's issues, the next one their sub-tasks, with summaries, done (through the workflow), due dates, descriptions, priority and labels. Make an <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">API token with scopes</a> for Jira (read:jira-work, write:jira-work, read:jira-user) and enter it with your account's email and your site's ID.</p>
-    <label class="dlab">Jira site
-      <input type="text" id="s-jsite" placeholder="yourcompany.atlassian.net" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="dlab">Site ID
-      <input type="text" id="s-jcloud" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="dlab">Email
-      <input type="email" id="s-jemail" placeholder="you@example.com" autocomplete="off" spellcheck="false">
-    </label>
-    <label class="dlab">API token
-      <input type="password" id="s-jtok" placeholder="ATATT…" autocomplete="off" spellcheck="false">
-    </label>
-    <div class="drow">
-      <button class="btn" id="s-jgetid">Get the site ID…</button>
-      <button class="btn pri" id="s-jprojs">Choose a project…</button>
-      <button class="btn" id="s-jforget">Forget</button>
-    </div>
-    <div class="drow" id="s-jpick" hidden>
-      <select id="s-jproj" aria-label="Jira project"></select>
-      <button class="btn pri" id="s-jlink">Sync this branch here</button>
-      <button class="btn" id="s-jimport">Import an epic…</button>
-    </div>
-    <div class="drow" id="s-jipick" hidden>
-      <select id="s-jepic" aria-label="Jira epic"></select>
-      <button class="btn pri" id="s-jdo">Import</button>
-    </div>
-    <h4 class="dsec">Obsidian or Logseq: two-way sync</h4>
-    <p class="dnote" id="s-vinfo"></p>
-    <div class="drow">
-      <select id="s-vfmt" aria-label="Markdown format"><option value="obsidian">Obsidian (Tasks format)</option><option value="logseq">Logseq</option></select>
-      <button class="btn pri" id="s-vlink">Sync this branch to a file…</button>
-      <button class="btn" id="s-vimport">Import a file…</button>
-    </div>
-    <h4 class="dsec">Synced branches</h4>
-    <div id="s-links"></div>
-    <label class="chkl dauto"><input type="checkbox" id="s-sauto" title="When the app opens, every minute while it is visible, and a few seconds after a change"> Sync automatically</label>
-    <div class="drow"><button class="btn" id="s-syncnow">Sync now</button></div>
-    <div id="s-status" class="dstatus" aria-live="polite"></div>
+    <footer class="sfoot">
+      <label class="chkl" title="When the app opens, every minute while it is visible, and a few seconds after a change"><input type="checkbox" id="s-sauto"> Sync automatically</label>
+      <div id="s-status" class="dstatus" aria-live="polite"></div>
+      <button class="btn pri" id="s-syncnow"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span>Sync now</span></button>
+    </footer>
   </div>
 </div>
 
 <div id="fld" hidden>
-  <div class="mbox" role="dialog" aria-label="Folder backup">
-    <header><h3>Folder backup</h3><button class="btn" id="f-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+  <div class="mbox svcbox" role="dialog" aria-label="Folder backup" style="--b:var(--accent);--bi:var(--accent-ink)">
+    <nav class="bktabs" aria-label="Backup to"><button type="button" data-bk="folder" class="on" aria-current="true"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>Folder</button><button type="button" data-bk="drive"><svg class="ic bl" aria-hidden="true"><use href="#b-gdrive"/></svg>Google Drive</button><button type="button" data-bk="dropbox"><svg class="ic bl" aria-hidden="true"><use href="#b-dropbox"/></svg>Dropbox</button></nav>
+    <header class="mhead">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg></span>
+      <div class="mtitle"><h3>Folder</h3><span class="msub">A copy on this computer</span></div>
+      <span class="pill" id="f-pill"></span>
+      <button class="btn xbtn" id="f-close" title="Close (Esc)" aria-label="Close">✕</button>
+    </header>
     <p class="dnote" id="f-info"></p>
     <label class="dlab" id="f-pathrow" hidden>Folder path
       <input type="text" id="f-path" placeholder="C:\Users\you\OneDrive\ToDoTree" autocomplete="off" spellcheck="false">
     </label>
     <div class="drow">
       <button class="btn pri" id="f-choose">Choose folder…</button>
-      <button class="btn" id="f-stop">Stop</button>
+      <button class="btn ghost" id="f-stop">Stop</button>
     </div>
-    <label class="chkl dauto"><input type="checkbox" id="f-auto"> Save a copy automatically after every change</label>
-    <div class="drow">
-      <button class="btn" id="f-now">Save now</button>
+    <label class="chkl setrow"><span><b>Save a copy automatically</b><small>after every change</small></span><input type="checkbox" id="f-auto"></label>
+    <div class="drow acts">
+      <button class="btn" id="f-now"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>Save now</button>
     </div>
     <div id="f-status" class="dstatus" aria-live="polite"></div>
   </div>
@@ -1187,7 +1519,25 @@ function readRev() {
   try { const m = /^(\d+):(.*)$/.exec(localStorage.getItem(REV_KEY) || ''); return m ? { rev: +m[1], tab: m[2] } : null; } catch (e) { return null; }
 }
 
-function setSaved(text, err) { const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); }
+/* ---------- State shown on buttons and in the dialogs ---------- */
+// ok / auth / err / busy as a dot on a backup button of the top bar
+function barState(b, st) { b.classList.remove('ok', 'auth', 'err', 'busy'); if (st) b.classList.add(st); }
+// the pill next to a dialog's title
+function setPill(sel, st, on, onText, offText) {
+  const p = typeof sel === 'string' ? $(sel) : sel;
+  const [cls, txt] = st === 'busy' ? ['busy', 'Working…'] : st === 'err' ? ['err', 'Needs attention'] : st === 'auth' ? ['warn', 'Sign in again']
+    : on ? ['on', onText || 'Connected'] : ['', offText == null ? 'Not connected' : offText];
+  p.className = 'pill' + (cls ? ' ' + cls : ''); p.textContent = txt;
+}
+// the button the user pressed last shows a spinner while its dialog is busy
+let lastBtn = null;
+document.addEventListener('click', e => { const b = e.target.closest('.mbox .btn'); if (b) lastBtn = b; }, true);
+function btnBusy(box, busy) {
+  for (const b of box.querySelectorAll('.btn.loading')) if (!busy || b !== lastBtn) b.classList.remove('loading');
+  if (busy && lastBtn && box.contains(lastBtn) && !lastBtn.classList.contains('xbtn') && !lastBtn.classList.contains('ghost')) lastBtn.classList.add('loading');
+}
+
+function setSaved(text, err) { const s = $('#saved'); s.textContent = text; s.classList.toggle('err', !!err); s.classList.toggle('busy', !err && /…$/.test(text)); }
 function scheduleSave() { if (!conflict) setSaved('Saving…'); clearTimeout(saveT); saveT = setTimeout(save, 350); }
 function save() {
   clearTimeout(saveT); saveT = 0;
@@ -1681,7 +2031,7 @@ function updateChrome() {
     sel.value = data.current; sel.dataset.key = key;
   }
   $('#undo').disabled = !hist.length; $('#redo').disabled = !redoStack.length;
-  $('#onlyOpen').checked = onlyOpen; $('#numbers').checked = !!data.numbers;
+  $('#onlyOpen').checked = onlyOpen; $('#numbers').checked = !!data.numbers; $('#viewDot').hidden = !onlyOpen;
   $('#allTrees').checked = !!data.all; $('#treeSel').value = data.current; $('#styleSel').value = data.style;
   const an = $('#agendaN'); an.hidden = !agendaCount; an.textContent = agendaCount > 99 ? '99+' : agendaCount;
   $('#agendaBtn').title = 'Agenda: what is late, due today and coming up' + (agendaCount ? ' (' + agendaCount + ' late or due today)' : '');
@@ -2600,6 +2950,7 @@ world.addEventListener('click', e => {
    ===================================================================== */
 document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, t = e.target;
+  if (!$('#viewPop').hidden && e.key === 'Escape') { e.preventDefault(); toggleView(false); if ($('#viewPop').contains(t)) t.blur(); return; }
   if (!fld.hidden) { if (e.key === 'Escape') closeFolder(); return; }
   if (!drv.hidden) { if (e.key === 'Escape') closeDrive(); return; }   // the Drive dialog is open: keys do not reach the tree
   if (!dbxd.hidden) { if (e.key === 'Escape') closeDbx(); return; }
@@ -2660,9 +3011,9 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-document.addEventListener('click', e => { const b = e.target.closest('#bar button,#tb button,#crumbs button'); if (b) b.blur(); });
+document.addEventListener('click', e => { const b = e.target.closest('#bar button,#tb button,#crumbs button,#viewPop button'); if (b) b.blur(); });
 // After using a checkbox or the tree list in the top bar, give the keyboard back to the tree (Ctrl+Z, arrows, Space…)
-document.addEventListener('change', e => { if (e.target.closest('#bar') && e.target.matches('select,input[type=checkbox]')) e.target.blur(); });
+document.addEventListener('change', e => { if (e.target.closest('#bar,#viewPop') && e.target.matches('select,input[type=checkbox]')) e.target.blur(); });
 
 /* =====================================================================
    IMPORT / EXPORT
@@ -3171,10 +3522,12 @@ function renderDrive() {
   const c = drive.cfg, b = $('#drive'), supported = driveSupported();
   let st = '';
   if (c.connected) st = drive.busy ? 'busy' : drive.state === 'err' ? 'err' : (drive.state === 'auth' || (c.auto && !tokenValid() && c.hash !== backupHash())) ? 'auth' : c.last ? 'ok' : '';
-  b.className = 'btn' + (st ? ' ' + st : '');
+  barState(b, st);
   b.title = st === 'ok' ? 'Backed up to Google Drive at ' + fmtWhen(c.last) : st === 'auth' ? 'Google Drive: sign in again to keep backing up'
     : st === 'err' ? 'Google Drive backup failed: ' + drive.msg : st === 'busy' ? 'Talking to Google Drive…' : 'Back up to Google Drive';
   if (drv.hidden) return;
+  setPill('#d-pill', st, c.connected);
+  btnBusy(drv, drive.busy);
   $('#d-info').textContent = supported
     ? 'Your trees are saved to a "' + DRIVE_FOLDER + '" folder in your own Google Drive. The app can only see the files it created itself.'
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https, then come back here.';
@@ -3488,10 +3841,12 @@ function renderDbx() {
   const c = dbx.cfg, b = $('#dropbox'), supported = driveSupported();
   let st = '';
   if (c.connected) st = dbx.busy ? 'busy' : dbx.state === 'err' ? 'err' : dbx.state === 'auth' || !dbxSignedIn() ? 'auth' : c.last ? 'ok' : '';
-  b.className = 'btn' + (st ? ' ' + st : '');
+  barState(b, st);
   b.title = st === 'ok' ? 'Backed up to Dropbox at ' + fmtWhen(c.last) : st === 'auth' ? 'Dropbox: sign in again to keep backing up'
     : st === 'err' ? 'Dropbox backup failed: ' + dbx.msg : st === 'busy' ? 'Talking to Dropbox…' : 'Back up to Dropbox';
   if (dbxd.hidden) return;
+  setPill('#x-pill', st, c.connected);
+  btnBusy(dbxd, dbx.busy);
   $('#x-info').textContent = supported
     ? 'Your trees are saved as ' + DBX_FILE.slice(1) + ' in the app\'s own folder of your Dropbox (Apps). The app cannot see your other files.'
     : 'Dropbox sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https, then come back here.';
@@ -3642,7 +3997,7 @@ function renderSend() {
     (selected ? ' (the selected branch).' : ' (the current tree; select a node to send only its branch).') +
     ' Sending again updates what was sent before.';
   $('#s-ginfo').textContent = supported
-    ? 'Google Tasks: a task list kept in step with the branch both ways (titles, done, due dates, notes; one level of subtasks there). Google Calendar gets the open tasks with dates, as all-day events in a "ToDoTree" calendar; the app cannot see your other calendars.'
+    ? 'A task list kept in step with the branch both ways: titles, done, due dates and notes, with one level of subtasks there. You sign in with your Google account in a small window.'
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
   const cid = $('#s-gcid'); if (document.activeElement !== cid) cid.value = gsend.cfg.clientId;
   $('#s-own').hidden = !!HOST_GOOGLE_ID;
@@ -3715,12 +4070,33 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok', '#s-ghtok', '#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = $('#s-ghpick').hidden = $('#s-ghipick').hidden = $('#s-jpick').hidden = $('#s-jipick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok', '#s-ghtok', '#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = $('#s-ghpick').hidden = $('#s-ghipick').hidden = $('#s-jpick').hidden = $('#s-jipick').hidden = true; snd.hidden = false; renderSend();
+  for (const d of snd.querySelectorAll('.svc[data-svc] .howto')) d.open = !svcState(d.closest('.svc').dataset.svc).conn;   // the steps, until it is set up
+  $('#s-pane').scrollTop = 0; sendNavOn('sv-links');
+  (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus({ preventScroll: true });
+}
+// the service list on the left: a click scrolls to its card, scrolling marks the card in view
+function sendNavOn(id) { for (const b of snd.querySelectorAll('.snav button')) { const on = b.dataset.go === id; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); } }
+function sendNavGo(id) {
+  const pane = $('#s-pane'), sec = $('#' + id); if (!sec) return;
+  pane.scrollTo({ top: Math.max(0, sec.offsetTop - 14), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  sendNavOn(id); pane._lock = Date.now() + 700;
+  sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash'); setTimeout(() => sec.classList.remove('flash'), 1100);
+  const b = snd.querySelector('.snav [data-go="' + id + '"]'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
   $('#s-close').onclick = closeSend;
   snd.addEventListener('pointerdown', e => { if (e.target === snd) closeSend(); });
+  $('#s-nav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) sendNavGo(b.dataset.go); });
+  $('#s-pane').addEventListener('scroll', e => {
+    const pane = e.currentTarget; if ((pane._lock || 0) > Date.now()) return;
+    let cur = 'sv-links';
+    for (const sec of pane.querySelectorAll('.svc')) { if (sec.offsetTop - 60 <= pane.scrollTop) cur = sec.id; else break; }
+    if (pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 4) cur = pane.querySelector('.svc:last-of-type').id;
+    sendNavOn(cur);
+  }, { passive: true });
   $('#s-gtasks').onclick = gtasksLink;
   $('#s-gimport').onclick = gtasksLists;
   $('#s-gdo').onclick = () => { const o = $('#s-glist').selectedOptions[0]; $('#s-gpick').hidden = true; if (o) syncImport('gtasks', o.value, o.textContent, 'task'); };
@@ -6100,7 +6476,62 @@ function syncPicker(box, sel, list, what) {
 
 const svcToken = svc => (syncCfg.svc[svc] || {}).token || '';
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleString(); };
+// the View menu under its button in the top bar
+function toggleView(open) {
+  const pop = $('#viewPop'), btn = $('#viewBtn');
+  if (open == null) open = pop.hidden;
+  pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  for (const b of $('#styleSw').children) b.classList.toggle('on', b.dataset.s === $('#styleSel').value);
+  const r = btn.getBoundingClientRect();
+  pop.style.top = Math.round(r.bottom + 10) + 'px';
+  pop.style.left = Math.round(Math.max(8, Math.min(r.left - 8, innerWidth - pop.offsetWidth - 8))) + 'px';
+}
+
+/* ---------- Services: logos and state ---------- */
+const SVC_LOOK = {
+  gtasks: ['b-gtasks', '#1a73e8'], mstodo: ['b-microsoft', '#2564cf'], todoist: ['b-todoist', '#e44332'], notion: ['b-notion', 'var(--ink)'],
+  trello: ['b-trello', '#0052cc'], asana: ['b-asana', '#f06a6a'], linear: ['b-linear', '#5e6ad2'], github: ['b-github', 'var(--ink)'],
+  jira: ['b-jira', '#0052cc'], obsidian: ['b-obsidian', '#7c3aed'], logseq: ['b-logseq', '#3d8f8f'], gcal: ['b-gcal', '#1a73e8'],
+  things: ['b-things', '#2473e7'], hook: ['i-bolt', '#ff4f00']
+};
+const branches = n => n + (n === 1 ? ' branch' : ' branches');
+const svcOfLink = l => l.svc === 'vault' ? vaultFmt(l.remote) : l.svc;
+function svcLogo(k, tag) {
+  const [sym, color] = SVC_LOOK[k] || ['i-link', 'var(--accent)'];
+  const el = document.createElement('span'); el.className = tag || 'logo'; el.style.setProperty('--b', tag === '' && color === 'var(--ink)' ? '#18181b' : color);   // the bar shows them on white
+  el.innerHTML = '<svg class="' + (sym[0] === 'i' ? 'ic' : 'bl') + '" aria-hidden="true"><use href="#' + sym + '"/></svg>';
+  return el;
+}
+// signed in or holding a token, synced branches, and whether one of them has a problem
+function svcState(k) {
+  const links = syncCfg.links.filter(l => k === 'vault' ? l.svc === 'vault' : l.svc === k);
+  const conn = { gtasks: () => gsend.cfg.connected, gcal: () => gsend.cfg.connected, mstodo: msSignedIn, notion: () => !!(syncCfg.svc.notion || {}).token,
+    trello: () => !!trCfg().token, jira: () => !!jrCfg().token, vault: () => links.length > 0, things: () => false, hook: () => !!send.cfg.hook.url }[k];
+  return { links: links.length, err: links.some(l => l.broken || l.err), conn: !!(conn ? conn() : svcToken(k)) };
+}
+function renderSvcState() {
+  for (const sec of snd.querySelectorAll('.svc[data-svc]')) {
+    const k = sec.dataset.svc, st = svcState(k), pill = sec.querySelector('.pill'), dot = snd.querySelector('.snav [data-svc="' + k + '"] .dot');
+    if (k === 'things') { pill.textContent = ''; continue; }
+    setPill(pill, st.err ? 'err' : '', st.links || st.conn, st.links ? branches(st.links) + ' synced' : k === 'hook' ? 'URL saved' : 'Connected',
+      k === 'vault' || k === 'gcal' || k === 'hook' ? '' : 'Not connected');
+    if (dot) dot.className = 'dot' + (st.err ? ' err' : st.links ? ' on' : st.conn ? ' conn' : '');
+  }
+  const n = syncCfg.links.length; $('#s-navn').textContent = n || '';
+}
+// the Sync button of the top bar: the logos of what is synced, how many branches, and whether it is syncing now
+function renderBarSync() {
+  const b = $('#sendBtn'), stack = $('#syncStack'), links = syncCfg.links, kinds = [...new Set(links.map(svcOfLink))];
+  stack.textContent = '';
+  for (const k of kinds.slice(0, 3)) stack.append(svcLogo(k, ''));
+  const badge = $('#syncN'); badge.hidden = !links.length; badge.textContent = links.length;
+  b.classList.toggle('busy', syncBusy); b.classList.toggle('err', links.some(l => l.broken || l.err));
+  b.title = links.length ? branches(links.length) + ' synced' + (kinds.length ? ' with ' + kinds.map(k => k === 'vault' ? 'Obsidian / Logseq' : (syncAdapters[k] || { name: { obsidian: 'Obsidian', logseq: 'Logseq' }[k] || k }).name).join(', ') : '') + '. Sync and send…'
+    : 'Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar, Things or a webhook';
+}
 function renderSync() {
+  renderBarSync();
   if (snd.hidden) return;
   const tk = $('#s-ttok'), ntok = $('#s-ntok'), npage = $('#s-npage'), nt = syncCfg.svc.notion || {};
   if (document.activeElement !== tk && !tk.dataset.draft) tk.value = svcToken('todoist');
@@ -6150,6 +6581,9 @@ function renderSync() {
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
+  $('#s-syncnow').classList.toggle('loading', syncBusy);
+  btnBusy(snd, send.busy || (syncBusy && lastBtn !== $('#s-syncnow')));
+  renderSvcState();
   index();
   const box = $('#s-links'); box.textContent = '';
   if (!syncCfg.links.length) { const p = document.createElement('div'); p.className = 'dnote'; p.textContent = 'No branch is synced yet.'; box.append(p); }
@@ -6157,11 +6591,14 @@ function renderSync() {
     const row = document.createElement('div'), txt = document.createElement('span'), stop = document.createElement('button');
     const n = byId.get(l.node), ad = syncAdapters[l.svc] || { name: l.svc };
     row.className = 'slink' + (l.broken || l.err ? ' err' : '');
-    txt.textContent = '"' + (n ? n.text : '(deleted)') + '" ⇄ ' + ad.name + ' "' + (l.title ? l.title.r : '') + '" · ' +
-      (l.broken ? 'stopped: ' + l.broken : l.err ? l.err : l.last ? 'synced ' + ago(l.last) : 'not synced yet');
-    stop.className = 'btn'; stop.textContent = 'Stop syncing'; stop.disabled = busy;
+    const what = document.createElement('small');
+    txt.textContent = '"' + (n ? n.text : '(deleted)') + '" ⇄ ' + ad.name + ' "' + (l.title ? l.title.r : '') + '"';
+    const sep = document.createElement('span'); sep.className = 'vh'; sep.textContent = ' · ';
+    what.append(sep, l.broken ? 'stopped: ' + l.broken : l.err ? l.err : l.last ? 'synced ' + ago(l.last) : 'not synced yet');
+    txt.append(what);
+    stop.className = 'btn ghost'; stop.textContent = 'Stop syncing'; stop.disabled = busy;
     stop.onclick = () => { syncUnlink(l.id); setSend('Not synced any more. Both copies stay as they are.', ''); };
-    row.append(txt, stop); box.append(row);
+    row.append(svcLogo(svcOfLink(l)), txt, stop); box.append(row);
   }
 }
 function todoistSetToken() {
@@ -6315,10 +6752,12 @@ function setFolder(msg, kind) { folder.msg = msg || ''; folder.state = kind || '
 function renderFolder() {
   const c = folder.cfg, b = $('#folder'), has = folderHas(), viaServer = !folderSupported() && folder.server;
   const st = !has ? '' : folder.busy ? 'busy' : folder.state === 'err' ? 'err' : folder.state === 'auth' ? 'auth' : c.last ? 'ok' : '';
-  b.className = 'btn' + (st ? ' ' + st : '');
+  barState(b, st);
   b.title = st === 'ok' ? 'Copy saved to "' + c.name + '" at ' + fmtWhen(c.last) : st === 'auth' ? 'Folder backup: click to allow access again'
     : st === 'err' ? 'Folder backup failed: ' + folder.msg : st === 'busy' ? 'Saving the copy…' : 'Automatic backup to a folder on this computer';
   if (fld.hidden) return;
+  setPill('#f-pill', st, has, 'Folder chosen', 'No folder');
+  btnBusy(fld, folder.busy);
   $('#f-info').textContent = viaServer
     ? 'Type the full path of a folder on this computer (for example one synced by OneDrive or Dropbox). The local server writes a JSON copy of all your trees there: todotree-backup.json, always the latest version.'
     : folderSupported()
@@ -6668,7 +7107,21 @@ function bindUI() {
     const q = query.trim().toLowerCase(), hit = order.find(n => matches(n, q));
     if (hit) { select(hit.id); centerOn(hit.id); }
   });
-  $('#onlyOpen').onchange = e => { onlyOpen = e.target.checked; render(); };
+  $('#onlyOpen').onchange = e => { onlyOpen = e.target.checked; $('#viewDot').hidden = !onlyOpen; render(); };
+  $('#viewBtn').onclick = () => toggleView();
+  document.addEventListener('pointerdown', e => { if (!$('#viewPop').hidden && !e.target.closest('#viewPop,#viewBtn')) toggleView(false); }, true);
+  addEventListener('resize', () => { if (!$('#viewPop').hidden) toggleView(true); });
+  $('#styleSw').onclick = e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const sel = $('#styleSel'); sel.value = b.dataset.s; sel.dispatchEvent(new Event('change'));
+    for (const x of $('#styleSw').children) x.classList.toggle('on', x === b);
+  };
+  // the three backups share one set of tabs
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.bktabs [data-bk]'); if (!t || t.classList.contains('on')) return;
+    if (!drv.hidden) closeDrive(); if (!dbxd.hidden) closeDbx(); if (!fld.hidden) closeFolder();
+    ({ folder: openFolder, drive: openDrive, dropbox: openDbx })[t.dataset.bk]();
+  });
   $('#numbers').onchange = e => { data.numbers = e.target.checked; render(); scheduleSave(); };
   $('#undo').onclick = undo; $('#redo').onclick = redo;
   $('#reorder').onclick = () => mutate(() => { for (const t of shownTrees()) (function z(n) { delete n.dx; delete n.dy; n.children.forEach(z); })(t.root); });
@@ -6743,6 +7196,7 @@ baseRev = data.rev; baseHash = contentHash();
 applyLook();
 bindUI();
 openTree();
+renderBarSync();
 if (!storageOK) setSaved('⚠ Saving unavailable: use JSON backup', true);
 else setSaved('Saved locally');
 // IndexedDB may hold a newer copy than localStorage (for example when localStorage was full): use it

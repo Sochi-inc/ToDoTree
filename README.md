@@ -115,7 +115,7 @@ keep this one.
 
 ## Folder backup
 
-The **Folder** button keeps an automatic copy of all your trees in a folder you choose (for example one synced by
+The **folder** button (under *Backup* in the top bar) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
 OneDrive or Dropbox). It keeps a single file, `todotree-backup.json`, always the latest version,
 a few seconds after every change. In Chrome and Edge the browser writes the files itself; after a restart the button
 turns amber and the next click anywhere allows the folder again.
@@ -126,14 +126,14 @@ chosen folder is remembered in `.backup-dir.json` (not committed). You can also 
 
 ## Google Drive backup
 
-The **☁ Drive** button backs your trees up to a `ToDoTree` folder in **your own** Google Drive, automatically after
+The **Google Drive** button (its logo, under *Backup*) backs your trees up to a `ToDoTree` folder in **your own** Google Drive, automatically after
 every change (a few seconds after you stop editing), and lets you restore them later. The app asks only for the
 `drive.file` permission: it can see the files it created itself and nothing else. The backup is one file,
 `todotree-backup.json`, updated in place (Drive keeps its revision history). Restoring replaces your trees and can be
 undone with `Ctrl+Z`.
 
 Google sign-in does not work from a `file://` page: open a copy served over https (or `npm start` on your computer).
-If whoever hosts the copy has set it up, click **☁ Drive → Sign in with Google** and tick **Back up automatically
+If whoever hosts the copy has set it up, click **Google Drive → Sign in with Google** and tick **Back up automatically
 after every change**. Otherwise paste your own OAuth client ID in the dialog: [SELF-HOSTING.md](SELF-HOSTING.md)
 explains how to create one (and how to set it up once for all the users of your copy).
 
@@ -147,7 +147,7 @@ Good to know:
 
 ## Dropbox backup
 
-The **Dropbox** button does the same with your Dropbox: `todotree-backup.json` in the app's own folder (*Apps*), the
+The **Dropbox** button (its logo, under *Backup*) does the same with your Dropbox: `todotree-backup.json` in the app's own folder (*Apps*), the
 only folder the app can see, overwritten by each backup (Dropbox keeps the earlier versions), automatically after
 every change if you tick the box, and restored on request (undo with `Ctrl+Z`). Like Google, Dropbox sign-in needs a
 page served over https or `npm start`. If whoever hosts the copy has set it up, click **Dropbox → Sign in with
@@ -157,7 +157,8 @@ it, and the backup stays in your Dropbox.
 
 ## Send to other apps
 
-The **Send** button sends the selected branch (or the current tree, when nothing is selected) to another app.
+The **Sync** button (top right) opens *Sync and send*: the services on the left, each with its logo and
+whether it is connected, the branches already synced at the top. It sends the selected branch (or the current tree, when nothing is selected) to another app.
 Sending the same branch again **updates** what was sent before: renamed, moved, completed and deleted nodes are
 changed there too, without copies. Changes made inside the other app do not come back to ToDoTree.
 
@@ -184,7 +185,7 @@ Calendar API** enabled. The ids of what was sent and the webhook URL are kept in
 ## Sync with other apps
 
 Some apps can stay **in sync both ways** with a branch: what you add, complete, rename, move, reorder or delete on
-either side shows up on the other, together with dates, repeats, notes, priority and tags. Open **Send**:
+either side shows up on the other, together with dates, repeats, notes, priority and tags. Open **Sync**:
 
 - **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch with
   Todoist** (it makes a project named after the branch) or **Import a project…** (it becomes a new tree). Works from a
@@ -284,7 +285,7 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - Drag a tree's **root** to move the whole tree anywhere; trees push each other away like the nodes do.
 - Drag any node **onto a node of another tree** to move it there (undo with `Ctrl+Z`).
 - The "current" tree is the one you last worked in: **Delete** removes it, **Markdown** exports it.
-- Untick **All trees** to see one tree at a time (the list then switches between them). The choice is remembered.
+- Untick **View → All trees** to see one tree at a time (the list then switches between them). The choice is remembered.
 
 ## Features
 
@@ -388,3 +389,6 @@ See [`DEVELOPMENT.md`](DEVELOPMENT.md): data model, structure of `index.html` an
 
 Copyright © 2026 Jacopo Garau and Antonio Tangaro. **All rights reserved.** The code is visible for viewing purposes only; it may not
 be copied, modified or distributed without written permission. See [`LICENSE`](LICENSE).
+
+The logos of the services come from [Simple Icons](https://simpleicons.org) (CC0) and the Google and Microsoft brand
+marks; they are trademarks of their owners and are shown only to name the service each button connects to.
