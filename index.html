@@ -570,7 +570,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <button class="btn" id="dropbox" title="Back up to Dropbox"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="lbl">Dropbox</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
@@ -873,6 +873,13 @@ body.picking #stage{cursor:crosshair}
     <div class="drow" id="s-jipick" hidden>
       <select id="s-jepic" aria-label="Jira epic"></select>
       <button class="btn pri" id="s-jdo">Import</button>
+    </div>
+    <h4 class="dsec">Obsidian or Logseq: two-way sync</h4>
+    <p class="dnote" id="s-vinfo"></p>
+    <div class="drow">
+      <select id="s-vfmt" aria-label="Markdown format"><option value="obsidian">Obsidian (Tasks format)</option><option value="logseq">Logseq</option></select>
+      <button class="btn pri" id="s-vlink">Sync this branch to a file…</button>
+      <button class="btn" id="s-vimport">Import a file…</button>
     </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
@@ -4096,6 +4103,8 @@ async function syncAddLink(svc, nodeId, remote, title) {
   return link;
 }
 function syncUnlink(id) {
+  const l = syncCfg.links.find(x => x.id === id);
+  if (l && l.svc === 'vault') { vaultHandles.delete(l.remote); dbSet(l.remote, undefined).catch(() => {}); }   // the file stays as it is
   syncCfg.links = syncCfg.links.filter(l => l.id !== id); saveSyncCfg(); renderSync();
 }
 
@@ -5789,6 +5798,217 @@ async function jiraEpics() {
   finally { send.busy = false; renderSend(); }
 }
 
+/* ---------- Obsidian and Logseq (a Markdown file on this computer) ----------
+   A Markdown file per synced branch, in an Obsidian vault or a Logseq graph: the branch's children are the items of
+   the file's first list, nested to any depth. Each item holds the title, done, due date, repeat (every day, week or
+   month), note (the lines under it), priority and tags, written the way each app reads them:
+   - Obsidian, with the Tasks plugin's format: "- [ ] Title #tag ⏫ 🔁 every week 📅 2026-06-01 ^tdt-ab12cd". The
+     block ID at the end (^…) is how the sync recognises the item; Obsidian hides it in reading view. Priority 🔺/⏫
+     high, 🔼 medium, 🔽/⏬ low; other Tasks fields (✅ done date, ⏳, 🛫, ➕…) are kept as they are.
+   - Logseq: "- TODO Title [#A] #tag", with "id:: <uuid>", "DEADLINE: <2026-06-01 Mon .+1w>" and the note on the
+     lines under it. DONE and CANCELED are done; other markers (LATER, NOW…), properties, SCHEDULED and drawers stay.
+   What comes before the list (front matter, a heading, text) and after it is kept. Items found without an ID get one
+   the first time. Each push writes the whole list again from the merged tree; if the file changed since it was read,
+   the push waits for the next sync instead of overwriting it.
+   The file is reached through the File System Access API (Chrome, Edge and other Chromium browsers, also from a
+   file:// page): its handle is kept in IndexedDB under the link's remote ("obsidian:<id>" or "logseq:<id>"). After a
+   restart the browser asks once more for access, which needs a click: "Sync now" asks. No account, no network. */
+const VAULT_NAMES = { obsidian: 'Obsidian', logseq: 'Logseq' };
+const VAULT_TYPES = [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }];
+const vaultSupported = () => typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+const vaultHandles = new Map();
+const vaultFmt = remote => String(remote).split(':')[0] === 'logseq' ? 'logseq' : 'obsidian';
+async function vaultHandle(remote) {
+  if (!vaultHandles.has(remote)) { let h = null; try { h = await dbGet(remote); } catch (e) { /* no IndexedDB */ } if (h) vaultHandles.set(remote, h); }
+  return vaultHandles.get(remote) || null;
+}
+async function vaultAllow(h, ask) {                              // read and write access to the file; asking needs a click
+  const o = { mode: 'readwrite' };
+  if (!h.queryPermission || await h.queryPermission(o) === 'granted') return true;
+  if (ask && h.requestPermission) { try { return await h.requestPermission(o) === 'granted'; } catch (e) { /* no click to ask in */ } }
+  return false;
+}
+async function vaultWrite(h, text) {
+  const w = await h.createWritable();
+  try { await w.write(text); await w.close(); } catch (e) { try { await w.abort(); } catch (e2) { /* ignore */ } throw e; }
+}
+const vaultUuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20); };
+function vaultNewId(fmt, used) {
+  let id;
+  do id = fmt === 'logseq' ? vaultUuid() : 'tdt-' + Math.random().toString(36).slice(2, 8); while (used.has(id));
+  used.add(id); return id;
+}
+// A note line that would read as a list item is escaped
+const vaultEsc = l => /^[-*+]( |$)/.test(l) ? '\\' + l : l, vaultUnesc = l => /^\\[-*+]( |$)/.test(l) ? l.slice(1) : l;
+
+const OBS_MARK = /(📅|📆|🗓|⏳|🛫|✅|➕|❌|🔁|🆔|⛔|🔺|⏫|🔼|🔽|⏬)️?/gu, OBS_PRIO = { '🔺': 3, '⏫': 3, '🔼': 2, '🔽': 1, '⏬': 1 };
+function obsParse(line, more) {
+  const info = { box: false, status: ' ', extras: [], prioMark: '' };
+  let t = line, m, id = '', due = '', rep = '', prio = 0;
+  if ((m = /^\[(.)\](?:\s+|$)(.*)$/.exec(t))) { info.box = true; info.status = m[1]; t = m[2]; }
+  if ((m = /(?:^|\s)\^([A-Za-z0-9-]+)\s*$/.exec(t))) { id = m[1]; t = t.slice(0, m.index); }
+  const tags = []; t = t.replace(/(^|\s)#([^\s#]+)/g, (a, s, g) => { tags.push(g); return s; });
+  const marks = [...t.matchAll(OBS_MARK)];
+  let text = marks.length ? t.slice(0, marks[0].index) : t;
+  marks.forEach((mk, k) => {
+    const e = mk[1], v = t.slice(mk.index + mk[0].length, k + 1 < marks.length ? marks[k + 1].index : t.length).trim();
+    let r;
+    if ('📅📆🗓'.includes(e) && (r = /^(\d{4}-\d{2}-\d{2})\s*(.*)$/.exec(v))) { due = r[1]; if (r[2]) text += ' ' + r[2]; }
+    else if (e === '🔁' && (r = /^every (?:1 )?(day|week|month)$/i.exec(v))) rep = { day: 'd', week: 'w', month: 'm' }[r[1].toLowerCase()];
+    else if (e in OBS_PRIO) { prio = OBS_PRIO[e]; info.prioMark = e; if (v) text += ' ' + v; }
+    else info.extras.push((e + ' ' + v).trim());
+  });
+  info.done = info.box && /[xX-]/.test(info.status);
+  return { id, info, f: { text: text.replace(/\s+/g, ' ').trim() || 'Untitled', done: info.done, due, rep, note: more.map(vaultUnesc).join('\n').trim(), prio, tags: tags.map(cleanTag).filter(Boolean).join(' ') } };
+}
+function obsLines(b) {
+  const f = b.f, info = b.info, pad = '\t'.repeat(b.depth), doneMark = s => /[xX-]/.test(s);
+  const box = f.done ? '[' + (info && info.box && doneMark(info.status) ? info.status : 'x') + '] '
+    : info && !info.box ? '' : '[' + (info && !doneMark(info.status) ? info.status : ' ') + '] ';
+  const parts = [f.text, ...(f.tags ? f.tags.split(' ').map(t => '#' + t) : [])];
+  if (f.prio) parts.push(info && OBS_PRIO[info.prioMark] === f.prio ? info.prioMark : { 3: '⏫', 2: '🔼', 1: '🔽' }[f.prio]);
+  let extras = info ? info.extras : [];
+  if (f.rep) { extras = extras.filter(x => !x.startsWith('🔁')); parts.push('🔁 every ' + { d: 'day', w: 'week', m: 'month' }[f.rep]); }
+  if (!f.done) extras = extras.filter(x => !x.startsWith('✅'));  // reopened: no done date
+  parts.push(...extras.filter(x => !x.startsWith('✅')));
+  if (f.due) parts.push('📅 ' + f.due);
+  parts.push(...extras.filter(x => x.startsWith('✅')), '^' + b.id);
+  return [pad + '- ' + box + parts.join(' '), ...(f.note ? f.note.split('\n').map(l => l ? pad + '  ' + vaultEsc(l) : '') : [])];
+}
+const LS_MARK = /^(TODO|DOING|NOW|LATER|WAITING|WAIT|IN-PROGRESS|DONE|CANCELED|CANCELLED)(?:\s+|$)/, LS_DONE = /^(DONE|CANCELL?ED)$/;
+function lsParse(line, more) {
+  const info = { marker: '', extras: [], tagRaw: {}, dlRep: '' };
+  let t = line, m, id = '', due = '', rep = '', prio = 0, drawer = false;
+  if ((m = LS_MARK.exec(t))) { info.marker = m[1]; t = t.slice(m[0].length); }
+  t = t.replace(/\s*\[#([ABC])\]/, (a, p) => { prio = { A: 3, B: 2, C: 1 }[p]; return ''; });
+  const tags = [];
+  t = t.replace(/(^|\s)#(\[\[([^\]]+)\]\]|[^\s#]+)/g, (a, s, g, long) => { const c = cleanTag(long || g); if (c) { tags.push(c); info.tagRaw[c.toLowerCase()] = '#' + g; } return s; });
+  const note = [];
+  for (const l of more) {
+    if (drawer) { info.extras.push(l); if (/^:END:$/.test(l.trim())) drawer = false; continue; }
+    if (/^:[A-Z]+:$/.test(l.trim())) { drawer = true; info.extras.push(l); continue; }
+    if ((m = /^id:: *(\S+)\s*$/.exec(l))) { id = m[1]; continue; }
+    if ((m = /^DEADLINE: *<(\d{4}-\d{2}-\d{2})[^>]*?(?:\s(\.\+|\+\+|\+)(\d+)([hdwmy]))?\s*>/.exec(l))) {
+      due = m[1];
+      if (m[3] === '1' && 'dwm'.includes(m[4])) rep = m[4]; else if (m[2]) info.dlRep = m[2] + m[3] + m[4];
+      continue;
+    }
+    if (/^(SCHEDULED: *<|[\w-]+:: )/.test(l)) { info.extras.push(l); continue; }
+    note.push(vaultUnesc(l));
+  }
+  info.done = LS_DONE.test(info.marker);
+  return { id, info, f: { text: t.replace(/\s+/g, ' ').trim() || 'Untitled', done: info.done, due, rep, note: note.join('\n').trim(), prio, tags: tags.join(' ') } };
+}
+function lsLines(b) {
+  const f = b.f, info = b.info, pad = '\t'.repeat(b.depth);
+  const marker = f.done ? (info && LS_DONE.test(info.marker) ? info.marker : 'DONE') : info && info.marker && !LS_DONE.test(info.marker) ? info.marker : info && !info.marker ? '' : 'TODO';
+  const title = [marker, f.text, f.prio ? '[#' + { 3: 'A', 2: 'B', 1: 'C' }[f.prio] + ']' : '', ...(f.tags ? f.tags.split(' ').map(t => (info && info.tagRaw[t.toLowerCase()]) || '#' + t) : [])].filter(Boolean).join(' ');
+  const out = [pad + '- ' + title, pad + '  id:: ' + b.id, ...(info ? info.extras : []).map(l => pad + '  ' + l)];
+  if (f.due) {
+    const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(f.due + 'T12:00:00').getDay()];
+    out.push(pad + '  DEADLINE: <' + f.due + ' ' + day + (f.rep ? ' .+1' + f.rep : info && info.dlRep ? ' ' + info.dlRep : '') + '>');
+  }
+  if (f.note) out.push(...f.note.split('\n').map(l => l ? pad + '  ' + vaultEsc(l) : ''));
+  return out;
+}
+// The file as { head, blocks: [{ id, parent block, depth, f, info }], tail }: the first list of the file, with what
+// comes before and after it
+function vaultParse(raw, fmt) {
+  const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+  const width = s => { let w = 0; for (const ch of s) { if (ch === '\t') w += 4 - w % 4; else if (ch === ' ') w++; else break; } return w; };
+  let i = 0; while (i < lines.length && !/^[-*+]( |$)/.test(lines[i])) i++;
+  let head = lines.slice(0, i), tail = [];
+  if (head.every(l => !l.trim())) head = [];
+  const raws = [], stack = []; let blank = 0;
+  for (; i < lines.length; i++) {
+    const l = lines[i], m = /^([ \t]*)[-*+](?: (.*))?$/.exec(l);
+    if (m) {
+      const w = width(m[1]);
+      while (stack.length && stack[stack.length - 1].w >= w) stack.pop();
+      const b = { line: (m[2] || '').trim(), more: [], parent: stack.length ? stack[stack.length - 1].b : null, depth: stack.length };
+      raws.push(b); stack.push({ w, b }); blank = 0; continue;
+    }
+    if (!l.trim()) { blank++; continue; }
+    if (width(l) === 0) { tail = lines.slice(i); break; }
+    const last = raws[raws.length - 1];
+    for (; blank > 0; blank--) last.more.push('');
+    last.more.push(l.replace(/^[ \t]+/, ''));
+  }
+  while (tail.length && !tail[tail.length - 1].trim()) tail.pop();
+  const blocks = raws.map(b => Object.assign(b, (fmt === 'logseq' ? lsParse : obsParse)(b.line, b.more)));
+  return { head, blocks, tail };
+}
+function vaultRender(doc, fmt) {
+  const out = [...doc.head];
+  for (const b of doc.blocks) out.push(...(fmt === 'logseq' ? lsLines(b) : obsLines(b)));
+  if (doc.tail.length) out.push('', ...doc.tail);
+  return out.join('\n') + '\n';
+}
+syncAdapters.vault = {
+  name: 'Obsidian / Logseq', maxDepth: Infinity,
+  noToken: '', token: () => 'vault',
+  async pull(link, token, manual) {
+    const h = await vaultHandle(link.remote);
+    if (!h) return { gone: 'this browser no longer knows the file' };
+    if (!(await vaultAllow(h, manual))) throw Object.assign(new Error('allow the app to open the file again: press Sync now'), { auth: true });
+    let raw;
+    try { raw = await (await h.getFile()).text(); } catch (e) { if (e.name === 'NotFoundError') return { gone: 'the file was moved or deleted' }; throw e; }
+    const fmt = vaultFmt(link.remote), doc = vaultParse(raw, fmt), used = new Set();
+    let missing = false;
+    for (const b of doc.blocks) { if (!b.id || used.has(b.id)) { b.id = vaultNewId(fmt, used); missing = true; } else used.add(b.id); }
+    if (missing) { raw = vaultRender(doc, fmt); await vaultWrite(h, raw); }   // IDs for the new items, once
+    const items = new Map(), info = new Map(), n = new Map();
+    for (const b of doc.blocks) {
+      const p = b.parent ? b.parent.id : '';
+      n.set(p, (n.get(p) || 0) + 1);
+      items.set(b.id, { p, o: n.get(p), f: b.f }); info.set(b.id, b.info);
+    }
+    return { items, title: null, vault: { info, raw, head: doc.head, tail: doc.tail } };
+  },
+  async push(link, token, ops, ridOf, R) {
+    const X = R.vault, fmt = vaultFmt(link.remote), h = await vaultHandle(link.remote);
+    const created = new Map(), used = new Set(R.items.keys());
+    for (const c of ops.creates) created.set(c.id, vaultNewId(fmt, used));
+    const rid = id => created.get(id) || ridOf(id);
+    const creates = new Map(ops.creates.map(c => [c.id, c.f])), upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    for (const d of ops.done) upd.set(d.id, { ...(upd.get(d.id) || {}), done: d.done });
+    const blocks = [];
+    (function w(p, depth) {
+      for (const id of ops.groups.get(p) || []) {
+        const r = rid(id), it = R.items.get(r);
+        blocks.push({ id: r, depth, f: creates.get(id) || { ...it.f, ...(upd.get(id) || {}) }, info: creates.has(id) ? null : X.info.get(r) });
+        w(id, depth + 1);
+      }
+    })('', 0);
+    // edited there since it was read: not overwritten, the next sync reads it again
+    if (await (await h.getFile()).text() !== X.raw) throw Object.assign(new Error('the file changed while syncing'), { later: true });
+    await vaultWrite(h, vaultRender({ head: X.head, blocks, tail: X.tail }, fmt));
+    return { created, failed: new Set() };
+  }
+};
+async function vaultLink() {
+  if (send.busy || syncBusy || !vaultSupported()) return;
+  const fmt = $('#s-vfmt').value, top = sendTop();
+  let h;
+  try { h = await window.showSaveFilePicker({ suggestedName: top.text.replace(/[\\/:*?"<>|#^[\]]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) + '.md', types: VAULT_TYPES }); }
+  catch (e) { if (e.name !== 'AbortError') setSend('Could not use that file: ' + e.message, 'err'); return; }
+  const remote = fmt + ':' + uid();
+  vaultHandles.set(remote, h); try { await dbSet(remote, h); } catch (e) { /* works until the page is closed */ }
+  await syncLinkBranch('vault', async () => remote,
+    () => 'Synced with ' + VAULT_NAMES[fmt] + ': ' + h.name + ' now follows this branch, and the other way round');
+}
+async function vaultImport() {
+  if (send.busy || syncBusy || !vaultSupported()) return;
+  const fmt = $('#s-vfmt').value;
+  let h;
+  try { [h] = await window.showOpenFilePicker({ types: VAULT_TYPES, multiple: false }); }
+  catch (e) { if (e.name !== 'AbortError') setSend('Could not open that file: ' + e.message, 'err'); return; }
+  if (!(await vaultAllow(h, true))) { setSend('Allow the app to change the file: it writes the changes made here into it', 'err'); return; }
+  const remote = fmt + ':' + uid();
+  vaultHandles.set(remote, h); try { await dbSet(remote, h); } catch (e) { /* works until the page is closed */ }
+  await syncImport('vault', remote, h.name.replace(/\.md$/i, ''), 'item');
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -5872,6 +6092,10 @@ function renderSync() {
   }
   $('#s-jgetid').disabled = $('#s-jprojs').disabled = $('#s-jlink').disabled = $('#s-jimport').disabled = $('#s-jdo').disabled = busy;
   $('#s-jforget').disabled = busy || !Object.keys(jrCfg()).length;
+  $('#s-vinfo').textContent = vaultSupported()
+    ? 'The branch becomes a list in a Markdown file of your Obsidian vault or Logseq graph, kept in step both ways: titles, done, due dates, repeats, notes, priority and tags, nested to any depth. Pick or make the file in the vault\'s folder; the app adds an ID to each item to recognise it.'
+    : 'Syncing with a file needs Chrome, Edge or another Chromium browser, which let a page read and write a file you pick.';
+  $('#s-vlink').disabled = $('#s-vimport').disabled = $('#s-vfmt').disabled = busy || !vaultSupported();
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -5970,6 +6194,9 @@ function bindSync() {
   $('#s-ghtok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ghtok').addEventListener('change', () => { if (githubSetToken()) renderSend(); });
   $('#s-jgetid').onclick = jiraGetSiteId;
+  $('#s-vlink').onclick = vaultLink;
+  $('#s-vimport').onclick = vaultImport;
+  for (const l of syncCfg.links) if (l.svc === 'vault') vaultHandle(l.remote);   // ready for "Sync now", which may have to ask for access
   $('#s-jprojs').onclick = jiraProjects;
   $('#s-jlink').onclick = jiraLink;
   $('#s-jimport').onclick = jiraEpics;
@@ -6011,6 +6238,7 @@ function bindSync() {
     // still inside the click: Google may need its sign-in window
     if (syncCfg.links.some(l => l.svc === 'gtasks' && !l.broken) && gsend.cfg.clientId && !tokenValid(gsend)) { try { await getToken(true, gsend); } catch (e) { /* reported by the sync */ } }
     if (syncCfg.links.some(l => l.svc === 'mstodo' && !l.broken) && msClient() && !msSignedIn()) await msSignIn();   // reported by the sync if it fails
+    for (const l of syncCfg.links) if (l.svc === 'vault' && !l.broken && vaultHandles.has(l.remote)) await vaultAllow(vaultHandles.get(l.remote), true);   // files: access again after a restart
     setSend('Syncing…', ''); await syncAll(true); const bad = syncCfg.links.find(l => l.err || l.broken); if (bad) syncResult(bad, ''); else setSend('Everything is in sync', 'ok'); };
   syncStart();
 }

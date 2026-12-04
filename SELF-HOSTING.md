@@ -145,7 +145,7 @@ the same steps.
 ## Integrations with other services
 
 The same rules decide how each service connects. Google, webhooks, Notion, Todoist, Microsoft To Do, Trello, Asana,
-Linear, GitHub, Jira and Dropbox are available now:
+Linear, GitHub, Jira, Dropbox, Obsidian and Logseq are available now:
 
 | Service | How users connect | What the host does |
 |---|---|---|
@@ -160,6 +160,7 @@ Linear, GitHub, Jira and Dropbox are available now:
 | GitHub issues (two-way sync) | paste a personal access token | nothing |
 | Jira Cloud (two-way sync) | enter the site ID, email and an API token with scopes | nothing |
 | Dropbox (backup) | Sign in with Dropbox | registers a public app key (above) |
+| Obsidian, Logseq (two-way sync with a Markdown file) | pick the file (Chromium browsers) | nothing |
 
 Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
 keep a secret. Tokens and webhook URLs stay in the user's browser (`localStorage`) and go only to that service.

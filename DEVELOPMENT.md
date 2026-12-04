@@ -327,6 +327,19 @@ an issue); a write refused for fields not on the screen goes again without them;
 `parent`, a change of level makes the issue again (types cannot change to or from sub-task) and deletes the old one;
 order with `PUT /rest/agile/1.0/issue/rank` for the `trPlace()` keys; deletes `DELETE /issue?deleteSubtasks=true`,
 a 403 → `auth` with the missing permission. 401 → `auth`, 429/503 wait for `Retry-After`. `tests/jira.js`.
+Obsidian / Logseq adapter (`vault`, no network): the link's `remote` is `obsidian:<id>` or `logseq:<id>`, the key of
+a `FileSystemFileHandle` in IndexedDB (`vaultHandles` caches them; `syncUnlink` forgets it), from
+`showSaveFilePicker` (link) or `showOpenFilePicker` (import). `token()` is constant; access is checked with
+`queryPermission`, asked with `requestPermission` only in a click (manual syncs, "Sync now"), otherwise `auth`.
+`vaultParse()` splits the file into the lines before its first list (`head`), the list's blocks (bullets by indent
+width, tabs = 4; other indented lines are the block's note, `\-` escapes a note line that looks like an item) and
+what follows (`tail`, from the first unindented non-item line). `obsParse()`/`lsParse()` read each block; what they
+do not understand is kept in `info` (Tasks fields such as ✅, Logseq properties, `SCHEDULED:`, drawers, the marker,
+the original priority mark and `#[[tag]]` spelling) and written back by `obsLines()`/`lsLines()`. rids are the block
+IDs (`^tdt-xxxxxx`, Logseq `id::` uuids); a pull that finds blocks without one (or a duplicate) writes the file with
+new ones first. `R.title` is null: the file name is not synced. Push renders the whole list again from `ops.groups`
+(fields: the create's, or the pulled ones with the updates), after checking the file still holds the text the pull
+read (otherwise `later`: the next sync merges). `tests/vault.js` stubs the pickers and handles.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the
