@@ -45,7 +45,8 @@ const countOverlaps = ns => {
   // double click opens the card; the title is focused and selected, so typing replaces it
   const des = kids.find(k => k.t === 'Design');
   await page.mouse.dblclick(des.x + des.w / 2, des.y + des.h / 2 - 4);
-  await page.waitForTimeout(100);
+  // the card's title has the focus and its text selected (slower runners, Firefox in CI, need more than a fixed wait)
+  await page.waitForFunction(() => { const t = document.activeElement; return t && t.id === 'c-title' && t.selectionStart === 0 && t.selectionEnd === t.value.length && t.value.length > 0; }, null, { timeout: 5000 });
   await page.keyboard.type('Engineering');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);

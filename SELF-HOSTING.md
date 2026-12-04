@@ -37,7 +37,7 @@ All four are optional and public (none is a secret): without one, each user ente
    `https://<owner>.github.io/<repository>/`.
 
 The *Publish to GitHub Pages* workflow waits for the *Test* workflow: it publishes a commit of `main` only once every
-test suite has passed on it (all of them on Chrome, the main ones on Firefox and WebKit). Then it opens the published
+test suite has passed on it (all of them on Chrome, the main ones on WebKit). Then it opens the published
 copy in a real browser (`tests/live.js`): the page is the one just built, with your settings, the files of the web
 app are there, the app starts, the service worker takes over and the app still opens offline. You can run the same
 check against any copy: `LIVE_URL=https://<owner>.github.io/<repository>/ npm run test:live`.

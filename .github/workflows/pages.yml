@@ -1,7 +1,7 @@
 name: Publish to GitHub Pages
 
 # Publishes the app at https://<owner>.github.io/<repo>/, then checks the published copy with a real browser.
-# It runs when the Test workflow has passed on main (every suite on Chrome, the main ones on Firefox and WebKit), and
+# It runs when the Test workflow has passed on main (every suite on Chrome, the main ones on WebKit), and
 # publishes exactly the commit that was tested; it can also be started by hand (Actions → Run workflow), which
 # publishes the latest main.
 # Off unless the repository asks for it (Settings → Secrets and variables → Actions → Variables):
