@@ -570,7 +570,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar, Things or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <button class="btn" id="dropbox" title="Back up to Dropbox"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="lbl">Dropbox</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
@@ -734,6 +734,11 @@ body.picking #stage{cursor:crosshair}
     <div class="drow">
       <button class="btn pri" id="s-hooksend">Send to webhook</button>
       <button class="btn" id="s-hookforget">Forget</button>
+    </div>
+    <h4 class="dsec">Things 3 (Mac, iPhone, iPad)</h4>
+    <p class="dnote">Sends the branch to Things as a new project: its children become to-dos (or headings, when each one has tasks of its own), with notes, deadlines, tags and checklists. Things opens on this device and gives nothing back, so changes made there stay there.</p>
+    <div class="drow">
+      <button class="btn pri" id="s-things">Send to Things</button>
     </div>
     <h4 class="dsec">Notion: two-way sync</h4>
     <p class="dnote">The branch becomes a Notion page of nested to-dos, kept in step both ways. Once: create an internal integration at <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener">notion.so/profile/integrations</a> and copy its secret, then open a Notion page and add the integration under ••• → Connections. <b>Sync this branch</b> makes a page inside the page of the link; <b>Import this page</b> turns the page of the link (its to-dos) into a new tree.</p>
@@ -3646,7 +3651,7 @@ function renderSend() {
   const h = send.cfg.hook, hu = $('#s-hook');
   if (document.activeElement !== hu && !hu.dataset.draft) hu.value = h.url;     // keep what the user is still fixing
   $('#s-hookauto').checked = h.auto; $('#s-hookauto').disabled = !h.url;
-  $('#s-hooksend').disabled = send.busy; $('#s-hookforget').disabled = !h.url || send.busy;
+  $('#s-hooksend').disabled = $('#s-things').disabled = send.busy; $('#s-hookforget').disabled = !h.url || send.busy;
   const st = $('#s-status');
   st.className = 'dstatus' + (send.state === 'err' || send.state === 'auth' ? ' err' : send.state === 'ok' ? ' ok' : '');
   st.textContent = send.msg;
@@ -3722,6 +3727,7 @@ function bindSend() {
   $('#s-gcal').onclick = () => sendTo('gcal');
   $('#s-gdisc').onclick = sendDisconnect;
   $('#s-hooksend').onclick = hookSendBranch;
+  $('#s-things').onclick = thingsSend;
   $('#s-hookforget').onclick = () => { send.cfg.hook = { url: '', auto: false }; saveSendCfg(); delete $('#s-hook').dataset.draft; setSend('The webhook URL was removed from this browser.', ''); };
   $('#s-hook').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-hook').addEventListener('change', () => { if (hookSetUrl()) renderSend(); });
@@ -3783,6 +3789,51 @@ async function hookPost(url, body) {
   if (!/^https:\/\/hooks\.slack\.com\//.test(url)) { form.set('event', body.event); form.set('text', body.text); }
   await fetch(url, { method: 'POST', mode: 'no-cors', body: form });
   return false;
+}
+
+/* ---------- Things 3 (Mac, iPhone, iPad): its URL scheme ----------
+   Things has no web API: a page can only hand a things:/// link to the Things app installed on the same device. The
+   branch goes as a new project (the "json" command): its children are the project's to-dos and what is under a to-do
+   its checklist (deeper nodes join that checklist, with the nodes in between in their title). When every child has
+   children of its own, the children become headings instead, with their children as to-dos. A to-do holds the title,
+   notes, deadline (the due date), tags (Things leaves out tags it does not have yet) and whether it is completed;
+   Things has no priority, and its repeats cannot be set this way. One-way: each send makes a new project, and nothing
+   comes back (Things gives a web page no answer). */
+const THINGS_MAX = 250, THINGS_CHECKLIST = 100;                  // what Things takes in one link
+function thingsData(top) {
+  const attrs = n => {
+    const a = { title: n.text };
+    if (n.note) a.notes = n.note.slice(0, 10000);
+    if (n.due) a.deadline = n.due;
+    if (n.tags && n.tags.length) a.tags = n.tags.join(',');
+    return a;
+  };
+  let todos = 0, cut = false;
+  const todo = n => {
+    const items = [];
+    (function w(k, pre) {
+      for (const c of k.children) { items.push({ type: 'checklist-item', attributes: { title: pre + c.text, completed: isDone(c) } }); w(c, pre + c.text + ' › '); }
+    })(n, '');
+    if (items.length > THINGS_CHECKLIST) { items.length = THINGS_CHECKLIST; cut = true; }
+    todos++;
+    return { type: 'to-do', attributes: { ...attrs(n), completed: isDone(n), ...(items.length ? { 'checklist-items': items } : {}) } };
+  };
+  if (!top.children.length) return { data: [todo(top)], todos, cut, headings: false };
+  const headings = top.children.every(k => k.children.length);
+  const items = headings
+    ? top.children.flatMap(k => [{ type: 'heading', attributes: { title: k.text } }, ...k.children.map(todo)])
+    : top.children.map(todo);
+  return { data: [{ type: 'project', attributes: { ...attrs(top), items } }], todos, cut, headings };
+}
+function thingsSend() {
+  if (send.busy) return;
+  finishEdit(true); index();
+  const top = sendTop(), r = thingsData(top);
+  if (r.todos > THINGS_MAX) { setSend('Things takes at most ' + THINGS_MAX + ' to-dos at a time: select a smaller branch (this one has ' + r.todos + ')', 'err'); return; }
+  const url = 'things:///json?reveal=true&data=' + encodeURIComponent(JSON.stringify(r.data));
+  (window.__thingsOpen || (u => { location.href = u; }))(url);   // the Things app takes it from here
+  setSend('Sent to Things: ' + (top.children.length ? 'the project "' + top.text + '" with ' + plural(r.todos, 'to-do') + (r.headings ? ' under ' + plural(top.children.length, 'heading') : '') : 'the to-do "' + top.text + '"') +
+    (r.cut ? ' (checklists cut at ' + THINGS_CHECKLIST + ' items)' : '') + '. If nothing opened, Things 3 is not installed on this device.', 'ok');
 }
 
 async function hookSendBranch() {

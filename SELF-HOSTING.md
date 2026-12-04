@@ -145,12 +145,13 @@ the same steps.
 ## Integrations with other services
 
 The same rules decide how each service connects. Google, webhooks, Notion, Todoist, Microsoft To Do, Trello, Asana,
-Linear, GitHub, Jira, Dropbox, Obsidian and Logseq are available now:
+Linear, GitHub, Jira, Dropbox, Obsidian, Logseq and Things are available now:
 
 | Service | How users connect | What the host does |
 |---|---|---|
 | Google Drive, Calendar; Google Tasks (two-way sync) | Sign in with Google | registers an OAuth client ID (above) |
 | Webhooks (Zapier, Make, n8n, Slack) | paste a webhook URL | nothing |
+| Things 3 (send) | the Things app on the same Mac, iPhone or iPad | nothing |
 | Notion (two-way sync) | paste the secret of an internal integration, and the link of a page shared with it | nothing |
 | Todoist (two-way sync) | paste the personal API token | nothing |
 | Microsoft To Do (two-way sync) | Sign in with Microsoft | registers a public app ID (above) |

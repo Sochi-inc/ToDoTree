@@ -169,6 +169,12 @@ changed there too, without copies. Changes made inside the other app do not come
   done or reopened** to post `task.completed` / `task.reopened` on every change (also for repeating tasks, with
   their next date; many changes at once become one `tasks.bulk`). Works from a `file://` page too, with no sign-in.
   Services that do not accept calls from a web page (like Slack) get the same JSON as a form field named `payload`.
+- **Things 3** (Mac, iPhone, iPad): **Send to Things** hands the branch to the Things app on the same device as a new
+  project. Its children become to-dos, and what is under a to-do its checklist (deeper nodes join the checklist with
+  the path in their title); when every child has tasks of its own, the children become headings with their to-dos.
+  Notes, deadlines (due dates), tags (Things leaves out tags it does not have yet) and done states go along. Things
+  has no web API, so this goes through its `things:///` link, works from a `file://` page too, makes a new project
+  each time and gets nothing back. Things takes up to 250 to-dos per send and 100 checklist items per to-do.
 
 Google Calendar and Google Tasks (below), like the Drive backup, need the page served over https (or `npm start`) and Google
 sign-in, set up as described in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google
@@ -291,8 +297,8 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder, to Google Drive or to Dropbox.
-- **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
-  or Slack.
+- **Send to other apps**: Google Calendar, updated in place when you send again, Things 3, and webhooks for Zapier,
+  Make, n8n or Slack.
 - **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub issues,
   Jira, Obsidian and Logseq: tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority
   and tags; with Trello and GitHub labels; with Asana, Linear and Jira tags and priority; GitHub has no dates).
@@ -355,6 +361,8 @@ npm test
   request, import, a page in the trash, a refused secret.
 - `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
   sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
+- `tests/things.js`: sending to Things 3, reading the `things:///json` link the page opens: headings or to-dos,
+  checklists, fields, a single task, the 250 to-do limit, long checklists.
 - `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID,
   Microsoft application ID and Trello API key, and `npm start` with `GOOGLE_CLIENT_ID`.
 - `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,

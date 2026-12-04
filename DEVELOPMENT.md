@@ -196,6 +196,11 @@ tab are not announced twice. `hookPost()` posts JSON; if the browser refuses it 
 form field `payload` with `mode: 'no-cors'` (no readable answer). Slack URLs go straight to the form. Caveat: a
 service that allows the CORS preflight but not the response gets both posts. `tests/webhook.js` uses a real local
 server for the no-CORS case, because responses faked by Playwright routes skip the browser's CORS check.
+Things 3 (`thingsSend`, `thingsData`): one `things:///json?reveal=true&data=…` link per send, opened with
+`location.href` (tests replace that with `window.__thingsOpen`). `thingsData()` makes a project (or a single to-do
+for a leaf): children as to-dos, or as headings followed by their children when every child has children; a to-do's
+descendants form its checklist (`A › B` titles below the first level, cut at `THINGS_CHECKLIST`). Fields: `notes`,
+`deadline`, `tags` (comma-separated), `completed`. Above `THINGS_MAX` to-dos nothing is sent. Nothing is stored.
 
 
 ## Two-way sync
