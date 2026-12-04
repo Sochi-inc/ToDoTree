@@ -20,8 +20,8 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   // ---- layout ----
   const bar = await box('#bar');
   log(bar.r <= 390 && await page.evaluate(() => document.querySelector('#bar').scrollWidth <= document.querySelector('#bar').clientWidth + 1), 'the top bar fits the screen, nothing to scroll sideways');
-  log(await page.isVisible('#treeSel') && await page.isVisible('#search') && await page.isVisible('#showBtn') && await page.isVisible('#lookBtn') && await page.isVisible('#agendaBtn'), 'it keeps the tree, search, Show, Appearance and Agenda');
-  log(!(await page.isVisible('#undo')) && !(await page.isVisible('#bkBtn')) && !(await page.isVisible('#sendBtn')) && !(await page.isVisible('#status')), 'the other buttons leave the top bar, the status line goes');
+  log(await page.isVisible('#treeBtn') && await page.isVisible('#search') && await page.isVisible('#showBtn') && await page.isVisible('#lookBtn') && await page.isVisible('#agendaBtn'), 'it keeps the tree, search, Show, Appearance and Agenda');
+  log(!(await page.isVisible('#undo')) && !(await page.isVisible('#saveBtn')) && !(await page.isVisible('#sendBtn')) && !(await page.isVisible('#tools')), 'the other buttons leave the top bar, the canvas tools are in the dock');
   const small = await page.$$eval('#bar button, #bar select', bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height < 44; }).length);
   log(small === 0, 'the controls of the top bar are 44 px tall');
   const dock = await box('#dock');

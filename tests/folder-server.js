@@ -28,7 +28,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await page.goto(URL_);
     await page.waitForFunction(() => document.querySelector('#folder'));
 
-    await page.click('#bkBtn'); await page.click('#folder');
+    await page.click('#saveBtn'); await page.click('#folder');
     await page.waitForFunction(() => !document.querySelector('#f-pathrow').hidden);
     log(true, 'served by npm start: the dialog asks for a folder path');
     await page.fill('#f-path', 'relative/path'); await page.click('#f-choose');
@@ -54,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
     // after a reload the folder is remembered
     await page.reload(); await page.waitForFunction(() => document.querySelector('#folder'));
-    await page.click('#bkBtn'); await page.click('#folder');
+    await page.click('#saveBtn'); await page.click('#folder');
     await page.waitForFunction(d => document.querySelector('#f-path').value === d, dir);
     log(true, 'after a reload the folder is remembered');
 

@@ -162,12 +162,12 @@ async function run(seed) {
     },
     async deleteTree() {
       if ((await page.evaluate(() => window.__trees.data.trees.length)) < 2) return null;
-      await page.click('#treeMore'); await page.click('#delTree'); return 'delete the current tree';
+      await page.click('#treeBtn'); await page.click('#delTree'); return 'delete the current tree';
     },
-    async toggleAll() { await page.click('#showBtn'); await page.click('#allTrees'); await page.keyboard.press('Escape'); return 'toggle "All trees"'; },
+    async toggleAll() { await page.click('#showBtn'); await page.click('#showPop .opt[aria-pressed=false]'); await page.keyboard.press('Escape'); return 'toggle "All trees"'; },
     async switchTree() {
-      const values = await page.$$eval('#treeSel option', o => o.map(x => x.value)); if (values.length < 2) return null;
-      await page.selectOption('#treeSel', pick(values)); return 'switch tree from the list';
+      const n = await page.evaluate(() => window.__trees.data.trees.length); if (n < 2) return null;
+      await page.click('#treeBtn'); await page.click('#treeList .tlrow >> nth=' + Math.floor(Math.random() * n)); return 'switch tree from the list';
     },
     async reorder() { await page.click('#reorder'); return 'tidy up'; },
     async focus() {

@@ -69,7 +69,7 @@ window.google = { accounts: { oauth2: {
     const man = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).ok);
     log(man, 'the manifest is found under the sub-path');
 
-    await page.click('#bkBtn'); await page.click('#drive');
+    await page.click('#saveBtn'); await page.click('#drive');
     log(!(await page.isVisible('#d-cid')) && (await page.textContent('#d-connect')) === 'Sign in with Google', 'Drive: no client ID to enter, just "Sign in with Google"');
     await page.click('#d-connect');
     await page.waitForFunction(() => window.__gisClient);
@@ -80,14 +80,14 @@ window.google = { accounts: { oauth2: {
     log(!(await page.isVisible('#s-mcid')) && !(await page.isDisabled('#s-mlink')), 'Microsoft To Do: no application ID to enter either');
     log(!(await page.isVisible('#s-rkey')) && await page.isVisible('#s-rtok'), 'Trello: no API key to enter, only the token');
     await page.keyboard.press('Escape');
-    await page.click('#bkBtn'); await page.click('#dropbox');
+    await page.click('#saveBtn'); await page.click('#dropbox');
     log(!(await page.isVisible('#x-key')) && (await page.textContent('#x-connect')) === 'Sign in with Dropbox' && !(await page.isDisabled('#x-connect')), 'Dropbox: no app key to enter, just "Sign in with Dropbox"');
     await page.keyboard.press('Escape');
 
     // the about, privacy and terms pages: linked from the app, and every link between them works
-    await page.click('#appBtn');
+    await page.click('#lookBtn');
     const links = await page.$$eval('#popfoot a', as => as.map(a => a.href));
-    log(links.length === 3 && links.every(h => h.startsWith('http://localhost:' + PORT + '/ToDoTree/')) && /privacy\.html$/.test(links[1]) && await page.isVisible('#popfoot'), 'the About menu (the logo) links the about, privacy and terms pages next to the app');
+    log(links.length === 3 && links.every(h => h.startsWith('http://localhost:' + PORT + '/ToDoTree/')) && /privacy\.html$/.test(links[1]) && await page.isVisible('#popfoot'), 'the Appearance menu links the about, privacy and terms pages next to the app');
     await page.keyboard.press('Escape');
     const pg = await ctx.newPage();
     for (const name of ['about.html', 'privacy.html', 'terms.html']) {

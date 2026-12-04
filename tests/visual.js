@@ -57,9 +57,10 @@ async function shot(page, name) {
   await scenes(1280, 800, 'light', 'desktop-light', [
     ['app', null],
     ['appearance-menu', p => p.click('#lookBtn')],
-    ['backup-menu', async p => { await esc(p); await p.click('#bkBtn'); }],
+    ['save-menu', async p => { await esc(p); await p.click('#saveBtn'); }],
+    ['export', async p => { await p.click('#expBtn'); await p.waitForTimeout(200); }],
     ['sync', async p => { await esc(p); await p.click('#sendBtn'); }],
-    ['drive', async p => { await esc(p); await p.click('#bkBtn'); await p.click('#drive'); }],
+    ['drive', async p => { await esc(p); await p.click('#saveBtn'); await p.click('#drive'); }],
     ['fonts', async p => { await esc(p); await p.click('#lookBtn'); await p.click('#fontBtn'); await p.waitForSelector('.fopt[data-id=lora]'); await p.click('.fopt[data-id=lora]'); }],
     ['card', async p => { await esc(p); await p.dblclick('.node:not(.root) .txt'); }]
   ]);

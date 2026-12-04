@@ -87,35 +87,42 @@ when tasks are due or late (once a day per task, while the app is open in a tab)
 
 ## Export and import
 
+**Save & share → Export** shows the file before you save it: pick a format on the left, choose what goes in it
+(this tree, the selected branch or all trees, where the format allows) and the preview on the right is exactly what
+you get; **Copy** puts it on the clipboard, **Download** saves it.
+
 | Format | What | Opens in |
 | --- | --- | --- |
 | JSON backup | all trees and templates | ToDoTree (import restores everything) |
-| Markdown `.md` | the current tree | any editor, Obsidian, GitHub |
-| OPML `.opml` | all trees | Workflowy, Dynalist, Logseq, OmniOutliner and other outliners |
-| Mind map `.mm` | the current tree | FreeMind, Freeplane, XMind, MindNode, SimpleMind |
-| Mermaid `.mmd` | the current tree as a flowchart (also copied) | GitHub, GitLab, Notion, Obsidian |
+| Markdown `.md` | this tree, the selected branch or all trees | any editor, Obsidian, GitHub |
+| OPML `.opml` | all trees, this tree or the selected branch | Workflowy, Dynalist, Logseq, OmniOutliner and other outliners |
+| Mind map `.mm` | this tree or the selected branch | FreeMind, Freeplane, XMind, MindNode, SimpleMind |
+| Mermaid `.mmd` | this tree or the selected branch, as a flowchart | GitHub, GitLab, Notion, Obsidian |
 | Calendar `.ics` | open tasks with dates, as all-day events | Google Calendar, Apple Calendar, Outlook |
 | PNG / SVG image | what is on the screen | anywhere |
 
-**Import** reads JSON backups, Markdown or plain-text lists, OPML files and FreeMind / Freeplane maps. An OPML made by
+**Import** shows what the file holds (its trees, drawn as outlines, and how many nodes) before adding anything. It reads JSON backups, Markdown or plain-text lists, OPML files and FreeMind / Freeplane maps. An OPML made by
 ToDoTree gives back one tree per outline; one from another outliner becomes a single tree. Importing the same file twice
 never mixes up the nodes.
 
 ## Look and fonts
 
-The top bar works like the title block of a drawing: each part has a small caption (*Tree*, *Find*, *Show*,
-*Appearance*, *Files*) over its controls, and the buttons say what is chosen now. **Show** picks what is on the page:
-*All trees*, *Open tasks only*, *Numbers*. **Appearance** holds the theme (light or dark), the style and the font.
-**Studio**, the default style, is warm and quiet: paper background, hairline cards in the colour of their branch and an
-ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and *Brutalist* are the others. Under **Files** are the backups
-(their state as dots), export and import; the **…** next to *New* has templates and *Delete this tree*. The logo opens
-the about, privacy and terms pages.
+The top bar floats in three groups, one per purpose:
 
-The status line at the bottom shows when the trees were saved, the main keys and the canvas tools: undo, redo, tidy
-up, fit. The card of a node and the agenda open as panels between the two.
+- **the tree**: its name opens the list of trees, each with its progress, plus *Templates* and *Delete this tree*;
+  **+** starts a new one;
+- **finding and showing**: search, **Show** (one tree or all of them, *Open tasks only*, *Numbers*, each with what it
+  changes), **Agenda** and **Aa**, the appearance: light or dark, the style (point at one to see it on the page
+  before choosing) and the font;
+- **saving and sharing**: **Save & share** shows whether everything is saved, the backups with their state, export
+  and import; **Sync and send** keeps branches in step with other apps.
 
-The app is set in IBM Plex Sans, with IBM Plex Mono for captions, keys and file types: both are built into the page
-(SIL Open Font License, see `fonts/OFL-IBM-Plex.txt`), so it looks the same on every system and offline.
+Undo, redo, tidy up and fit float at the bottom right. **Studio**, the default style, is warm and quiet: paper
+background, hairline cards in the colour of their branch and an ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and
+*Brutalist* are the others.
+
+The app is set in IBM Plex Sans (and IBM Plex Mono for file types and code), built into the page (SIL Open Font
+License, see `fonts/OFL-IBM-Plex.txt`), so it looks the same on every system and offline.
 
 **Appearance → Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
 (over 2,000 free and open-source fonts) with search and kinds, each name drawn in its own font, and a preview. A font
@@ -141,7 +148,7 @@ keep this one.
 
 ## Folder backup
 
-The **folder** backup (*Files → Backup* in the top bar) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
+The **folder** backup (*Save & share* in the top bar) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
 OneDrive or Dropbox). It keeps a single file, `todotree-backup.json`, always the latest version,
 a few seconds after every change. In Chrome and Edge the browser writes the files itself; after a restart the button
 turns amber and the next click anywhere allows the folder again.
@@ -302,7 +309,7 @@ ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready 
 (`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
 set up Google and Microsoft sign-in (and a Trello API key) once so your users only press **Sign in**. No server and
 no secrets are needed. The site also publishes an about page, a privacy policy and terms of use (`site/`), linked
-from the logo's menu; Google asks for them before it verifies the app.
+from the Appearance menu; Google asks for them before it verifies the app.
 
 ## Several trees on the same page
 

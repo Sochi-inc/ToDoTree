@@ -45,12 +45,13 @@ function helpers(page) {
   const select = async text => { await clear(); await click(text); };
   const allIds = () => page.evaluate(() => { const ids = []; for (const t of window.__trees.data.trees) (function w(n) { ids.push(n.id); n.children.forEach(w); })(t.root); return ids; });
   const download = async (id, asBuffer) => {
-    if (!(await page.isVisible('#exp'))) await page.click('#expBtn');
-    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#' + id)]);
+    if (!(await page.isVisible('#exp'))) { await page.click('#saveBtn'); await page.click('#expBtn'); }
+    await page.click('#' + id); await page.waitForTimeout(150);                 // the format: the preview shows what will be saved
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#e-dl')]);
     const p = await d.path(), buf = fs.readFileSync(p);
     return { name: d.suggestedFilename(), data: asBuffer ? buf : buf.toString('utf8') };
   };
-  const importText = async (fileName, text) => { const p = tmp(fileName); fs.writeFileSync(p, text); await page.setInputFiles('#file', p); await page.waitForTimeout(400); fs.unlinkSync(p); };
+  const importText = async (fileName, text) => { const p = tmp(fileName); fs.writeFileSync(p, text); await page.setInputFiles('#file', p); await page.waitForSelector('#impd:not([hidden])'); await page.click('#i-go'); await page.waitForTimeout(400); fs.unlinkSync(p); };
   return { nodes, find, model, clear, click, select, allIds, download, importText };
 }
 
@@ -157,16 +158,16 @@ async function newPage(ctx, errors, tag) {
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
 
     // ---------- templates ----------
-    await h.select('Prototype'); await page.click('#treeMore'); await page.click('#tplBtn');
+    await h.select('Prototype'); await page.click('#treeBtn'); await page.click('#tplBtn');
     await page.fill('#t-name', 'Prototype loop'); await page.click('#t-save');
     const tpl = await page.evaluate(() => window.__trees.data.templates);
     log(tpl.length === 1 && tpl[0].name === 'Prototype loop' && tpl[0].root.children.length === 2, 'a branch is saved as a template');
     await page.click('#t-close');
-    await h.select('Release'); await page.click('#treeMore'); await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("Insert")'); await page.waitForTimeout(250);
+    await h.select('Release'); await page.click('#treeBtn'); await page.click('#tplBtn'); await page.click('#t-ins'); await page.waitForTimeout(250);
     const ins = (await h.model('Release')).children.find(c => c.text === 'Prototype');
     log(!!ins && ins.children.length === 2 && ins.children.every(c => !c.done), 'inserting a template adds a fresh copy under the selected node');
     const nTrees = await page.evaluate(() => window.__trees.data.trees.length);
-    await page.click('#treeMore'); await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("New tree")'); await page.waitForTimeout(300);
+    await page.click('#treeBtn'); await page.click('#tplBtn'); await page.click('#t-new'); await page.waitForTimeout(300);
     log(await page.evaluate(() => window.__trees.data.trees.length) === nTrees + 1, 'a template can start a new tree');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);

@@ -36,13 +36,13 @@ async function check(page, name) {
       continue;
     }
     await open('#sendBtn', 'Sync and send');
-    await open('#bkBtn', 'Backup menu');
-    await open('#treeMore', 'Tree menu');
-    await open('#appBtn', 'About menu');
+    await open('#saveBtn', 'Save & share menu');
+    await open('#treeBtn', 'Trees menu');
+    await open(null, 'Import preview', async () => { const f = require('os').tmpdir() + '/a11y-import.md'; require('fs').writeFileSync(f, '# Trip\n- Book\n  - Pay\n'); await page.setInputFiles('#file', f); });
     for (const [id, name] of [['drive', 'Google Drive backup'], ['dropbox', 'Dropbox backup'], ['folder', 'Folder backup']])
-      await open(null, name, async () => { await page.click('#bkBtn'); await page.click('#' + id); });
-    await open('#expBtn', 'Export');
-    await open(null, 'Templates', async () => { await page.click('#treeMore'); await page.click('#tplBtn'); });
+      await open(null, name, async () => { await page.click('#saveBtn'); await page.click('#' + id); });
+    await open(null, 'Export', async () => { await page.click('#saveBtn'); await page.click('#expBtn'); });
+    await open(null, 'Templates', async () => { await page.click('#treeBtn'); await page.click('#tplBtn'); });
     await open('#agendaBtn', 'Agenda');
     await open(null, 'Fonts', async () => { await page.click('#lookBtn'); await page.click('#fontBtn'); });
     await open(null, 'Node card', async () => { await page.dblclick('.node:not(.root) .txt'); });

@@ -137,16 +137,22 @@ All colors, shadows and the focus ring are CSS custom properties (design tokens)
 mixed with the surface color through `color-mix()`, so both themes follow the same rules. Toolbar icons are an inline SVG
 sprite (`<symbol id="i-…">`, used with `<use href="#i-…">`), so there are no external files. Service logos come from
 Simple Icons (CC0) as `<symbol id="b-…">`, drawn in the service's colour (`--b` on the card, `SVC_LOOK` in the script).
-The top bar (`#bar`) is a row of `.cell`s, each a `.cap` caption over a `.row` of controls, divided by hairlines
-(`--rule`); a `.btn.val` button shows the current value (`renderShow`, `renderLook`). Labels give way to icons from
-1380 px down, the least used first. Its menus are `.pop` elements opened by `togglePop` (one at a time, placed by
-`placePop`, closed by Esc or a click elsewhere; `POPS` maps each button to its menu): Show (`#showPop`), Appearance
-(`#lookPop`, with the theme switch `#theme`), Backups (`#bkPop`), the tree menu (`#treePop`) and About (`#appPop`).
-The status line (`#status`) holds the save state, the key hints (`#hint`) and undo, redo, tidy up and fit; `--bar-h`
-and `--status-h` are their heights, and the agenda and the node card are drawers between them. The chrome uses
-`--chrome`, `--rule`, `--rule-2`, `--field` and `--hover`, derived from each style's own tokens. IBM Plex Sans and
-IBM Plex Mono (`--font-mono`) are embedded as WOFF2 in the page. The backups carry their state as a dot
-(`barState`: ok, auth, err, busy; `bkNote` writes it in words in the menu and as dots on its button); the dialogs show it in a pill (`setPill`), and the
+The top bar (`#bar`) is three floating islands (`.grp`) by purpose: the tree (`#treeBtn`, `#newTree`), finding and
+showing (search, `#showBtn`, `#agendaBtn`, `#lookBtn`) and saving and sharing (`#saveBtn`, `#sendBtn`); undo, redo,
+tidy up and fit are their own island at the bottom right (`#tools`). Labels give way to icons from 1240 px down, the
+least used first. The menus are `.pop` elements opened by `togglePop` (one at a time, placed under their button by
+`placePop`, closed by Esc or a click elsewhere; `POPS` maps each button to its menu): Trees (`#treePop`: the trees
+with their progress, `renderTreeMenu`, then templates and delete), Show (`#showPop`, `renderShow`: one tree or all,
+with the counts of what changes), Appearance (`#lookPop`, `renderLook`: the theme switch `#theme`, the styles, where
+pointing at one previews it on the page through `previewStyle`, the font and the about links) and Save & share
+(`#savePop`: the save state `#saved`, the backups, export and import). Export (`#exp`) shows the file before it is
+made: `EXP` lists the formats and what each can hold, `buildExport` makes the file for the chosen format and scope
+(this tree or the focused branch, the selected branch, all trees) and `renderExport` previews it (text, the image,
+or the calendar read back as events). Import reads the file into `pendingImport` and shows it (`openImport`, drawn
+by `tplOutline` like the templates) before `doImport` adds it. Templates list on the left, the chosen one drawn on
+the right. IBM Plex Sans and IBM Plex Mono (`--font-mono`) are embedded as WOFF2 in the page. The backups carry their
+state as a dot (`barState`: ok, auth, err, busy; `bkNote` writes it in words in the menu and puts the logo of each
+backup that is on next to *Save & share*); the dialogs show it in a pill (`setPill`), and the
 button the user pressed shows a spinner while its dialog is busy (`btnBusy`). In *Sync and send* the list on the
 left scrolls to each service's card and follows the scrolling; `renderSvcState` fills the pills and dots from
 `svcState` (signed in or holding a token, synced branches, errors), and `renderBarSync` puts the logos of the synced
@@ -162,7 +168,7 @@ Using a font downloads, for each weight the app uses (400 to 700), the closest o
 `fontStartup` loads them from there when the app opens (downloading them again only if they are missing), then the
 nodes are measured again (`remeasure`). Only the font in use stays stored (`fontPrune`).
 
-Phones (≤ 700 px): the top bar keeps the tree, search, Show, Agenda and Appearance (icons only) and the status line goes; `#dock` and the More sheet (`#sheet`) have
+Phones (≤ 700 px): the top bar keeps the tree, search, Show, Agenda and Appearance (icons only); `#dock` and the More sheet (`#sheet`) have
 buttons with `data-proxy="#id"` that press the button of the top bar they stand for, so there is one code path.
 `barState` and `renderBarSync` also mark the sheet's tiles and the dock's Sync button, a MutationObserver copies
 `disabled` (undo, redo), and `fitTarget` leaves room for the dock.
@@ -398,7 +404,7 @@ integrations: no client secrets in the page; services that need one use a person
 Notion and Todoist do), services with a public-client sign-in (PKCE) or a public key use an ID the host registers
 (Microsoft, Trello, Dropbox).
 The static pages in `site/` (`about.html`, `privacy.html`, `terms.html` and their `pages.css`) are added to the site by
-`files()` as they are; the logo's menu and the More sheet link them (`#popfoot`, `#sheetLinks`, hidden on `file://` where they are not next to the page).
+`files()` as they are; the Appearance menu links them (`#popfoot`, hidden on `file://` where they are not next to the page).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest sign-in and that every link of the three pages works.
 
 ## Interactions
