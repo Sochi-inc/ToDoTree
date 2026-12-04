@@ -117,9 +117,9 @@ const countOverlaps = ns => {
   // ceiling: dragging a node far up does not cross the surface (the root's y)
   ns = await nodes();
   const rootT = ns.find(n => n.t.startsWith('Process')), req = ns.find(n => n.t === 'Requirements');
-  await page.mouse.move(req.x + 10, req.y + req.h / 2);
+  await page.mouse.move(req.x + req.w * 0.6, req.y + req.h / 2);     // on the title, not on the check box
   await page.mouse.down();
-  await page.mouse.move(req.x + 10, 5, { steps: 12 });
+  await page.mouse.move(req.x + req.w * 0.6, 5, { steps: 12 });
   const midCeil = (await nodes()).find(n => n.t === 'Requirements');
   log(midCeil.y >= rootT.y - 1, 'ceiling while dragging (y=' + Math.round(midCeil.y) + ' >= ' + Math.round(rootT.y) + ')');
   await page.mouse.up();
@@ -161,7 +161,8 @@ const countOverlaps = ns => {
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(500);
 
-  // collapse
+  // collapse (nothing selected, so the node's toolbar is out of the way)
+  await page.mouse.click(700, 620); await page.waitForTimeout(100);       // empty canvas: nothing selected
   await page.click('.node:has(.txt:text-is("Release")) .fold');
   await page.waitForTimeout(400);
   ns = await nodes();

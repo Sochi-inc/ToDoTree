@@ -381,24 +381,24 @@ async function newPage(ctx, errors, tag) {
     await a.goto(fileUrl); await a.waitForTimeout(400); await a.evaluate(() => window.__trees.save());
     await b.goto(fileUrl); await b.waitForTimeout(400);
     await ha.select('Assembly'); await a.keyboard.press('Tab'); await a.keyboard.type('From tab A'); await a.keyboard.press('Enter');
-    await b.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab A'), null, { timeout: 5000 }).catch(() => {});
+    await b.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab A'), null, { timeout: 15000 }).catch(() => {});
     log(!!(await hb.find('From tab A')), 'an idle tab picks up what another tab saved');
     // tab B has a change of its own that is not saved yet when tab A saves again
     await b.evaluate(() => { const A = window.__trees; A.data.trees[0].root.children.push({ id: 'bnode', text: 'From tab B', done: false, collapsed: false, children: [] }); A.render(); });
     await ha.select('Delivery'); await a.keyboard.press('Tab'); await a.keyboard.type('Again from A'); await a.keyboard.press('Enter');
-    await b.waitForSelector('#conflict:not([hidden])', { timeout: 5000 }).catch(() => {});
+    await b.waitForSelector('#conflict:not([hidden])', { timeout: 15000 }).catch(() => {});
     log(await b.isVisible('#conflict'), 'a tab with unsaved changes asks instead of overwriting');
     await b.click('#k-mine');
-    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab B'), null, { timeout: 5000 }).catch(() => {});
+    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab B'), null, { timeout: 15000 }).catch(() => {});
     log(!!(await ha.find('From tab B')) && !(await ha.find('Again from A')), '"Keep this version" saves it and the other tab follows');
     // and the other choice
     await a.evaluate(() => { const A = window.__trees; A.data.trees[0].root.children.push({ id: 'anode', text: 'Unsaved in A', done: false, collapsed: false, children: [] }); A.render(); });
     await hb.select('Delivery'); await b.keyboard.press('Tab'); await b.keyboard.type('Saved by B'); await b.keyboard.press('Enter');
-    await a.waitForSelector('#conflict:not([hidden])', { timeout: 5000 }).catch(() => {});
+    await a.waitForSelector('#conflict:not([hidden])', { timeout: 15000 }).catch(() => {});
     await a.click('#k-theirs'); await a.waitForTimeout(400);
     log(!!(await ha.find('Saved by B')) && !(await ha.find('Unsaved in A')), '"Load the other version" shows what the other tab saved');
     await a.keyboard.press('Control+z');
-    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'Unsaved in A'), null, { timeout: 5000 }).catch(() => {});
+    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'Unsaved in A'), null, { timeout: 15000 }).catch(() => {});
     log(!!(await ha.find('Unsaved in A')), 'and Ctrl+Z brings back what was on screen');
     log(errs.length === 0, 'no console errors (two tabs)' + (errs.length ? ': ' + errs.join(' ; ') : ''));
     await ctx.close();

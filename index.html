@@ -534,11 +534,41 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 }
 .spane{container-type:inline-size}
 .svgrp{display:none}
-.svc[data-svc]{min-height:calc(100% - 12px);padding:18px 20px 12px}
+.svc[data-svc]{min-height:calc(100% - 12px);padding:0 0 14px;overflow:hidden}
+.svc[data-svc]>:not(.hero){margin-left:20px;margin-right:20px}
+/* the brand band: the app's colour, its name, the sentence and one big button */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head cta" "say cta";gap:12px 28px;align-items:center;padding:20px 22px 22px;margin-bottom:18px;
+  color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--b) 92%,#000),color-mix(in srgb,var(--b) 68%,#000))}
+.svc[data-svc=notion] .hero,.svc[data-svc=github] .hero{background:linear-gradient(135deg,#2d2b29,#141312)}
+.hero .svh{grid-area:head;margin:0}
+.hero .svh h4{color:#fff;font-size:15px}
+.hero .svh .kind{color:rgba(255,255,255,.82)}
+.hero .svh .logo{background:#fff;box-shadow:none}
+.svc[data-svc=notion] .hero .logo,.svc[data-svc=github] .hero .logo{color:#141312}
+.hero .pill{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25);color:#fff}
+.hero .pill.on{background:rgba(255,255,255,.95);color:var(--ok);border-color:transparent}
+.hero .say{grid-area:say;color:#fff;max-width:620px}
+.hero .say em{color:#fff;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.hcta-w{grid-area:cta;display:grid;justify-items:center;gap:6px}
+.hcta{height:46px;padding:0 22px;border:0;border-radius:13px;background:#fff;color:color-mix(in srgb,var(--b) 80%,#000);font:inherit;font-size:14px;font-weight:650;cursor:pointer;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.5);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.svc[data-svc=notion] .hcta,.svc[data-svc=github] .hcta{color:#141312}
+.hcta:hover{transform:translateY(-1px);box-shadow:0 14px 28px -12px rgba(0,0,0,.55)}
+.hcta:active{transform:translateY(0)}
+.hcta:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.6)}
+.hnote{font-size:11.5px;color:rgba(255,255,255,.85)}
+/* under the band: the picture, and what to know */
+.sdet{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:22px;margin-bottom:14px}
+.sdl{container-type:inline-size;min-width:0}
+.sdr{display:grid;gap:4px;align-content:start;font-size:12.5px;color:var(--ink-2)}
+.sdr b{font-size:12.5px;color:var(--ink);margin-top:8px}
+.sdr .mcap+b{margin-top:0}
+.sdr p{margin:0;line-height:1.45}
+.sdr .syncs.keep{display:grid;gap:5px;margin:2px 0 0}
 .svc .svd{display:none}
 .svh{margin-bottom:6px}
 .svh .kind{display:inline-block;margin-top:2px}
-.say{margin:6px 0 16px;font-size:clamp(17px,2.3cqi,21px);font-weight:600;letter-spacing:-.015em;line-height:1.35;color:var(--ink);max-width:640px}
+.say{margin:0;font-size:clamp(17px,2.3cqi,21px);font-weight:600;letter-spacing:-.015em;line-height:1.35;color:var(--ink);max-width:640px}
 .say em{font-style:normal;color:color-mix(in srgb,var(--b2,var(--accent)) 72%,var(--ink))}
 .mpic{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1.15fr);gap:14px;align-items:center;padding:18px;border-radius:18px;background:var(--surface-2);border:1px solid var(--line)}
 .mcap{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 10px}
@@ -589,18 +619,23 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .syncs.keep{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 2px 18px}
 .syncs.keep li{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;font-size:12.5px;font-weight:500;color:var(--ink)}
 .syncs.keep li::before{content:"✓";display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10.5px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
-.syncs.keep li.no{color:var(--muted);flex-basis:100%}
-.syncs.keep li.no::before{content:"–";color:var(--muted);background:var(--surface-2)}
 /* the steps to set it up: two tidy blocks */
 .svc .step{border:1px solid var(--line);border-radius:16px;padding:14px 16px 8px 52px;background:var(--surface-2);margin-top:10px}
 .svc .step .sn{left:16px;top:14px}
-@container (max-width:720px){
+@container (max-width:860px){
+  .sdet{grid-template-columns:1fr}
+}
+@container (max-width:620px){
+  .hero{grid-template-columns:1fr;grid-template-areas:"head" "say" "cta"}
+  .hcta-w{justify-items:start}
+}
+@container (max-width:560px){
   .mpic{grid-template-columns:1fr;gap:16px}
   .mmid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
   .mto{grid-template-columns:auto 22px auto;justify-content:start}
 }
 @container (max-width:520px){
-  .svc[data-svc]{padding:14px 12px 8px}
+  .svc[data-svc]>:not(.hero){margin-left:12px;margin-right:12px}
   .svc .step{padding:12px 12px 6px}
   .svc .step .sn{position:static;flex:none}
   .mpic{padding:12px}
@@ -909,6 +944,25 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=studio] .fold{border:1px solid var(--line-2);color:var(--ink-2);box-shadow:0 2px 6px -2px rgba(28,25,23,.15)}
 [data-style=studio] .fold:hover{background:var(--surface-2)}
 [data-style=studio] #links path{stroke-width:1.6;opacity:.42}
+/* Studio nodes: one tidy line — the check, the number, the title, then the data in grey; the branch colour as a left border */
+[data-style=studio] .node{align-items:center;gap:9px;max-width:230px;padding:8px 13px 8px 10px;border-left:3px solid var(--cc);border-radius:12px;font-size:13.5px}
+[data-style=studio] .node.has-kids{padding-bottom:8px}
+[data-style=studio] .node.root{border-left:0;padding:10px 16px 10px 12px;font-size:14.5px}
+[data-style=studio] .node.root.has-kids{padding-bottom:10px}
+[data-style=studio] .body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:3px;min-width:0}
+[data-style=studio] .line{display:flex;align-items:baseline;gap:7px;min-width:0;flex:0 1 auto}
+[data-style=studio] .txt{flex:0 1 auto;min-width:0;overflow-wrap:break-word}
+[data-style=studio] .num{flex:none;font:500 11px/1 var(--font-mono);opacity:1;color:var(--muted);letter-spacing:0}
+[data-style=studio] .root .num{color:color-mix(in srgb,var(--surface) 65%,transparent)}
+[data-style=studio] .meta{flex:none;margin:0;gap:9px;flex-wrap:nowrap}
+[data-style=studio] .chip,[data-style=studio] .chip.tag,[data-style=studio] .root .chip{background:none;padding:0;border-radius:0;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0}
+[data-style=studio] .root .chip{color:color-mix(in srgb,var(--surface) 70%,transparent)}
+[data-style=studio] .chip.p1{color:var(--ok)}[data-style=studio] .chip.p2{color:#a16207}[data-style=studio] .chip.p3{color:#c2410c}
+[data-style=studio][data-theme=dark] .chip.p2{color:#e3b35c}[data-style=studio][data-theme=dark] .chip.p3{color:#f0835a}
+[data-style=studio] .chip.late{background:none;color:var(--danger)}
+[data-style=studio] .prog,[data-style=studio] .has-kids .prog{display:none}
+[data-style=studio] .done .txt{color:var(--muted);opacity:1}
+[data-style=studio] .fold{min-width:20px;height:20px;bottom:-10px;padding:0 6px;font-size:10.5px;font-weight:600}
 [data-style=studio] .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn{background:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
 [data-style=studio] .mbox .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn){background:var(--accent)}
 [data-style=studio] .mbox .btn.pri:hover:not([disabled]):not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);filter:none}
@@ -2325,7 +2379,7 @@ function buildNode(id) {
   const el = document.createElement('div');
   el.className = 'node'; el.dataset.id = id; el.setAttribute('role', 'treeitem');
   el.innerHTML = '<button class="chk" tabindex="-1" aria-hidden="true" title="Mark as done (Space)"></button>' +
-    '<div class="body"><div class="num" aria-hidden="true"></div><div class="txt"></div><div class="meta" aria-hidden="true"></div></div>' +
+    '<div class="body"><div class="line"><div class="num" aria-hidden="true"></div><div class="txt"></div></div><div class="meta" aria-hidden="true"></div></div>' +
     '<button class="fold" tabindex="-1" aria-hidden="true"></button>' +
     '<div class="prog" aria-hidden="true"><i></i></div>';
   const t = el.querySelector('.txt');
@@ -2879,7 +2933,8 @@ function placeToolbar() {
   tb.hidden = false;
   const r = el.getBoundingClientRect(), w = tb.offsetWidth, h = tb.offsetHeight, cr = $('#crumbs');
   const top = (cr.hidden ? $('#bar') : cr).getBoundingClientRect().bottom;   // never over the bar or the breadcrumbs
-  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  const rail = $('#rail').getBoundingClientRect(), x0 = rail.height > rail.width ? rail.right + 10 : 8;   // never over the rail
+  const x = Math.max(x0, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
   let y = r.top - h - 12; if (y < top + 6) y = r.bottom + 20;
   y = Math.max(top + 6, Math.min(innerHeight - h - 8, y));
   tb.style.left = x + 'px'; tb.style.top = y + 'px';
@@ -4754,19 +4809,19 @@ const plural = (c, one) => c + ' ' + one + (c === 1 ? '' : 's');
 /* ---------- Sync and send: for each app, a sentence, a picture of the branch as it will look there, and what stays in step ---------- */
 // say: what the branch becomes; to: the levels, left (here) and right (there); view: how the app shows it; here: what only ToDoTree keeps
 const SVC_MAP = {
-  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags' },
-  mstodo: { say: 'a <em>Microsoft To Do list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'step']], view: 'list', glyph: 'circle', depth: 2, steps: true, here: 'tags and levels below the steps' },
-  todoist: { say: 'a <em>Todoist project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'sub-task']], view: 'list', glyph: 'circle', here: 'notes, priority, tags' },
-  notion: { say: 'a <em>Notion page</em> of to-dos', to: [['branch', 'page'], ['node', 'to-do'], ['below', 'nested to-do']], view: 'list', glyph: 'square', page: true, here: 'dates, notes, priority' },
-  trello: { say: 'a <em>Trello board</em>', to: [['branch', 'board'], ['node', 'list'], ['below', 'card'], ['deeper', 'checklist']], view: 'board', here: 'priority, wait links' },
-  asana: { say: 'an <em>Asana project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'check', here: 'wait links' },
-  linear: { say: 'a <em>Linear project</em> of issues', to: [['branch', 'project'], ['node', 'issue'], ['below', 'sub-issue']], view: 'list', glyph: 'status', ids: 'ENG', here: 'wait links' },
-  github: { say: 'a <em>GitHub issue</em> with sub-issues', to: [['branch', 'issue'], ['node', 'sub-issue'], ['below', 'sub-issue']], view: 'list', glyph: 'issue', ids: '#', here: 'dates, priority' },
-  jira: { say: 'a <em>Jira epic</em>', to: [['branch', 'epic'], ['node', 'issue'], ['below', 'sub-task']], view: 'list', glyph: 'jira', depth: 2, ids: 'PRJ', here: 'levels below the sub-tasks' },
-  vault: { say: 'a list in a <em>Markdown note</em>', to: [['branch', 'note'], ['node', 'item'], ['below', 'nested item']], view: 'md', here: 'nothing: every field has a place' },
-  gcal: { say: '<em>all-day events</em> in a "ToDoTree" calendar', to: [['dated task', 'event'], ['start, due', 'from, to'], ['repeat', 'repeat']], view: 'cal', send: true, here: 'tasks without a date, done tasks' },
-  things: { say: 'a <em>Things project</em>', to: [['branch', 'project'], ['node', 'to-do or heading'], ['below', 'to-do']], view: 'list', glyph: 'things', send: true, here: 'colours' },
-  hook: { say: 'a <em>JSON message</em> to your address', to: [['branch', 'JSON'], ['node', 'object'], ['below', 'children']], view: 'json', send: true, here: 'nothing: it gets everything' }
+  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags', priv: 'You sign in with Google; ToDoTree sees only your task lists and the calendar it makes.', cta: 'Sign in with Google', signin: '#s-gsign' },
+  mstodo: { say: 'a <em>Microsoft To Do list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'step']], view: 'list', glyph: 'circle', depth: 2, steps: true, here: 'tags and levels below the steps', priv: 'You sign in with Microsoft; ToDoTree sees only your To Do lists.', cta: 'Sign in with Microsoft', signin: '#s-msign' },
+  todoist: { say: 'a <em>Todoist project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'sub-task']], view: 'list', glyph: 'circle', here: 'notes, priority, tags', priv: 'Your token stays in this browser and goes only to Todoist.' },
+  notion: { say: 'a <em>Notion page</em> of to-dos', to: [['branch', 'page'], ['node', 'to-do'], ['below', 'nested to-do']], view: 'list', glyph: 'square', page: true, here: 'dates, notes, priority', priv: 'Your secret stays in this browser; ToDoTree sees only the pages you share with it.' },
+  trello: { say: 'a <em>Trello board</em>', to: [['branch', 'board'], ['node', 'list'], ['below', 'card'], ['deeper', 'checklist']], view: 'board', here: 'priority, wait links', priv: 'Your token stays in this browser and goes only to Trello.' },
+  asana: { say: 'an <em>Asana project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'check', here: 'wait links', priv: 'Your token stays in this browser and goes only to Asana.' },
+  linear: { say: 'a <em>Linear project</em> of issues', to: [['branch', 'project'], ['node', 'issue'], ['below', 'sub-issue']], view: 'list', glyph: 'status', ids: 'ENG', here: 'wait links', priv: 'Your key stays in this browser and goes only to Linear.' },
+  github: { say: 'a <em>GitHub issue</em> with sub-issues', to: [['branch', 'issue'], ['node', 'sub-issue'], ['below', 'sub-issue']], view: 'list', glyph: 'issue', ids: '#', here: 'dates, priority', priv: 'Your token stays in this browser and goes only to GitHub.' },
+  jira: { say: 'a <em>Jira epic</em>', to: [['branch', 'epic'], ['node', 'issue'], ['below', 'sub-task']], view: 'list', glyph: 'jira', depth: 2, ids: 'PRJ', here: 'levels below the sub-tasks', priv: 'Your token stays in this browser and goes only to Atlassian.' },
+  vault: { say: 'a list in a <em>Markdown note</em>', to: [['branch', 'note'], ['node', 'item'], ['below', 'nested item']], view: 'md', here: 'nothing: every field has a place', priv: 'The note stays on this computer: nothing leaves it.', cta: 'Choose a note' },
+  gcal: { say: '<em>all-day events</em> in a "ToDoTree" calendar', to: [['dated task', 'event'], ['start, due', 'from, to'], ['repeat', 'repeat']], view: 'cal', send: true, here: 'tasks without a date, done tasks', priv: 'You sign in with Google; ToDoTree sees only the calendar it makes.', cta: 'Sign in with Google', signin: '#s-gsign' },
+  things: { say: 'a <em>Things project</em>', to: [['branch', 'project'], ['node', 'to-do or heading'], ['below', 'to-do']], view: 'list', glyph: 'things', send: true, here: 'colours', priv: 'Things opens on this device: nothing goes through a server.' },
+  hook: { say: 'a <em>JSON message</em> to your address', to: [['branch', 'JSON'], ['node', 'object'], ['below', 'children']], view: 'json', send: true, here: 'nothing: it gets everything', priv: 'The branch goes only to the address you enter.', cta: 'Enter the address' }
 };
 const SVC_NAMES = { gtasks: 'Google Tasks', mstodo: 'Microsoft To Do', todoist: 'Todoist', notion: 'Notion', trello: 'Trello', asana: 'Asana', linear: 'Linear', github: 'GitHub', jira: 'Jira', vault: 'your note', gcal: 'Google Calendar', things: 'Things', hook: 'the webhook' };
 const mk_ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -4820,6 +4875,20 @@ function mapThere(k, top) {
   if (!top.children.length) box.append(mk_('p', 'mnone', 'The branch has no tasks yet: add some and they show up here.'));
   return box;
 }
+// the big button of the band: connect first; once connected, sync (or send) this branch
+function heroCta(sec) {
+  const k = sec.dataset.svc, M = SVC_MAP[k], b = sec.querySelector('.hcta'); if (!b) return;
+  const conn = k === 'things' || sec.classList.contains('is-conn');
+  b.textContent = conn ? (M.send ? 'Send this branch' : 'Sync this branch') : M.cta || 'Connect ' + SVC_NAMES[k];
+  sec.querySelector('.hnote').textContent = conn ? (M.send ? 'Sending again updates it' : 'Kept in step from then on') : 'Takes about a minute';
+}
+function heroGo(sec) {
+  const k = sec.dataset.svc, M = SVC_MAP[k], conn = k === 'things' || sec.classList.contains('is-conn');
+  if (conn) { const go = sec.querySelector('.step .act.pri,.step .btn.pri'); if (go && !go.disabled) go.click(); return; }
+  if (M.signin && !$(M.signin).disabled) { $(M.signin).click(); return; }
+  const step = sec.querySelector('.step'); step.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const f = step.querySelector('input:not([type=checkbox]):not([disabled]),button:not([disabled]):not(.ghost)'); if (f) f.focus({ preventScroll: true });
+}
 let mapKey = '';
 function renderMaps(force) {
   const top = sendTop(), key = top.id + '|' + countIn(top) + '|' + data.style + '|' + (stats.get(top.id) || {}).d;
@@ -4827,12 +4896,23 @@ function renderMaps(force) {
   for (const sec of snd.querySelectorAll('.svc[data-svc]')) {
     const k = sec.dataset.svc, M = SVC_MAP[k]; if (!M) continue;
     let m = sec.querySelector('.smap');
-    if (!m) {
-      m = mk_('div', 'smap'); sec.querySelector('.svh').after(m);
-      const keep = sec.querySelector('.syncs'); if (keep) { keep.classList.add('keep'); const no = mk_('li', 'no', 'Only in ToDoTree: ' + M.here); keep.append(no); m.after(keep); }
+    if (!m) {                                                   // once: the brand band on top, then the picture and what to know
+      const head = sec.querySelector('.svh'), hero = mk_('div', 'hero'), cta = mk_('div', 'hcta-w');
+      head.before(hero);
+      const btn = mk_('button', 'hcta'); btn.type = 'button'; btn.onclick = () => heroGo(sec);
+      cta.append(btn, mk_('small', 'hnote'));
+      hero.append(head, mk_('p', 'say'), cta);
+      const det = mk_('div', 'sdet'), left = mk_('div', 'sdl'), right = mk_('div', 'sdr');
+      m = mk_('div', 'smap'); left.append(mk_('div', 'mcap', 'What it looks like'), m);
+      right.append(mk_('div', 'mcap', 'Good to know'));
+      const keep = sec.querySelector('.syncs');
+      if (keep) { keep.classList.add('keep'); right.append(mk_('b', '', 'What stays in step'), keep); }
+      right.append(mk_('b', '', 'Only in ToDoTree'), mk_('p', '', M.here.charAt(0).toUpperCase() + M.here.slice(1) + '.'), mk_('b', '', 'Privacy'), mk_('p', '', M.priv));
+      det.append(left, right); hero.after(det);
     }
     m.textContent = '';
-    const say = mk_('p', 'say'); say.innerHTML = 'Your branch becomes ' + M.say + '. ' + (M.send ? 'It is sent when you press Send; sending again updates it.' : 'Change it on either side: the other one follows at the next sync.');
+    sec.querySelector('.hero .say').innerHTML = 'Your branch becomes ' + M.say + '. ' + (M.send ? 'It is sent when you press Send; sending again updates it.' : 'Change it on either side: the other one follows.');
+    heroCta(sec);
     const pic = mk_('div', 'mpic'), here = mk_('div', 'mhere');
     here.append(mk_('div', 'mcap', 'Here'));
     const tr = mk_('div', 'mtree'), root = mk_('div', 'mr root', top.text); tr.append(root);
@@ -4842,7 +4922,7 @@ function renderMaps(force) {
     for (const [a, b] of M.to) { const r = mk_('div', 'mto'); r.append(mk_('span', '', a), mk_('i'), mk_('b', '', b)); mid.append(r); }
     const there = mk_('div', 'mthere-w'); there.append(mk_('div', 'mcap', 'In ' + SVC_NAMES[k]), mapThere(k, top));
     pic.append(here, mid, there);
-    m.append(say, pic);
+    m.append(pic);
   }
 }
 
@@ -7681,7 +7761,7 @@ function renderSvcState() {
     setPill(pill, st.err ? 'err' : '', st.links || st.conn, st.links ? branches(st.links) + ' synced' : k === 'hook' ? 'URL saved' : 'Connected',
       k === 'vault' || k === 'gcal' || k === 'hook' ? '' : 'Not connected');
     if (dot) dot.className = 'dot' + (st.err ? ' err' : st.links ? ' on' : st.conn ? ' conn' : '');
-    sec.classList.toggle('is-conn', st.conn);
+    sec.classList.toggle('is-conn', st.conn); heroCta(sec);
   }
   const n = syncCfg.links.length; $('#s-navn').textContent = n || '';
 }

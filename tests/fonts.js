@@ -34,7 +34,7 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   await page.goto(FILE); await settle(page);
 
   const status = () => page.textContent('#fo-status');
-  const rootWidth = () => page.evaluate(() => document.querySelector('.node.root').getBoundingClientRect().width);
+  const rootWidth = () => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.node.root .txt')); return r.getBoundingClientRect().width; });   // the title's own width (the node may keep its maximum width and wrap)
   const nodeFont = () => page.evaluate(() => getComputedStyle(document.querySelector('.node')).fontFamily);
   const bodyFont = () => page.evaluate(() => getComputedStyle(document.body).fontFamily);
 
@@ -78,7 +78,7 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   await settle(page);
   log(/^Pacifico/.test(await nodeFont()) && /^Pacifico/.test(await bodyFont()) && await page.evaluate(() => document.fonts.check('16px Pacifico')), 'the whole app uses it');
   const after = await rootWidth();
-  log(Math.abs(after - before) > 3, 'the nodes are measured again with the new font (root ' + Math.round(before) + ' → ' + Math.round(after) + ' px)');
+  log(Math.abs(after - before) > 3, 'the nodes are measured again with the new font (root title ' + Math.round(before) + ' → ' + Math.round(after) + ' px)');
   log(await page.textContent('#fo-apply') === 'In use' && await page.isDisabled('#fo-apply') && /In use/.test(await page.textContent('.fopt[data-id=pacifico]')), 'the picker marks it as in use');
   await page.keyboard.press('Escape');
   log(await page.isHidden('#fontd'), 'Esc closes the picker');
