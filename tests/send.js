@@ -125,7 +125,7 @@ window.google = { accounts: { oauth2: {
   const stored = () => model(() => JSON.parse(localStorage.getItem('trees:send')));
 
   await page.click('#sendBtn');
-  log(/Process: product development/.test(await page.textContent('#s-what')) && /current tree/.test(await page.textContent('#s-what')),
+  log(/Process: product development/.test(await page.textContent('#s-what')) && /This tree/.test(await page.textContent('#s-what')),
     'with nothing selected the dialog sends the current tree');
   await page.fill('#s-gcid', 'nope'); await page.click('#s-gcal');
   log(/valid OAuth client ID/.test(await status()) && g.calls.length === 0, 'an invalid client ID is refused before talking to Google');

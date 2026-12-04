@@ -87,7 +87,7 @@ when tasks are due or late (once a day per task, while the app is open in a tab)
 
 ## Export and import
 
-**Save & share → Export** shows the file before you save it: pick a format on the left, choose what goes in it
+**Files → Export** shows the file before you save it: pick a format on the left, choose what goes in it
 (this tree, the selected branch or all trees, where the format allows) and the preview on the right is exactly what
 you get; **Copy** puts it on the clipboard, **Download** saves it.
 
@@ -107,31 +107,33 @@ never mixes up the nodes.
 
 ## Look and fonts
 
-The top bar floats in three groups, one per purpose:
+A floating column on the left holds every part of the app, each with an icon and its name; its panels open beside
+it:
 
-- **the tree**: its name opens the list of trees, each with its progress, plus *Templates* and *Delete this tree*;
-  **+** starts a new one;
-- **finding and showing**: search, **Show** (one tree or all of them, *Open tasks only*, *Numbers*, each with what it
-  changes), **Agenda** and **Aa**, the appearance: light or dark, the style (point at one to see it on the page
-  before choosing) and the font;
-- **saving and sharing**: **Save & share** shows whether everything is saved, the backups with their state, export
-  and import; **Sync and send** keeps branches in step with other apps.
+- **Trees**: the list of trees, each with its progress, plus *Templates* and *Delete this tree*;
+- **Show**: one tree or all of them, *Open tasks only*, *Numbers*, each with what it changes;
+- **Agenda**: what is late, due today and coming up;
+- **Look**: light or dark, and the style (point at one to see it on the page before choosing);
+- **Font**: the font picker;
+- **Files**: whether everything is saved, the backups with their state, export and import;
+- **Sync**: Sync and send, to keep branches in step with other apps.
 
-Undo, redo, tidy up and fit float at the bottom right. **Studio**, the default style, is warm and quiet: paper
+At the top are the tree's name (**+** starts a new one), search and the save state; undo, redo, tidy up and fit
+float at the bottom right. **Studio**, the default style, is warm and quiet: paper
 background, hairline cards in the colour of their branch and an ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and
 *Brutalist* are the others.
 
 The app is set in IBM Plex Sans (and IBM Plex Mono for file types and code), built into the page (SIL Open Font
 License, see `fonts/OFL-IBM-Plex.txt`), so it looks the same on every system and offline.
 
-**Appearance → Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
+**Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
 (over 2,000 free and open-source fonts) with search and kinds, each name drawn in its own font, and a preview. A font
 can be used for the whole app or for the nodes only. It is downloaded once (from jsDelivr) and kept in the browser,
 so it still works offline; **Use the built-in font** goes back and deletes it.
 
 ## On a phone
 
-The top bar keeps the tree, search, Show, Agenda and Appearance; a dock at the bottom has undo, redo, tidy up, fit, Sync and
+The top keeps the tree, search, Show, Agenda and Look; a dock at the bottom has undo, redo, tidy up, fit, Sync and
 **More**, a sheet with the backups (with their state), export and import, templates, delete tree and the theme.
 
 ## Install it as an app
@@ -148,7 +150,7 @@ keep this one.
 
 ## Folder backup
 
-The **folder** backup (*Save & share* in the top bar) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
+The **folder** backup (*Files* in the column on the left) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
 OneDrive or Dropbox). It keeps a single file, `todotree-backup.json`, always the latest version,
 a few seconds after every change. In Chrome and Edge the browser writes the files itself; after a restart the button
 turns amber and the next click anywhere allows the folder again.
@@ -309,7 +311,7 @@ ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready 
 (`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
 set up Google and Microsoft sign-in (and a Trello API key) once so your users only press **Sign in**. No server and
 no secrets are needed. The site also publishes an about page, a privacy policy and terms of use (`site/`), linked
-from the Appearance menu; Google asks for them before it verifies the app.
+from the Look panel; Google asks for them before it verifies the app.
 
 ## Several trees on the same page
 

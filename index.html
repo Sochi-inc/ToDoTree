@@ -176,16 +176,37 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
   background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 6px 14px -7px color-mix(in srgb,var(--accent) 85%,transparent)}
 #bar #sendBtn:hover{filter:brightness(1.07);color:var(--accent-ink)}
 #sendBtn.busy>.ic{animation:spin 1s linear infinite}
-#sendBtn.err{box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--danger)}
 .stack{display:inline-flex;align-items:center}
 .stack:empty{display:none}
 .stack span{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#fff;margin-left:-4px;
   box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 70%,#fff);color:var(--b)}
 .stack span:first-child{margin-left:0}
 .stack svg{width:11px;height:11px}
-#sendBtn .badge{background:rgba(255,255,255,.26);color:inherit}
-/* three islands: the tree on the left, finding and showing in the middle, saving and sharing on the right */
-#bar{justify-content:space-between}
+/* ---------- The side rail: every part of the app has its place in one floating column; panels open beside it ---------- */
+:root{--rail-w:76px;--rail-x:14px}
+#rail{position:fixed;left:var(--rail-x);top:14px;bottom:14px;width:var(--rail-w);z-index:21;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 0;
+  background:var(--bar);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-sm)}
+#rail .mark{width:24px;height:24px;margin:2px 0 12px;color:var(--ink)}
+.ri{position:relative;width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 0 8px;font:inherit;font-size:10.5px;font-weight:500;
+  color:var(--ink-2);background:none;border:0;border-radius:14px;cursor:pointer;transition:background .15s,color .15s,transform .1s}
+.ri .ic{width:20px;height:20px}
+.ri:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.ri:active{transform:scale(.95)}
+.ri:focus-visible{outline:none;box-shadow:var(--ring)}
+.ri[aria-expanded=true],.ri.on{background:var(--ink);color:var(--surface)}
+.ri .badge{position:absolute;top:3px;right:6px;min-width:17px;height:17px;font-size:10px;padding:0 4px;box-shadow:0 0 0 2px var(--bar)}
+.ri .vdot{top:7px;right:16px}
+.ri .sdot{position:absolute;top:9px;right:16px;width:7px;height:7px;box-shadow:0 0 0 2px var(--bar)}
+.ri .bkst{display:none}
+.ri.busy>.ic{animation:spin 1s linear infinite}
+.ri.err::after{content:"";position:absolute;top:8px;left:16px;width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--bar)}
+.rgap{flex:1}
+/* the top: the tree, search and the save state, right of the rail */
+#bar{left:calc(var(--rail-x) + var(--rail-w) + 14px);top:14px}
+.g-saved{gap:8px;padding:0 14px;font-size:12.5px;color:var(--ink-2);height:44px;margin-left:auto}
+.g-saved.err{color:var(--danger)}
+.g-find input[type=search]{width:220px;background-color:transparent;border-color:transparent}
+.g-find input[type=search]:focus{background-color:var(--surface-2)}
 .mark{width:22px;height:22px;color:var(--ink);margin:0 2px 0 7px;flex:none}
 .vsep{width:1px;height:20px;background:var(--line-2);margin:0 4px;flex:none}
 .cv{width:6px;height:6px;flex:none;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;opacity:.55;rotate:45deg;translate:0 -2px;
@@ -196,8 +217,6 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 #treeName{overflow:hidden;text-overflow:ellipsis}
 #newTree{width:32px;padding:0;justify-content:center;color:var(--ink)}
 .aa{font-style:normal;font-weight:600;font-family:var(--font-node);letter-spacing:-.02em}
-#lookBtn{width:36px;padding:0;justify-content:center;font-size:14px}
-#showBtn{position:relative}
 .vdot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 /* Save & share: a dot for the save, one for each backup that is on */
 .sdot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
@@ -211,13 +230,15 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .bkst svg{width:10px;height:10px}
 .bkst .auth{--st:var(--warn)}.bkst .err{--st:var(--danger)}.bkst .busy{--st:var(--accent)}
 /* canvas tools: their own island, bottom right */
-#tools{position:fixed;right:12px;bottom:12px;z-index:15}
+#tools{position:fixed;right:14px;bottom:14px;z-index:15}
 #tools .btn{height:30px}
 
 /* ---------- The menus of the top bar ---------- */
-.pop{position:fixed;z-index:35;overflow:auto;overscroll-behavior:contain;width:320px;background:var(--surface);color:var(--ink);border:1px solid var(--line);
-  border-radius:18px;box-shadow:var(--shadow);padding:6px;animation:popIn .16s cubic-bezier(.2,.8,.2,1);transform-origin:top center}
-@keyframes popIn{from{opacity:0;translate:0 -6px;scale:.98}to{opacity:1;translate:0 0;scale:1}}
+.pop{position:fixed;z-index:35;overflow:auto;overscroll-behavior:contain;width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  border-radius:22px;box-shadow:var(--shadow);padding:8px;animation:popIn .2s cubic-bezier(.2,.8,.2,1)}
+.pop.side{animation-name:slideOut}
+@keyframes popIn{from{opacity:0;translate:0 -6px}to{opacity:1;translate:0 0}}
+@keyframes slideOut{from{opacity:0;translate:-14px 0}to{opacity:1;translate:0 0}}
 .poph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 10px 6px}
 .poph span{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .poph small{font-size:11.5px;color:var(--muted);text-align:right}
@@ -301,9 +322,6 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-s=blueprint] i::before{background:#38bdf8}[data-s=blueprint] i::after{background:#e0f2fe}
 [data-s=brutal] i{background:#fff4d6;box-shadow:inset 0 0 0 2px #111}
 [data-s=brutal] i::before{background:#ff5c8a;border:1.5px solid #111}[data-s=brutal] i::after{background:#ffd23f;border:1.5px solid #111}
-.fontrow{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
-.fontrow .aa{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:17px;background:var(--surface-2);border:1px solid var(--line)}
-.fontrow .chev{width:14px;height:14px;color:var(--muted)}
 /* Save & share */
 .savehead{display:flex;align-items:center;gap:12px;margin:2px 2px 4px;padding:12px;border-radius:14px;background:var(--surface-2)}
 .savehead .sdot.big{width:10px;height:10px;margin:0 3px}
@@ -508,6 +526,85 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .mbox.wide>.mhead{padding:16px 18px 14px 20px;margin:0;border-bottom:1px solid var(--line)}
 .mbox.wide .msub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sbody{flex:1;min-height:0;display:grid;grid-template-columns:228px minmax(0,1fr)}
+/* Sync and send floats beside the rail, like the other panels; one app per page, a picture of what the branch becomes there */
+@media (min-width:701px){
+  #snd{left:calc(var(--rail-x) + var(--rail-w) + 12px);top:14px;right:14px;bottom:14px;padding:0;place-items:stretch;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+    animation:slideOut .22s cubic-bezier(.2,.8,.2,1)}
+  #snd .mbox.wide{width:100%;height:100%;max-height:none;border-radius:22px;animation:none}
+}
+.spane{container-type:inline-size}
+.svgrp{display:none}
+.svc[data-svc]{min-height:calc(100% - 12px);padding:18px 20px 12px}
+.svc .svd{display:none}
+.svh{margin-bottom:6px}
+.svh .kind{display:inline-block;margin-top:2px}
+.say{margin:6px 0 16px;font-size:clamp(17px,2.3cqi,21px);font-weight:600;letter-spacing:-.015em;line-height:1.35;color:var(--ink);max-width:640px}
+.say em{font-style:normal;color:color-mix(in srgb,var(--b2,var(--accent)) 72%,var(--ink))}
+.mpic{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1.15fr);gap:14px;align-items:center;padding:18px;border-radius:18px;background:var(--surface-2);border:1px solid var(--line)}
+.mcap{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0 0 10px}
+.mtree{display:grid;gap:6px;font-size:12.5px}
+.mr{display:flex;align-items:center;gap:8px;padding-left:calc((var(--d,0) - 1) * 18px);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mr::before{content:"";width:10px;height:10px;border-radius:50%;border:1.7px solid var(--c,var(--ink-2));flex:none}
+.mr.root{font-weight:650;padding-left:0}.mr.root::before{border-radius:3px;background:var(--ink);border-color:var(--ink)}
+.mr.done{color:var(--muted);text-decoration:line-through}.mr.done::before{background:var(--c)}
+.mmid{display:grid;gap:12px}
+.mto{display:grid;grid-template-columns:1fr 30px 1fr;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.mto span{text-align:right}
+.mto b{font-weight:600;color:var(--ink-2)}
+.mto i{height:1.5px;background:var(--line-2);position:relative}
+.mto i::after{content:"";position:absolute;right:-1px;top:-3px;width:6px;height:6px;border-top:1.5px solid var(--line-2);border-right:1.5px solid var(--line-2);rotate:45deg}
+.mthere{border-radius:14px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;box-shadow:var(--shadow-sm);font-size:12.5px;display:grid;gap:6px;min-width:0}
+.mhd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:2px;min-width:0}
+.mhd.page{font-size:16px;letter-spacing:-.01em}
+.mhd small{font-weight:500;color:var(--muted)}
+.mi{display:flex;align-items:center;gap:8px;padding-left:calc(var(--d) * 18px);min-width:0}
+.mi span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi small{font-size:10.5px;color:var(--muted);flex:none}
+.mi i{width:13px;height:13px;flex:none;border:1.5px solid #c4c0bb;border-radius:50%}
+.mi.done span{color:var(--muted);text-decoration:line-through}
+.mi.done i{background:var(--b2);border-color:var(--b2)}
+.g-square i{border-radius:3px}
+.g-check i{display:grid;place-items:center}.g-check.done i{background:#5da283;border-color:#5da283}
+.g-status i{border-style:dashed}.g-status.done i{border-style:solid;background:#5e6ad2;border-color:#5e6ad2}
+.g-issue i,.gissue{border-color:#1a7f37;box-shadow:inset 0 0 0 2.5px var(--surface),inset 0 0 0 6px #1a7f37}
+.g-issue.done i{border-color:#8250df;background:#8250df;box-shadow:none}
+.gissue{display:inline-block;width:14px;height:14px;border:1.5px solid;border-radius:50%;flex:none}
+.g-jira i{border-radius:3px;border:0;background:#4bade8}.g-jira.done i{background:#22a06b}
+.jtag{font-style:normal;font-size:10.5px;font-weight:700;color:#fff;background:#904ee2;padding:2px 6px;border-radius:4px}
+.g-things i{border-radius:4px}
+.mi.heading{font-weight:700;border-bottom:1px solid var(--line);padding-bottom:3px;margin-top:2px}.mi.heading i{display:none}
+.mi.step i{width:9px;height:9px}.mi.step{font-size:11.5px;color:var(--ink-2)}
+.mcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mcol{display:grid;gap:5px;align-content:start;background:#ebecf0;border-radius:10px;padding:7px;font-size:11.5px}
+.mcol b{font-size:11.5px;padding:0 2px 2px}
+.mcard{background:#fff;border-radius:6px;padding:5px 7px;box-shadow:0 1px 0 rgba(9,30,66,.2);color:#172b4d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard small{display:block;font-size:10px;color:#5e6c84}
+.mcard.done{text-decoration:line-through;color:#5e6c84}
+.mcard.empty{background:none;box-shadow:none;color:#5e6c84}
+[data-theme=dark] .mcol{background:#22272b}[data-theme=dark] .mcard{background:#2c333a;color:#dee4ea}
+.mmd{margin:0;font:12px/1.65 var(--font-mono);color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+.mev{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:baseline;padding:6px 8px;border-left:3px solid var(--b2);background:color-mix(in srgb,var(--b2) 7%,transparent);border-radius:0 8px 8px 0}
+.mev span{font-size:11px;color:var(--b2);font-weight:600}
+.mnone{margin:0;color:var(--muted);font-size:12px}
+.syncs.keep{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 2px 18px}
+.syncs.keep li{display:flex;align-items:center;gap:7px;padding:0;border:0;background:none;font-size:12.5px;font-weight:500;color:var(--ink)}
+.syncs.keep li::before{content:"✓";display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:10.5px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.syncs.keep li.no{color:var(--muted);flex-basis:100%}
+.syncs.keep li.no::before{content:"–";color:var(--muted);background:var(--surface-2)}
+/* the steps to set it up: two tidy blocks */
+.svc .step{border:1px solid var(--line);border-radius:16px;padding:14px 16px 8px 52px;background:var(--surface-2);margin-top:10px}
+.svc .step .sn{left:16px;top:14px}
+@container (max-width:720px){
+  .mpic{grid-template-columns:1fr;gap:16px}
+  .mmid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+  .mto{grid-template-columns:auto 22px auto;justify-content:start}
+}
+@container (max-width:520px){
+  .svc[data-svc]{padding:14px 12px 8px}
+  .svc .step{padding:12px 12px 6px}
+  .svc .step .sn{position:static;flex:none}
+  .mpic{padding:12px}
+}
 .snav{overflow:auto;padding:12px 10px 16px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--surface-2) 70%,transparent);
   display:flex;flex-direction:column;gap:1px}
 .snav button{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px 0 7px;border-radius:10px;border:0;background:none;font:inherit;
@@ -532,7 +629,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 .svc{border:1px solid var(--line);border-radius:18px;padding:16px 16px 8px;margin:0 0 12px;background:var(--surface);scroll-margin-top:14px;
   transition:border-color .25s,box-shadow .25s}
 .svc:hover{border-color:var(--line-2)}
-.svc.flash{border-color:color-mix(in srgb,var(--b,var(--accent)) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--b,var(--accent)) 14%,transparent)}
+.svc.flash{border-color:color-mix(in srgb,var(--b,var(--accent)) 45%,transparent)}
 .svh{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .svh>div{flex:1;min-width:0}
 .svh h4{margin:0;font-size:14.5px;letter-spacing:-.005em}
@@ -634,16 +731,6 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 @keyframes pulse{50%{opacity:.25}}
 
 /* ---------- Fonts ---------- */
-.fontrow{display:flex;align-items:center;gap:12px;width:100%;font:inherit;text-align:left;background:none;border:1px solid transparent;border-radius:12px;
-  padding:8px 10px;cursor:pointer;color:var(--ink)}
-.fontrow:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.fontrow:focus-visible{outline:none;box-shadow:var(--ring)}
-.fontrow .aa{font-style:normal;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:19px;font-weight:600;
-  background:var(--surface-2);border:1px solid var(--line);font-family:var(--font-node)}
-.fontrow span{display:flex;flex-direction:column;flex:1;min-width:0}
-.fontrow b{font-size:13px;font-weight:600}
-.fontrow small{font-size:11.5px;color:var(--muted)}
-.fontrow .chev{width:14px;height:14px;color:var(--muted)}
 #fontd{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:16px}
 .fbox{width:min(900px,100%);height:min(680px,calc(100vh - 32px));padding:0;display:flex;flex-direction:column;overflow:hidden}
 .fbox>.mhead{padding:16px 18px 14px 20px;margin:0;border-bottom:1px solid var(--line)}
@@ -709,7 +796,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
   max-width:92vw;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fadeUp .22s ease-out}
 #toast button{font:inherit;font-weight:700;color:#a5b4fc;background:none;border:0;cursor:pointer;padding:0}
 #toast button:hover{color:#c7d2fe}
-#hint{position:fixed;left:14px;bottom:12px;z-index:10;font-size:12px;color:var(--muted);pointer-events:none;max-width:72vw;
+#hint{position:fixed;left:calc(var(--rail-x) + var(--rail-w) + 14px);bottom:14px;z-index:10;font-size:12px;color:var(--muted);pointer-events:none;max-width:72vw;
   background:var(--bar);border:1px solid var(--line);border-radius:999px;padding:6px 14px;box-shadow:var(--shadow-sm);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #hint b{color:var(--ink-2);font-weight:600}
@@ -718,16 +805,19 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 /* ---------- Phones: a compact top bar, the main actions in a dock at the bottom, the rest in a sheet ---------- */
 #dock,#sheet{display:none}
 @media (max-width:700px){
-  #bar{flex-wrap:nowrap;left:8px;right:8px;top:8px;gap:6px;pointer-events:none}
-  .g-end,#tools{display:none!important}
+  /* phones: the rail becomes a row of three at the top right (show, agenda, look); the rest is in the dock and the More sheet */
+  #bar{flex-wrap:nowrap;left:8px;right:158px;top:8px;gap:6px;pointer-events:none}
+  #tools,.g-saved,#rail .mark,#rail .rgap,#treeBtn,#fontBtn,#saveBtn,#sendBtn{display:none!important}
+  #rail{left:auto;right:8px;top:8px;bottom:auto;width:auto;height:52px;flex-direction:row;padding:0 4px;border-radius:16px}
+  .ri{width:44px;height:44px;padding:0;justify-content:center}
+  .ri span{display:none}
+  .ri .badge{top:1px;right:0}
   .grp{height:52px;border-radius:16px;padding:0 4px}
   .g-tree{flex:1;min-width:0}
-  .mark{display:none}
   #bar .btn{height:44px;min-width:40px;justify-content:center}
-  #treeBtn{flex:1;min-width:0;max-width:none;justify-content:flex-start}
-  #bar #showBtn .lbl,#bar #agendaBtn .lbl{display:none}
-  #agendaBtn .badge{position:absolute;top:3px;right:1px}
-  #agendaBtn{position:relative}
+  #treeChip{flex:1;min-width:0;max-width:none;justify-content:flex-start}
+  .g-find{flex:none}
+  .pop{left:8px!important;right:8px;width:auto!important}
   #bar input[type=search]{width:40px;height:44px;padding-right:0;transition:width .2s;color:transparent;background-color:transparent;border-color:transparent}
   #bar input[type=search]::placeholder{color:transparent}
   #bar input[type=search]:focus,#bar input[type=search]:not(:placeholder-shown){width:min(46vw,200px);color:var(--ink);background-color:var(--surface-2);border-color:var(--line)}
@@ -984,7 +1074,7 @@ body.picking #stage{cursor:crosshair}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* ---------- Agenda (side panel) ---------- */
-#agenda{position:fixed;z-index:34;left:12px;bottom:12px;width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;
+#agenda{position:fixed;z-index:34;left:calc(var(--rail-x) + var(--rail-w) + 14px);bottom:14px;width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;
   background:var(--bar);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
   border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;animation:slideUp .24s cubic-bezier(.2,.8,.2,1)}
 #agenda header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 8px 16px}
@@ -1093,9 +1183,7 @@ body.picking #stage{cursor:crosshair}
 
 /* ---------- Responsive ---------- */
 /* narrower screens: words give way to icons, the least used first */
-@media (min-width:701px) and (max-width:1240px){#agendaBtn .lbl{display:none}#agendaBtn{padding:0 8px}input[type=search]{width:160px}.tname{max-width:220px}}
-@media (min-width:701px) and (max-width:1080px){#showBtn .lbl,#saveBtn .lbl,#tools .lbl{display:none}#showBtn{padding:0 8px}#bar #sendBtn .stack{display:none}.tname{max-width:170px}input[type=search]{width:130px}}
-@media (min-width:701px) and (max-width:900px){#sendBtn .lbl{display:none}}
+@media (min-width:701px) and (max-width:1080px){#tools .lbl{display:none}.tname{max-width:200px}.g-find input[type=search]{width:160px}}
 @media (max-width:1180px){#hint{display:none}}
 </style>
 </head>
@@ -1143,6 +1231,9 @@ body.picking #stage{cursor:crosshair}
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 3 8.2 7 9.5 4-1.3 7-5.2 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-look" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></symbol>
+  <symbol id="i-font" viewBox="0 0 24 24"><path d="M4 20 10 4h1l6 16M6.5 14h8M17 20h4"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 </defs></svg>
 
@@ -1153,21 +1244,25 @@ body.picking #stage{cursor:crosshair}
 
 <div id="bar">
   <div class="grp g-tree" role="group" aria-label="Tree">
-    <svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 170V250M176 250H336M176 250V300M336 250V300" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="146" r="52" fill="currentColor"/><rect x="130" y="292" width="92" height="92" rx="22" fill="currentColor"/><rect x="290" y="292" width="92" height="92" rx="22" fill="#f2545b"/></svg>
-    <button class="btn tname" id="treeBtn" title="Switch tree, templates, delete" aria-haspopup="dialog" aria-expanded="false" aria-controls="treePop"><span id="treeName">Tree</span><i class="cv" aria-hidden="true"></i></button>
+    <button class="btn tname" id="treeChip" title="Switch tree" aria-haspopup="dialog" aria-controls="treePop"><span id="treeName">Tree</span><i class="cv" aria-hidden="true"></i></button>
     <button class="btn keep" id="newTree" title="Create a new tree" aria-label="New tree"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
   </div>
-  <div class="grp g-view" role="group" aria-label="Find and show">
-    <input id="search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search">
-    <button class="btn" id="showBtn" title="Show: which trees and tasks are on the page" aria-haspopup="dialog" aria-expanded="false" aria-controls="showPop"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span class="lbl">Show</span><span class="vdot" id="showDot" hidden></span></button>
-    <button class="btn" id="agendaBtn" title="Agenda: what is late, due today and coming up"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span class="lbl">Agenda</span><span class="badge" id="agendaN" hidden></span></button>
-    <button class="btn" id="lookBtn" title="Appearance: theme, style and font" aria-label="Appearance" aria-haspopup="dialog" aria-expanded="false" aria-controls="lookPop"><i class="aa" aria-hidden="true">Aa</i></button>
-  </div>
-  <div class="grp g-end" role="group" aria-label="Save and share">
-    <button class="btn" id="saveBtn" title="Saved in this browser · backups, export, import" aria-haspopup="dialog" aria-expanded="false" aria-controls="savePop"><span class="sdot" id="saveDot" aria-hidden="true"></span><span class="lbl">Save &amp; share</span><span class="bkst" id="bkSt" aria-hidden="true"></span><i class="cv" aria-hidden="true"></i></button>
-    <button class="btn keep" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion, Todoist, Obsidian or Logseq, or send it to Google Calendar, Things or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span class="lbl">Sync and send</span><span class="stack" id="syncStack" aria-hidden="true"></span><span class="badge" id="syncN" hidden></span></button>
-  </div>
+  <div class="grp g-find"><input id="search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search"></div>
+  <div class="grp g-saved" id="savedChip" title="Saved in this browser"><span class="sdot" aria-hidden="true"></span><span id="savedTxt">Saved</span></div>
 </div>
+
+<!-- the side rail: every panel opens beside it -->
+<nav id="rail" aria-label="Menu">
+  <svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 170V250M176 250H336M176 250V300M336 250V300" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="146" r="52" fill="currentColor"/><rect x="130" y="292" width="92" height="92" rx="22" fill="currentColor"/><rect x="290" y="292" width="92" height="92" rx="22" fill="#f2545b"/></svg>
+  <button class="ri" id="treeBtn" title="Trees: switch, templates, delete" aria-haspopup="dialog" aria-expanded="false" aria-controls="treePop"><svg class="ic" aria-hidden="true"><use href="#i-tree"/></svg><span>Trees</span></button>
+  <button class="ri" id="showBtn" title="Show: which trees and tasks are on the page" aria-haspopup="dialog" aria-expanded="false" aria-controls="showPop"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg><span>Show</span><i class="vdot" id="showDot" hidden></i></button>
+  <button class="ri" id="agendaBtn" title="Agenda: what is late, due today and coming up"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span>Agenda</span><b class="badge" id="agendaN" hidden></b></button>
+  <button class="ri" id="lookBtn" title="Look: theme and style" aria-haspopup="dialog" aria-expanded="false" aria-controls="lookPop"><svg class="ic" aria-hidden="true"><use href="#i-look"/></svg><span>Look</span></button>
+  <button class="ri" id="fontBtn" title="Font"><svg class="ic" aria-hidden="true"><use href="#i-font"/></svg><span>Font</span><span class="vh"><span id="fontName">IBM Plex Sans</span> <span id="fontSub">Built in</span></span></button>
+  <i class="rgap" aria-hidden="true"></i>
+  <button class="ri" id="saveBtn" title="Files: backups, export, import" aria-haspopup="dialog" aria-expanded="false" aria-controls="savePop"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>Files</span><i class="sdot" id="saveDot" aria-hidden="true"></i><span class="bkst" id="bkSt" aria-hidden="true"></span></button>
+  <button class="ri" id="sendBtn" title="Sync and send: keep a branch in step with another app"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg><span>Sync</span><b class="badge" id="syncN" hidden></b><span class="stack" id="syncStack" aria-hidden="true" hidden></span></button>
+</nav>
 
 <div class="grp" id="tools" role="group" aria-label="Canvas">
   <button class="btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
@@ -1198,9 +1293,10 @@ body.picking #stage{cursor:crosshair}
   <label class="mrow sw-row"><span><b>Numbers</b><small><span class="numex">1.2</span> Design, <span class="numex">1.2.1</span> Sketch</small></span><input type="checkbox" id="numbers" role="switch"></label>
 </div>
 
-<div class="pop" id="lookPop" hidden role="dialog" aria-label="Appearance">
-  <div class="poph"><span>Appearance</span><small>Point at a style to try it</small></div>
+<div class="pop" id="lookPop" hidden role="dialog" aria-label="Look">
+  <div class="poph"><span>Theme</span><small>Light or dark</small></div>
   <button type="button" class="tswitch" id="theme" role="switch" aria-checked="false"><span class="vh">Dark theme</span><span class="t-l"><svg class="ic" aria-hidden="true"><use href="#i-sun"/></svg>Light</span><span class="t-d"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg>Dark</span></button>
+  <div class="poph"><span>Style</span><small>Point at one to try it</small></div>
   <div class="styles" id="styleSw" role="group" aria-label="Style">
     <button type="button" data-s="studio" aria-pressed="false"><i aria-hidden="true"></i><span><b>Studio</b><small>Paper and ink</small></span></button>
     <button type="button" data-s="glass" aria-pressed="false"><i aria-hidden="true"></i><span><b>Glass</b><small>Frosted colour</small></span></button>
@@ -1209,12 +1305,11 @@ body.picking #stage{cursor:crosshair}
     <button type="button" data-s="blueprint" aria-pressed="false"><i aria-hidden="true"></i><span><b>Blueprint</b><small>Technical drawing</small></span></button>
     <button type="button" data-s="brutal" aria-pressed="false"><i aria-hidden="true"></i><span><b>Brutalist</b><small>Thick outlines</small></span></button>
   </div>
-  <button type="button" class="mrow fontrow" id="fontBtn"><i class="aa" aria-hidden="true">Aa</i><span><b id="fontName">IBM Plex Sans</b><small id="fontSub">Built in · 2,000+ others</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
   <select id="styleSel" aria-label="Visual style" title="Visual style" hidden><option value="studio">Studio</option><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
   <div class="popfoot" id="popfoot"><a href="about.html" target="_blank" rel="noopener">About</a><a href="privacy.html" target="_blank" rel="noopener">Privacy</a><a href="terms.html" target="_blank" rel="noopener">Terms</a></div>
 </div>
 
-<div class="pop" id="savePop" hidden role="dialog" aria-label="Save and share">
+<div class="pop" id="savePop" hidden role="dialog" aria-label="Files">
   <div class="savehead"><span class="sdot big" aria-hidden="true"></span><span><b id="saved" aria-live="polite">—</b><small id="savedSub">In this browser, on this device</small></span></div>
   <div class="poph"><span>Backups</span><small>A second copy, kept up to date</small></div>
   <button type="button" class="mrow bk" id="folder"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span><b>Folder</b><small class="bks">On this computer</small></span><i class="bkdot" aria-hidden="true"></i></button>
@@ -2089,6 +2184,7 @@ function btnBusy(box, busy) {
 
 function setSaved(text, err) {
   $('#sheetSaved').textContent = text; $('#moreBtn').classList.toggle('err', !!err); $('#saved').textContent = text;
+  $('#savedTxt').textContent = text; $('#savedChip').classList.toggle('err', !!err); $('#savedChip').title = text;
   for (const d of document.querySelectorAll('.sdot')) { d.classList.toggle('err', !!err); d.classList.toggle('busy', !err && /…$/.test(text)); }
   const t = $('#saveBtn').title.split('\n'); t[0] = text; $('#saveBtn').title = t.join('\n');
 }
@@ -2673,9 +2769,10 @@ function fitTarget(list = order) {
   const cr = $('#crumbs'), above = cr.hidden ? $('#bar') : cr;           // the breadcrumbs (focus) sit below the top bar
   const W = innerWidth, H = innerHeight, top = above.getBoundingClientRect().bottom + 36, pad = W < 500 ? 16 : 40;
   const dock = $('#dock'), bottom = dock.offsetParent ? H - dock.getBoundingClientRect().top + 16 : pad;   // phones: above the dock
+  const rail = $('#rail').getBoundingClientRect(), left = rail.height > rail.width ? rail.right + 24 : pad;   // the rail on the left (not on phones)
   const bw = x1 - x0, bh = y1 - y0;
-  const k = Math.max(0.25, Math.min(1, (W - 2 * pad) / bw, (H - top - bottom) / bh));
-  return { k, x: (W - bw * k) / 2 - x0 * k,      // horizontally centered
+  const k = Math.max(0.25, Math.min(1, (W - left - pad) / bw, (H - top - bottom) / bh));
+  return { k, x: left + (W - left - pad - bw * k) / 2 - x0 * k,      // centered in the space right of the rail
     y: top - y0 * k };                            // the root starts at the top
 }
 function fit() { const t = fitTarget(); if (t) Object.assign(view, t); }
@@ -4654,13 +4751,108 @@ const pathOf = n => ancestors(n.id).reverse().map(id => byId.get(id).text);
 const countIn = n => n.children.reduce((a, k) => a + 1 + countIn(k), 0);
 const plural = (c, one) => c + ' ' + one + (c === 1 ? '' : 's');
 
+/* ---------- Sync and send: for each app, a sentence, a picture of the branch as it will look there, and what stays in step ---------- */
+// say: what the branch becomes; to: the levels, left (here) and right (there); view: how the app shows it; here: what only ToDoTree keeps
+const SVC_MAP = {
+  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags, deeper levels as subtasks of the first one' },
+  mstodo: { say: 'a <em>Microsoft To Do list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'step']], view: 'list', glyph: 'circle', depth: 2, steps: true, here: 'tags and levels below the steps' },
+  todoist: { say: 'a <em>Todoist project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'sub-task']], view: 'list', glyph: 'circle', here: 'notes, priority, tags' },
+  notion: { say: 'a <em>Notion page</em> of to-dos', to: [['branch', 'page'], ['node', 'to-do'], ['below', 'nested to-do']], view: 'list', glyph: 'square', page: true, here: 'dates, notes, priority' },
+  trello: { say: 'a <em>Trello board</em>', to: [['branch', 'board'], ['node', 'list'], ['below', 'card'], ['deeper', 'checklist']], view: 'board', here: 'priority, wait links' },
+  asana: { say: 'an <em>Asana project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'check', here: 'wait links' },
+  linear: { say: 'a <em>Linear project</em> of issues', to: [['branch', 'project'], ['node', 'issue'], ['below', 'sub-issue']], view: 'list', glyph: 'status', ids: 'ENG', here: 'wait links' },
+  github: { say: 'a <em>GitHub issue</em> with sub-issues', to: [['branch', 'issue'], ['node', 'sub-issue'], ['below', 'sub-issue']], view: 'list', glyph: 'issue', ids: '#', here: 'dates, priority' },
+  jira: { say: 'a <em>Jira epic</em>', to: [['branch', 'epic'], ['node', 'issue'], ['below', 'sub-task']], view: 'list', glyph: 'jira', depth: 2, ids: 'PRJ', here: 'levels below the sub-tasks' },
+  vault: { say: 'a list in a <em>Markdown note</em>', to: [['branch', 'note'], ['node', 'item'], ['below', 'nested item']], view: 'md', here: 'nothing: every field has a place' },
+  gcal: { say: '<em>all-day events</em> in a "ToDoTree" calendar', to: [['dated task', 'event'], ['start, due', 'from, to'], ['repeat', 'repeat']], view: 'cal', send: true, here: 'tasks without a date, done tasks' },
+  things: { say: 'a <em>Things project</em>', to: [['branch', 'project'], ['node', 'to-do or heading'], ['below', 'to-do']], view: 'list', glyph: 'things', send: true, here: 'colours' },
+  hook: { say: 'a <em>JSON message</em> to your address', to: [['branch', 'JSON'], ['node', 'object'], ['below', 'children']], view: 'json', send: true, here: 'nothing: it gets everything' }
+};
+const SVC_NAMES = { gtasks: 'Google Tasks', mstodo: 'Microsoft To Do', todoist: 'Todoist', notion: 'Notion', trello: 'Trello', asana: 'Asana', linear: 'Linear', github: 'GitHub', jira: 'Jira', vault: 'your note', gcal: 'Google Calendar', things: 'Things', hook: 'the webhook' };
+const mk_ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// the first rows of the branch, in order: [node, depth under the branch]
+function mapRows(top, max = 6, deep = 3) {
+  const out = [];
+  (function w(n, d) { for (const k of n.children) { if (out.length >= max) return; out.push([k, d]); if (d < deep) w(k, d + 1); } })(top, 1);
+  return out;
+}
+function mapThere(k, top) {
+  const M = SVC_MAP[k], box = mk_('div', 'mthere v-' + M.view), done = n => isDone(n);
+  if (M.view === 'board') {                                   // Trello: lists side by side, cards in them
+    const cols = mk_('div', 'mcols');
+    for (const c of top.children.slice(0, 3)) {
+      const col = mk_('div', 'mcol'); col.append(mk_('b', '', c.text));
+      for (const g of c.children.slice(0, 3)) { const card = mk_('span', 'mcard' + (done(g) ? ' done' : ''), g.text); if (g.children.length) card.append(mk_('small', '', '☑ ' + g.children.filter(done).length + '/' + g.children.length)); col.append(card); }
+      if (!c.children.length) col.append(mk_('span', 'mcard empty', 'No cards'));
+      cols.append(col);
+    }
+    box.append(mk_('div', 'mhd', top.text), cols); return box;
+  }
+  if (M.view === 'md') {                                      // Obsidian, Logseq: the lines of the note
+    const pre = mk_('pre', 'mmd'); pre.textContent = mapRows(top, 7).map(([n, d]) => '  '.repeat(d - 1) + '- [' + (done(n) ? 'x' : ' ') + '] ' + n.text + (n.due ? ' 📅 ' + n.due : '')).join('\n');
+    box.append(mk_('div', 'mhd', slug(top.text) + '.md'), pre); return box;
+  }
+  if (M.view === 'cal') {                                     // Google Calendar: the dated tasks as all-day events
+    const ev = []; (function w(n) { if ((n.due || n.start) && !done(n)) ev.push(n); n.children.forEach(w); })(top);
+    box.append(mk_('div', 'mhd', 'ToDoTree calendar'));
+    if (!ev.length) box.append(mk_('p', 'mnone', 'No open task in this branch has a date yet: give one a due date and it shows up here.'));
+    for (const n of ev.slice(0, 5)) { const r = mk_('div', 'mev'); r.append(mk_('span', '', fmtDate(n.start || n.due) + (n.start && n.due && n.due !== n.start ? ' → ' + fmtDate(n.due) : '')), mk_('b', '', n.text)); box.append(r); }
+    return box;
+  }
+  if (M.view === 'json') {
+    const j = { text: top.text, children: top.children.slice(0, 2).map(c => ({ text: c.text, done: done(c), children: c.children.length ? ['…'] : [] })) };
+    const pre = mk_('pre', 'mmd'); pre.textContent = JSON.stringify(j, null, 2).replace(/"…"/g, '…'); box.append(mk_('div', 'mhd', 'POST · application/json'), pre); return box;
+  }
+  const hd = mk_('div', 'mhd' + (M.page ? ' page' : ''));                // lists: a header, then a row per node, as the app draws them
+  if (M.glyph === 'issue') hd.append(mk_('i', 'gissue'), document.createTextNode(top.text + ' '), mk_('small', '', '#128'));
+  else if (M.glyph === 'jira') hd.append(mk_('em', 'jtag', 'Epic'), document.createTextNode(' ' + top.text));
+  else hd.textContent = top.text;
+  box.append(hd);
+  let no = 0;
+  for (const [n, d0] of mapRows(top, 6, M.depth || 3)) {
+    const d = Math.min(d0, M.depth || 3), r = mk_('div', 'mi g-' + M.glyph + (done(n) ? ' done' : '') + (M.steps && d > 1 ? ' step' : '') + (M.glyph === 'things' && d === 1 && n.children.length ? ' heading' : ''));
+    r.style.setProperty('--d', d - 1); r.append(mk_('i'), mk_('span', '', n.text));
+    if (M.ids && M.glyph !== 'issue') r.append(mk_('small', '', M.ids + '-' + (12 + no)));
+    if (M.glyph === 'issue') r.append(mk_('small', '', '#' + (129 + no)));
+    if (M.glyph === 'jira') r.lastChild.textContent = (d > 1 ? 'Sub-task · ' : 'Task · ') + r.lastChild.textContent;
+    no++; box.append(r);
+  }
+  if (!top.children.length) box.append(mk_('p', 'mnone', 'The branch has no tasks yet: add some and they show up here.'));
+  return box;
+}
+let mapKey = '';
+function renderMaps(force) {
+  const top = sendTop(), key = top.id + '|' + countIn(top) + '|' + data.style + '|' + (stats.get(top.id) || {}).d;
+  if (!force && key === mapKey) return; mapKey = key;
+  for (const sec of snd.querySelectorAll('.svc[data-svc]')) {
+    const k = sec.dataset.svc, M = SVC_MAP[k]; if (!M) continue;
+    let m = sec.querySelector('.smap');
+    if (!m) {
+      m = mk_('div', 'smap'); sec.querySelector('.svh').after(m);
+      const keep = sec.querySelector('.syncs'); if (keep) { keep.classList.add('keep'); const no = mk_('li', 'no', 'Only in ToDoTree: ' + M.here); keep.append(no); m.after(keep); }
+    }
+    m.textContent = '';
+    const say = mk_('p', 'say'); say.innerHTML = 'Your branch becomes ' + M.say + '. ' + (M.send ? 'It is sent when you press Send; sending again updates it.' : 'Change it on either side: the other one follows at the next sync.');
+    const pic = mk_('div', 'mpic'), here = mk_('div', 'mhere');
+    here.append(mk_('div', 'mcap', 'Here'));
+    const tr = mk_('div', 'mtree'), root = mk_('div', 'mr root', top.text); tr.append(root);
+    for (const [n, d] of mapRows(top, 6)) { const r = mk_('div', 'mr' + (isDone(n) ? ' done' : ''), n.text); r.style.setProperty('--d', d); r.style.setProperty('--c', colorOf.get(n.id) || 'var(--ink-2)'); tr.append(r); }
+    here.append(tr);
+    const mid = mk_('div', 'mmid');
+    for (const [a, b] of M.to) { const r = mk_('div', 'mto'); r.append(mk_('span', '', a), mk_('i'), mk_('b', '', b)); mid.append(r); }
+    const there = mk_('div', 'mthere-w'); there.append(mk_('div', 'mcap', 'In ' + SVC_NAMES[k]), mapThere(k, top));
+    pic.append(here, mid, there);
+    m.append(say, pic);
+  }
+}
+
 function setSend(msg, kind) { send.msg = msg || ''; send.state = kind || ''; renderSend(); if (msg && !snd.hidden) $('#s-status').scrollIntoView({ block: 'nearest' }); }
 function renderSend() {
   if (snd.hidden) return;
   const top = sendTop(), k = countIn(top), supported = driveSupported();
-  $('#s-what').textContent = 'Sends "' + top.text + '"' + (k ? ' and the ' + plural(k, 'task') + ' under it' : '') +
-    (selected ? ' (the selected branch).' : ' (the current tree; select a node to send only its branch).') +
-    ' Sending again updates what was sent before.';
+  $('#s-what').textContent = (selected ? 'Selected branch: "' : 'This tree: "') + top.text + '"' + (k ? ' · ' + plural(k, 'task') : '') +
+    (selected ? '' : ' · select a node to use only its branch');
+  renderMaps();
   $('#s-ginfo').textContent = supported
     ? (gsend.cfg.connected ? 'Signed in. ToDoTree only sees your task lists and its own calendar.' : 'A small Google window asks you to allow ToDoTree; it only sees your task lists and its own calendar.')
     : 'Google sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https.';
@@ -4740,7 +4932,7 @@ function sendDisconnect() {
 
 function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok', '#s-ghtok', '#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = $('#s-ghpick').hidden = $('#s-ghipick').hidden = $('#s-jpick').hidden = $('#s-jipick').hidden = true; snd.hidden = false; renderSend();
   for (const d of snd.querySelectorAll('.svc[data-svc] .howto')) d.open = !svcState(d.closest('.svc').dataset.svc).conn;   // the steps, until it is set up
-  $('#s-pane').scrollTop = 0; sendNavOn('sv-links');
+  $('#s-pane').scrollTop = 0; sendNavOn('sv-links'); $('#sendBtn').classList.add('on'); renderMaps(true);
   (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus({ preventScroll: true });
 }
 // the service list on the left: a click scrolls to its card, scrolling marks the card in view
@@ -4752,7 +4944,7 @@ function sendNavGo(id) {
   sec.classList.remove('flash'); void sec.offsetWidth; sec.classList.add('flash'); setTimeout(() => sec.classList.remove('flash'), 1100);
   const b = snd.querySelector('.snav [data-go="' + id + '"]'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
-function closeSend() { snd.hidden = true; }
+function closeSend() { snd.hidden = true; $('#sendBtn').classList.remove('on'); }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
   $('#s-close').onclick = closeSend;
@@ -7148,7 +7340,7 @@ function syncPicker(box, sel, list, what) {
 const svcToken = svc => (syncCfg.svc[svc] || {}).token || '';
 const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : new Date(t).toLocaleString(); };
 // The menus of the top bar: one open at a time, under its button, closed by Esc or a click elsewhere
-const POPS = { treeBtn: 'treePop', showBtn: 'showPop', lookBtn: 'lookPop', saveBtn: 'savePop' };
+const POPS = { treeBtn: 'treePop', treeChip: 'treePop', showBtn: 'showPop', lookBtn: 'lookPop', saveBtn: 'savePop' };
 let popOpen = null;                                          // the button whose menu is open
 function togglePop(btn, open, byKey) {
   const pop = $('#' + POPS[btn.id]);
@@ -7163,12 +7355,14 @@ function togglePop(btn, open, byKey) {
   placePop();
   if (byKey) { const f = pop.querySelector('[aria-current=true],[aria-pressed=true],button:not([disabled]),input,a[href]'); if (f) f.focus(); }
 }
+// beside the rail (from its top), or under the button when it is in the top bar or the rail lies across the top (phones)
 function placePop() {
   if (!popOpen) return;
-  const pop = $('#' + POPS[popOpen.id]), r = popOpen.getBoundingClientRect(), g = popOpen.closest('.grp').getBoundingClientRect();
-  const top = Math.round(g.bottom + 8);
-  pop.style.top = top + 'px'; pop.style.maxHeight = Math.max(200, innerHeight - top - 12) + 'px';
-  const left = popOpen.closest('.g-end') ? r.right - pop.offsetWidth + 6 : r.left - 6;
+  const pop = $('#' + POPS[popOpen.id]), rail = $('#rail').getBoundingClientRect(), side = !!popOpen.closest('#rail') && rail.height > rail.width;
+  pop.classList.toggle('side', side);
+  const g = (popOpen.closest('.grp') || popOpen.closest('#rail')).getBoundingClientRect(), r = popOpen.getBoundingClientRect();
+  const top = Math.round(side ? rail.top : g.bottom + 8), left = side ? rail.right + 12 : r.left - 6;
+  pop.style.top = top + 'px'; pop.style.maxHeight = Math.max(200, innerHeight - top - 14) + 'px';
   pop.style.left = Math.round(Math.max(8, Math.min(left, innerWidth - pop.offsetWidth - 8))) + 'px';
 }
 const closePops = () => { if (popOpen) togglePop(popOpen, false); };

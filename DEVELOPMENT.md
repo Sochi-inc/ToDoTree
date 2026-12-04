@@ -137,15 +137,21 @@ All colors, shadows and the focus ring are CSS custom properties (design tokens)
 mixed with the surface color through `color-mix()`, so both themes follow the same rules. Toolbar icons are an inline SVG
 sprite (`<symbol id="i-…">`, used with `<use href="#i-…">`), so there are no external files. Service logos come from
 Simple Icons (CC0) as `<symbol id="b-…">`, drawn in the service's colour (`--b` on the card, `SVC_LOOK` in the script).
-The top bar (`#bar`) is three floating islands (`.grp`) by purpose: the tree (`#treeBtn`, `#newTree`), finding and
-showing (search, `#showBtn`, `#agendaBtn`, `#lookBtn`) and saving and sharing (`#saveBtn`, `#sendBtn`); undo, redo,
-tidy up and fit are their own island at the bottom right (`#tools`). Labels give way to icons from 1240 px down, the
-least used first. The menus are `.pop` elements opened by `togglePop` (one at a time, placed under their button by
-`placePop`, closed by Esc or a click elsewhere; `POPS` maps each button to its menu): Trees (`#treePop`: the trees
-with their progress, `renderTreeMenu`, then templates and delete), Show (`#showPop`, `renderShow`: one tree or all,
-with the counts of what changes), Appearance (`#lookPop`, `renderLook`: the theme switch `#theme`, the styles, where
-pointing at one previews it on the page through `previewStyle`, the font and the about links) and Save & share
-(`#savePop`: the save state `#saved`, the backups, export and import). Export (`#exp`) shows the file before it is
+The side rail (`#rail`, `.ri` items with an icon and a name) floats on the left: Trees (`#treeBtn`), Show
+(`#showBtn`), Agenda (`#agendaBtn`), Look (`#lookBtn`), Font (`#fontBtn`, it opens the picker), then Files
+(`#saveBtn`) and Sync (`#sendBtn`). The top bar (`#bar`) holds the tree's name (`#treeChip`, the same menu as Trees),
+`#newTree`, search and the save state (`#savedChip`); undo, redo, tidy up and fit float at the bottom right
+(`#tools`). `fitTarget` leaves the rail's width free. The menus are `.pop` elements opened by `togglePop` (one at a
+time, closed by Esc or a click elsewhere; `POPS` maps each button to its menu); `placePop` puts them beside the rail
+from its top (`.side`, sliding out) or under a button of the top bar: Trees (`#treePop`: the trees with their
+progress, `renderTreeMenu`, then templates and delete), Show (`#showPop`, `renderShow`: one tree or all, with the
+counts of what changes), Look (`#lookPop`, `renderLook`: the theme switch `#theme`, the styles, where pointing at one
+previews it on the page through `previewStyle`, and the about links) and Files (`#savePop`: the save state `#saved`,
+the backups, export and import). Sync and send (`#snd`) floats beside the rail too; each app's card starts with what
+the branch becomes there: `SVC_MAP` holds, per app, the sentence, the levels (here → there), the way the app draws
+it (`view`: list, board, Markdown, calendar, JSON) and what only ToDoTree keeps; `renderMaps` draws the branch that
+would be sent (`sendTop`) on the left and as the app shows it on the right (`mapThere`), and turns the `.syncs` list
+into what stays in step. The pane is a size container, so the picture stacks when it is narrow. Export (`#exp`) shows the file before it is
 made: `EXP` lists the formats and what each can hold, `buildExport` makes the file for the chosen format and scope
 (this tree or the focused branch, the selected branch, all trees) and `renderExport` previews it (text, the image,
 or the calendar read back as events). Import reads the file into `pendingImport` and shows it (`openImport`, drawn
@@ -168,7 +174,7 @@ Using a font downloads, for each weight the app uses (400 to 700), the closest o
 `fontStartup` loads them from there when the app opens (downloading them again only if they are missing), then the
 nodes are measured again (`remeasure`). Only the font in use stays stored (`fontPrune`).
 
-Phones (≤ 700 px): the top bar keeps the tree, search, Show, Agenda and Appearance (icons only); `#dock` and the More sheet (`#sheet`) have
+Phones (≤ 700 px): the rail turns into a row of three at the top right (Show, Agenda, Look) next to the tree and search; `#dock` and the More sheet (`#sheet`) have
 buttons with `data-proxy="#id"` that press the button of the top bar they stand for, so there is one code path.
 `barState` and `renderBarSync` also mark the sheet's tiles and the dock's Sync button, a MutationObserver copies
 `disabled` (undo, redo), and `fitTarget` leaves room for the dock.
@@ -404,7 +410,7 @@ integrations: no client secrets in the page; services that need one use a person
 Notion and Todoist do), services with a public-client sign-in (PKCE) or a public key use an ID the host registers
 (Microsoft, Trello, Dropbox).
 The static pages in `site/` (`about.html`, `privacy.html`, `terms.html` and their `pages.css`) are added to the site by
-`files()` as they are; the Appearance menu links them (`#popfoot`, hidden on `file://` where they are not next to the page).
+`files()` as they are; the Look panel links them (`#popfoot`, hidden on `file://` where they are not next to the page).
 `tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest sign-in and that every link of the three pages works.
 
 ## Interactions
