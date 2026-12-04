@@ -28,20 +28,23 @@ async function check(page, name) {
     const tag = (w < 500 ? 'phone' : 'desktop') + ', ' + theme;
     await check(page, 'the app (' + tag + ')');
     const open = async (sel, name, how) => { await (how || (() => page.click(sel)))(); await page.waitForTimeout(150); await check(page, name + ' (' + tag + ')'); await page.keyboard.press('Escape'); await page.waitForTimeout(100); };
-    await open('#viewBtn', 'View menu');
+    await open('#showBtn', 'Show menu');
+    await open('#lookBtn', 'Appearance menu');
     if (w < 500) {
       await open('#moreBtn', 'More sheet');
       await open('#dockSync', 'Sync and send');
       continue;
     }
     await open('#sendBtn', 'Sync and send');
-    await open('#drive', 'Google Drive backup');
-    await open('#dropbox', 'Dropbox backup');
-    await open('#folder', 'Folder backup');
+    await open('#bkBtn', 'Backup menu');
+    await open('#treeMore', 'Tree menu');
+    await open('#appBtn', 'About menu');
+    for (const [id, name] of [['drive', 'Google Drive backup'], ['dropbox', 'Dropbox backup'], ['folder', 'Folder backup']])
+      await open(null, name, async () => { await page.click('#bkBtn'); await page.click('#' + id); });
     await open('#expBtn', 'Export');
-    await open('#tplBtn', 'Templates');
+    await open(null, 'Templates', async () => { await page.click('#treeMore'); await page.click('#tplBtn'); });
     await open('#agendaBtn', 'Agenda');
-    await open(null, 'Fonts', async () => { await page.click('#viewBtn'); await page.click('#fontBtn'); });
+    await open(null, 'Fonts', async () => { await page.click('#lookBtn'); await page.click('#fontBtn'); });
     await open(null, 'Node card', async () => { await page.dblclick('.node:not(.root) .txt'); });
     await open(null, 'Node toolbar', async () => { await page.click('.node:not(.root) .txt'); });
     await ctx.close();

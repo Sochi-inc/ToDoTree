@@ -28,11 +28,11 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
     });
   });
   await page.goto(require('url').pathToFileURL(indexPath).href);
-  await page.waitForSelector('#folder');
+  await page.waitForSelector('#folder', { state: 'attached' });
   const cls = () => page.getAttribute('#folder', 'class');
   const files = () => page.evaluate(() => window.__files);
 
-  await page.click('#folder');
+  await page.click('#bkBtn'); await page.click('#folder');
   log(await page.isDisabled('#f-now') && await page.isDisabled('#f-stop'), 'before choosing a folder: nothing to save or stop');
   await page.click('#f-choose');
   await page.waitForFunction(() => Object.keys(window.__files).length >= 1);
@@ -62,7 +62,7 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   log(true, 'the next click renews the permission and the pending copy is saved');
 
   // stop
-  await page.click('#folder'); await page.click('#f-stop'); await page.waitForFunction(() => document.querySelector('#f-now').disabled);
+  await page.click('#bkBtn'); await page.click('#folder'); await page.click('#f-stop'); await page.waitForFunction(() => document.querySelector('#f-now').disabled);
   const cfg = await page.evaluate(() => JSON.parse(localStorage.getItem('trees:folder')));
   log(!cfg.name && !cfg.last && await page.isDisabled('#f-now'), 'stop forgets the folder');
   const w1 = await page.evaluate(() => window.__writes);

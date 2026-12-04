@@ -85,7 +85,7 @@ async function run(seed) {
   // true if the node's grab point can really be clicked (not covered by bars, not off screen)
   const reachable = n => page.evaluate(({ x, y, id }) => { const e = document.elementFromPoint(x, y), nd = e && e.closest('.node'); return !!nd && nd.dataset.id === id; }, { ...grab(n), id: n.id });
   const select = async n => {
-    await page.mouse.click(1390, 790); await settle();      // click on empty space: hides the floating toolbar that could cover the node
+    await page.mouse.click(1390, 750); await settle();      // click on empty space: hides the floating toolbar that could cover the node
     const cur = (await visibleNodes()).find(x => x.id === n.id) || n;
     if (!(await reachable(cur))) return false;
     const g = grab(cur); await page.mouse.click(g.x, g.y); await settle(); return true;
@@ -129,7 +129,7 @@ async function run(seed) {
       const n = pick(await visibleNodes());
       if (!(await reachable(n))) return null;
       const g = grab(n);
-      await page.mouse.click(1390, 790); await settle();
+      await page.mouse.click(1390, 750); await settle();
       await page.mouse.dblclick(g.x, g.y); await settle();
       if (!(await page.isVisible('#card'))) return 'card not opened by double click on "' + n.t + '"';
       const did = [];
@@ -162,9 +162,9 @@ async function run(seed) {
     },
     async deleteTree() {
       if ((await page.evaluate(() => window.__trees.data.trees.length)) < 2) return null;
-      await page.click('#delTree'); return 'delete the current tree';
+      await page.click('#treeMore'); await page.click('#delTree'); return 'delete the current tree';
     },
-    async toggleAll() { await page.click('#viewBtn'); await page.click('#allTrees'); await page.keyboard.press('Escape'); return 'toggle "All trees"'; },
+    async toggleAll() { await page.click('#showBtn'); await page.click('#allTrees'); await page.keyboard.press('Escape'); return 'toggle "All trees"'; },
     async switchTree() {
       const values = await page.$$eval('#treeSel option', o => o.map(x => x.value)); if (values.length < 2) return null;
       await page.selectOption('#treeSel', pick(values)); return 'switch tree from the list';

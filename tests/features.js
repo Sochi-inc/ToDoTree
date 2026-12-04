@@ -31,7 +31,7 @@ function helpers(page) {
     for (const tr of window.__trees.data.trees) { const f = n => (n.text === t ? n : n.children.map(f).find(Boolean)); const r = f(tr.root); if (r) return JSON.parse(JSON.stringify(r)); }
     return null;
   }, text);
-  const clear = async () => { await page.mouse.click(1390, 790); await page.waitForTimeout(60); };
+  const clear = async () => { await page.mouse.click(1390, 750); await page.waitForTimeout(60); };
   const onScreen = n => n && n.x > 0 && n.y > 110 && n.x + n.w < 1400 && n.y + n.h < 740;
   const click = async (text, mods) => {
     let n = await find(text);
@@ -157,16 +157,16 @@ async function newPage(ctx, errors, tag) {
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
 
     // ---------- templates ----------
-    await h.select('Prototype'); await page.click('#tplBtn');
+    await h.select('Prototype'); await page.click('#treeMore'); await page.click('#tplBtn');
     await page.fill('#t-name', 'Prototype loop'); await page.click('#t-save');
     const tpl = await page.evaluate(() => window.__trees.data.templates);
     log(tpl.length === 1 && tpl[0].name === 'Prototype loop' && tpl[0].root.children.length === 2, 'a branch is saved as a template');
     await page.click('#t-close');
-    await h.select('Release'); await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("Insert")'); await page.waitForTimeout(250);
+    await h.select('Release'); await page.click('#treeMore'); await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("Insert")'); await page.waitForTimeout(250);
     const ins = (await h.model('Release')).children.find(c => c.text === 'Prototype');
     log(!!ins && ins.children.length === 2 && ins.children.every(c => !c.done), 'inserting a template adds a fresh copy under the selected node');
     const nTrees = await page.evaluate(() => window.__trees.data.trees.length);
-    await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("New tree")'); await page.waitForTimeout(300);
+    await page.click('#treeMore'); await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("New tree")'); await page.waitForTimeout(300);
     log(await page.evaluate(() => window.__trees.data.trees.length) === nTrees + 1, 'a template can start a new tree');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);

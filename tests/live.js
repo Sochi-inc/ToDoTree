@@ -55,7 +55,7 @@ const get = async (u, opt) => { const r = await fetch(u, { cache: 'no-store', ..
   await p.click('#sendBtn');
   log(await p.isVisible('#snd') && !(await p.isDisabled('#s-gtasks')) && !(await p.isDisabled('#s-mlink')), 'the Send dialog opens, with the Google and Microsoft sign-ins available');
   await p.keyboard.press('Escape');
-  await p.click('#dropbox');
+  await p.click('#bkBtn'); await p.click('#dropbox');
   log(!(await p.isDisabled('#x-connect')), 'the Dropbox dialog can sign in');
   await p.keyboard.press('Escape');
   await p.reload(); await settle(p);                             // now controlled by the service worker

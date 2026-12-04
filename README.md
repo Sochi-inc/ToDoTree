@@ -103,19 +103,28 @@ never mixes up the nodes.
 
 ## Look and fonts
 
-**View** (the sliders button next to search) holds the display options: *Open only*, *All trees*, *Numbers*, the
-font and the style. **Studio**, the default style, is warm and quiet: paper background, hairline cards in the colour of
-their branch and an ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and *Brutalist* are the others. The moon button
-switches light and dark.
+The top bar works like the title block of a drawing: each part has a small caption (*Tree*, *Find*, *Show*,
+*Appearance*, *Files*) over its controls, and the buttons say what is chosen now. **Show** picks what is on the page:
+*All trees*, *Open tasks only*, *Numbers*. **Appearance** holds the theme (light or dark), the style and the font.
+**Studio**, the default style, is warm and quiet: paper background, hairline cards in the colour of their branch and an
+ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and *Brutalist* are the others. Under **Files** are the backups
+(their state as dots), export and import; the **…** next to *New* has templates and *Delete this tree*. The logo opens
+the about, privacy and terms pages.
 
-**View → Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
+The status line at the bottom shows when the trees were saved, the main keys and the canvas tools: undo, redo, tidy
+up, fit. The card of a node and the agenda open as panels between the two.
+
+The app is set in IBM Plex Sans, with IBM Plex Mono for captions, keys and file types: both are built into the page
+(SIL Open Font License, see `fonts/OFL-IBM-Plex.txt`), so it looks the same on every system and offline.
+
+**Appearance → Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
 (over 2,000 free and open-source fonts) with search and kinds, each name drawn in its own font, and a preview. A font
 can be used for the whole app or for the nodes only. It is downloaded once (from jsDelivr) and kept in the browser,
-so it still works offline; **Use the system font** goes back and deletes it.
+so it still works offline; **Use the built-in font** goes back and deletes it.
 
 ## On a phone
 
-The top bar keeps the tree, search, View and Agenda; a dock at the bottom has undo, redo, tidy up, fit, Sync and
+The top bar keeps the tree, search, Show, Agenda and Appearance; a dock at the bottom has undo, redo, tidy up, fit, Sync and
 **More**, a sheet with the backups (with their state), export and import, templates, delete tree and the theme.
 
 ## Install it as an app
@@ -132,7 +141,7 @@ keep this one.
 
 ## Folder backup
 
-The **folder** button (under *Backup* in the top bar) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
+The **folder** backup (*Files → Backup* in the top bar) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
 OneDrive or Dropbox). It keeps a single file, `todotree-backup.json`, always the latest version,
 a few seconds after every change. In Chrome and Edge the browser writes the files itself; after a restart the button
 turns amber and the next click anywhere allows the folder again.
@@ -293,7 +302,7 @@ ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready 
 (`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
 set up Google and Microsoft sign-in (and a Trello API key) once so your users only press **Sign in**. No server and
 no secrets are needed. The site also publishes an about page, a privacy policy and terms of use (`site/`), linked
-from the View menu; Google asks for them before it verifies the app.
+from the logo's menu; Google asks for them before it verifies the app.
 
 ## Several trees on the same page
 
@@ -303,7 +312,7 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - Drag a tree's **root** to move the whole tree anywhere; trees push each other away like the nodes do.
 - Drag any node **onto a node of another tree** to move it there (undo with `Ctrl+Z`).
 - The "current" tree is the one you last worked in: **Delete** removes it, **Markdown** exports it.
-- Untick **View → All trees** to see one tree at a time (the list then switches between them). The choice is remembered.
+- Untick **Show → All trees** to see one tree at a time (the list then switches between them). The choice is remembered.
 
 ## Features
 

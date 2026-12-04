@@ -20,8 +20,10 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   // ---- layout ----
   const bar = await box('#bar');
   log(bar.r <= 390 && await page.evaluate(() => document.querySelector('#bar').scrollWidth <= document.querySelector('#bar').clientWidth + 1), 'the top bar fits the screen, nothing to scroll sideways');
-  log(await page.isVisible('#treeSel') && await page.isVisible('#search') && await page.isVisible('#viewBtn') && await page.isVisible('#agendaBtn'), 'it keeps the tree, search, View and Agenda');
-  log(!(await page.isVisible('#undo')) && !(await page.isVisible('#drive')) && !(await page.isVisible('#sendBtn')), 'the other buttons leave the top bar');
+  log(await page.isVisible('#treeSel') && await page.isVisible('#search') && await page.isVisible('#showBtn') && await page.isVisible('#lookBtn') && await page.isVisible('#agendaBtn'), 'it keeps the tree, search, Show, Appearance and Agenda');
+  log(!(await page.isVisible('#undo')) && !(await page.isVisible('#bkBtn')) && !(await page.isVisible('#sendBtn')) && !(await page.isVisible('#status')), 'the other buttons leave the top bar, the status line goes');
+  const small = await page.$$eval('#bar button, #bar select', bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height < 44; }).length);
+  log(small === 0, 'the controls of the top bar are 44 px tall');
   const dock = await box('#dock');
   log(await page.isVisible('#dock') && dock.b <= 844 && dock.b > 800 && dock.x >= 0 && dock.r <= 390, 'the dock sits at the bottom, inside the screen');
   for (const s of ['#dock .dbtn', '#sheet .tile']) {
@@ -63,9 +65,12 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   log(await page.evaluate(() => document.querySelector('#sheet [data-proxy="#drive"]').classList.contains('ok')), 'the backup tiles show the same state dot as the buttons they stand for');
 
   // ---- the View menu and the font picker fit a phone ----
-  await page.tap('#viewBtn');
-  const pop = await box('#viewPop');
-  log(pop.x >= 0 && pop.r <= 390 && pop.b <= 844, 'the View menu fits the screen');
+  for (const [btn, pop, name] of [['#showBtn', '#showPop', 'Show'], ['#lookBtn', '#lookPop', 'Appearance']]) {
+    await page.tap(btn);
+    const b = await box(pop);
+    log(await page.isVisible(pop) && b.x >= 0 && b.r <= 390 && b.b <= 844, 'the ' + name + ' menu fits the screen');
+    await page.keyboard.press('Escape');
+  }
   await page.keyboard.press('Escape');
   await page.tap('#search'); await page.keyboard.type('Design');
   log((await box('#search')).w > 120 && (await box('#bar')).r <= 390, 'search opens wide when tapped, inside the bar');

@@ -40,10 +40,10 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
 
   // ---- the default look and the entry in the View menu ----
   log(await page.evaluate(() => document.documentElement.dataset.style) === 'studio', 'a new start uses the Studio style');
-  await page.click('#viewBtn');
-  log(await page.textContent('#fontName') === 'System font', 'the View menu shows the font in use (the system font)');
+  await page.click('#lookBtn');
+  log(await page.textContent('#fontName') === 'IBM Plex Sans', 'the Appearance menu shows the font in use (the built-in IBM Plex Sans)');
   await page.click('#fontBtn');
-  log(await page.isVisible('#fontd') && await page.isHidden('#viewPop'), 'Font opens the font picker and closes the menu');
+  log(await page.isVisible('#fontd') && await page.isHidden('#lookPop'), 'Font opens the font picker and closes the menu');
   await page.waitForFunction(() => /All fonts/.test(document.querySelector('#fo-list').textContent));
   const featured = await page.$$eval('#fo-list .fopt', os => os.length);
   log(/Featured/.test(await page.textContent('#fo-list')) && featured >= 12 + 60 && /All fonts · 73/.test(await page.textContent('#fo-list')),
@@ -82,7 +82,7 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   log(await page.textContent('#fo-apply') === 'In use' && await page.isDisabled('#fo-apply') && /In use/.test(await page.textContent('.fopt[data-id=pacifico]')), 'the picker marks it as in use');
   await page.keyboard.press('Escape');
   log(await page.isHidden('#fontd'), 'Esc closes the picker');
-  await page.click('#viewBtn');
+  await page.click('#lookBtn');
   log(await page.textContent('#fontName') === 'Pacifico' && /Whole app/.test(await page.textContent('#fontSub')), 'the View menu shows it');
   await page.keyboard.press('Escape');
 
@@ -96,12 +96,12 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
 
   // ---- nodes only ----
   online = true;
-  await page.click('#viewBtn'); await page.click('#fontBtn');
+  await page.click('#lookBtn'); await page.click('#fontBtn');
   await page.click('#fo-scope [data-s=nodes]');
   log(!(await page.isDisabled('#fo-apply')), 'changing where it is used can be applied');
   await page.click('#fo-apply'); await page.waitForFunction(() => /on the nodes/.test(document.querySelector('#fo-status').textContent));
   await settle(page);
-  log(/^Pacifico/.test(await nodeFont()) && !/Pacifico/.test(await bodyFont()), '"Nodes only": the nodes use it, the rest of the app keeps the system font');
+  log(/^Pacifico/.test(await nodeFont()) && !/Pacifico/.test(await bodyFont()), '"Nodes only": the nodes use it, the rest of the app keeps the built-in font');
 
   // ---- a download that fails ----
   await page.fill('#fo-q', 'broken'); await page.waitForSelector('.fopt[data-id=broken-font]'); await page.click('.fopt[data-id=broken-font]');
@@ -109,19 +109,19 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   log(/Could not download Broken Font: the font server answered 404/.test(await status()) && await page.evaluate(() => window.__trees.data.font.id) === 'pacifico',
     'a font that cannot be downloaded is not used, and the dialog says why');
 
-  // ---- back to the system font ----
+  // ---- back to the built-in font ----
   await page.click('#fo-reset');
   await settle(page);
   const stored = () => page.evaluate(() => new Promise(res => { const r = indexedDB.open('todotree-fonts'); r.onsuccess = () => { const q = r.result.transaction('files').objectStore('files').getAllKeys(); q.onsuccess = () => { r.result.close(); res(q.result.length); }; }; }));
   let keys = -1; for (let i = 0; i < 20 && keys !== 0; i++) { keys = await stored(); if (keys) await page.waitForTimeout(100); }
-  log(await page.evaluate(() => window.__trees.data.font) === null && !/Pacifico/.test(await nodeFont()) && keys === 0 && /Back to the system font/.test(await status()),
-    'Use the system font goes back to it and deletes the stored files');
+  log(await page.evaluate(() => window.__trees.data.font) === null && !/Pacifico/.test(await nodeFont()) && keys === 0 && /Back to the built-in font/.test(await status()),
+    'Use the built-in font goes back to it and deletes the stored files');
   await page.keyboard.press('Escape');
 
   // ---- offline catalogue ----
   online = false;
   await page.reload(); await settle(page);
-  await page.click('#viewBtn'); await page.click('#fontBtn');
+  await page.click('#lookBtn'); await page.click('#fontBtn');
   await page.waitForFunction(() => /needs a connection/.test(document.querySelector('#fo-list').textContent));
   log(await page.$$eval('#fo-list .fopt', os => os.length) === 12, 'offline the full list needs a connection, the featured fonts are still listed');
   await page.click('.fopt[data-id=fraunces]'); await page.click('#fo-apply');

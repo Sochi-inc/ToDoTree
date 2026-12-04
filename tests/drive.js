@@ -78,7 +78,7 @@ window.google = { accounts: { oauth2: {
     const page = await browser.newPage({ viewport: { width: 1400, height: 800 } });
     page.on('pageerror', e => errors.push('pageerror(file): ' + e.message));
     await page.goto(require('url').pathToFileURL(indexPath).href); await page.waitForTimeout(300);
-    await page.click('#drive');
+    await page.click('#bkBtn'); await page.click('#drive');
     const info = await page.textContent('#d-info');
     log(await page.isVisible('#drv') && /file:\/\//.test(info) && await page.isDisabled('#d-connect'), 'file:// page: the dialog explains the limitation and Connect is disabled');
     await page.keyboard.press('Escape');
@@ -105,7 +105,7 @@ window.google = { accounts: { oauth2: {
   const backupJson = () => { const f = backupFile(); return f ? JSON.parse(f.content) : null; };
   const waitStatus = (re, t = 4000) => page.waitForFunction(r => new RegExp(r).test(document.querySelector('#d-status').textContent), re.source, { timeout: t });
 
-  await page.click('#drive');
+  await page.click('#bkBtn'); await page.click('#drive');
   log(!(await page.isDisabled('#d-connect')), 'https page: Connect is available');
   await page.fill('#d-cid', 'not-a-client-id'); await page.click('#d-connect');
   log(/valid OAuth client ID/.test(await status()), 'an invalid client ID is rejected');
@@ -158,7 +158,7 @@ window.google = { accounts: { oauth2: {
   fd.reject401 = 1;                                                   // the token is rejected again...
   await page.keyboard.press('Enter'); await page.keyboard.type('Blocked popup'); await page.keyboard.press('Enter');
   await page.waitForTimeout(1500);
-  await page.click('#drive'); await page.click('#d-now');             // ...and the browser blocks the sign-in window
+  await page.click('#bkBtn'); await page.click('#drive'); await page.click('#d-now');             // ...and the browser blocks the sign-in window
   await waitStatus(/blocked the Google sign-in window/);
   const blockedMsg = await status();
   log(/blocked the Google sign-in window/.test(blockedMsg), 'a blocked sign-in window produces a readable message (' + blockedMsg + ')');
@@ -166,12 +166,12 @@ window.google = { accounts: { oauth2: {
   await page.keyboard.press('Escape');
 
   // ---------- 5) restore ----------
-  await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
+  await page.click('#bkBtn'); await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
   const savedRoot = JSON.stringify(backupJson().trees[0].root);
   await page.click('#d-close');
   // damage the local copy: delete the first leaf of the first branch
   const before = await page.evaluate(() => { const A = window.__trees; const r = A.data.trees[0].root; r.children[0].children.shift(); A.render(); return JSON.stringify(r); });
-  await page.click('#drive'); await page.click('#d-restore');
+  await page.click('#bkBtn'); await page.click('#drive'); await page.click('#d-restore');
   await page.waitForFunction(() => !document.querySelector('#drv') || document.querySelector('#drv').hidden, null, { timeout: 4000 });
   const restored = await page.evaluate(() => JSON.stringify(window.__trees.data.trees[0].root));
   log(restored === savedRoot && restored !== before, 'restore replaces the local trees with the Drive backup');
@@ -180,7 +180,7 @@ window.google = { accounts: { oauth2: {
 
   // ---------- 6) offline ----------
   fd.offline = true;
-  await page.click('#drive'); await page.click('#d-now');
+  await page.click('#bkBtn'); await page.click('#drive'); await page.click('#d-now');
   await waitStatus(/no connection/);
   log((await btnClass()).includes('err'), 'no connection: error state shown, nothing crashes');
   fd.offline = false;
@@ -194,12 +194,12 @@ window.google = { accounts: { oauth2: {
   // ---------- 7b) several trees are backed up and restored together ----------
   await page.click('#newTree'); await page.waitForTimeout(300);
   await page.keyboard.type('Second tree'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
-  await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
+  await page.click('#bkBtn'); await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
   bj = backupJson();
   log(bj.trees.length === 2 && bj.trees.some(t => t.root.text === 'Second tree'), 'the backup contains every tree on the page');
   await page.click('#d-close');
   await page.evaluate(() => { const A = window.__trees; A.data.trees.pop(); A.data.current = A.data.trees[0].id; A.render(); });   // lose the second tree locally
-  await page.click('#drive'); await page.click('#d-restore');
+  await page.click('#bkBtn'); await page.click('#drive'); await page.click('#d-restore');
   await page.waitForFunction(() => document.querySelector('#drv').hidden, null, { timeout: 4000 });
   await page.waitForTimeout(500);
   const shownTexts = await page.$$eval('.node', ns => ns.map(n => n.querySelector('.txt').textContent));
@@ -210,7 +210,7 @@ window.google = { accounts: { oauth2: {
   await page.waitForTimeout(500);
   await page.reload(); await page.waitForTimeout(500);
   log(/ok|auth/.test(await btnClass() || ''), 'after a reload the connection settings are remembered');
-  await page.click('#drive');
+  await page.click('#bkBtn'); await page.click('#drive');
   log(await page.inputValue('#d-cid') === CLIENT_ID && await page.isChecked('#d-auto'), 'client ID and "automatic" setting are restored');
   await page.click('#d-disconnect');
   const cfg = await page.evaluate(() => JSON.parse(localStorage.getItem('trees:drive')));

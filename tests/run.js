@@ -210,7 +210,7 @@ const countOverlaps = ns => {
   await page.waitForTimeout(400);
   const opts = await page.$$eval('#treeSel option', o => o.map(x => x.textContent));
   log(opts.length === 2 && opts.includes('Order process'), 'new tree created: ' + opts.join(' | '));
-  await page.click('#theme');
+  await page.click('#lookBtn'); await page.click('#theme'); await page.keyboard.press('Escape');
   await page.click('#fit'); await page.waitForTimeout(600);
   await page.screenshot({ path: nodePath.join(os.tmpdir(), 'todotree-3-dark.png') });
 
@@ -248,7 +248,7 @@ const countOverlaps = ns => {
   await page.keyboard.press('Control+z'); await page.waitForTimeout(500);
 
   // "All trees" off: one tree at a time, chosen from the list
-  await page.click('#viewBtn'); await page.uncheck('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+  await page.click('#showBtn'); await page.uncheck('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
   await page.selectOption('#treeSel', { index: 0 }); await page.waitForTimeout(600);
   ns = await nodes();
   log(ns.some(n => n.t === 'Engineering') && !ns.some(n => n.t === 'Order process'), 'with "All trees" off only the current tree is shown (nodes=' + ns.length + ')');
@@ -338,7 +338,7 @@ const countOverlaps = ns => {
 
   // the choice "one tree / all trees" is remembered; with all trees on, every tree is on the page again
   log(!(await page.isChecked('#allTrees')), '"All trees" setting is remembered after a reload');
-  await page.click('#viewBtn'); await page.check('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
+  await page.click('#showBtn'); await page.check('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
   ns = await nodes();
   log(['Engineering', 'Order process', 'Project X', 'Returns handling'].every(t => ns.some(n => n.t === t)), 'all trees are back on the page (nodes=' + ns.length + ')');
   log(countOverlaps(ns) === 0, 'no overlaps with four trees on the page');
@@ -348,7 +348,7 @@ const countOverlaps = ns => {
   b = await box('Order process');
   await page.mouse.click(b.x + b.w * 0.62, b.y + b.h * 0.3); await page.waitForTimeout(200);
   page.once('dialog', d => d.accept());
-  await page.click('#delTree'); await page.waitForTimeout(600);
+  await page.click('#treeMore'); await page.click('#delTree'); await page.waitForTimeout(600);
   ns = await nodes();
   log(!ns.some(n => n.t === 'Order process') && ns.some(n => n.t === 'Engineering') && ns.some(n => n.t === 'Project X'), 'deleting a tree removes only that tree');
   await page.keyboard.press('Control+z'); await page.waitForTimeout(600);
