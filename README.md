@@ -10,7 +10,7 @@
 Build **process trees and to-do trees** visually: draggable cloud-shaped nodes, with the root at the top and
 the branches growing downwards. It is a single file, [`index.html`](index.html): open it with a double click in
 any browser. It works **offline** and sends nothing over the network, unless you turn on the optional
-[Google Drive backup](#google-drive-backup) or [send a tree to another app](#send-to-other-apps).
+[Google Drive](#google-drive-backup) or [Dropbox](#dropbox-backup) backup or [send a tree to another app](#send-to-other-apps).
 
 ## Usage
 
@@ -145,6 +145,16 @@ Good to know:
 - Disconnecting stops the backups and revokes the token; the backup stays on your Drive.
 - Everything else in the app keeps working offline; the Drive code only talks to Google after you connect it.
 
+## Dropbox backup
+
+The **Dropbox** button does the same with your Dropbox: `todotree-backup.json` in the app's own folder (*Apps*), the
+only folder the app can see, overwritten by each backup (Dropbox keeps the earlier versions), automatically after
+every change if you tick the box, and restored on request (undo with `Ctrl+Z`). Like Google, Dropbox sign-in needs a
+page served over https or `npm start`. If whoever hosts the copy has set it up, click **Dropbox → Sign in with
+Dropbox**; otherwise enter the app key of a Dropbox app of your own ([SELF-HOSTING.md](SELF-HOSTING.md)). Dropbox
+gives the app a token that keeps working, so automatic backups go on without signing in again; **Disconnect** revokes
+it, and the backup stays in your Dropbox.
+
 ## Send to other apps
 
 The **Send** button sends the selected branch (or the current tree, when nothing is selected) to another app.
@@ -270,7 +280,7 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - Multiple trees, undo/redo, search, "open only" filter, light/dark theme, five visual styles, touch support.
 - **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
   what gets selected.
-- **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
+- **Backup**: export to many formats and import from a file, or let the app back up to a folder, to Google Drive or to Dropbox.
 - **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
   or Slack.
 - **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub issues and
@@ -296,6 +306,9 @@ npm test
 - `tests/folder-server.js`: the same backup through the local server (the Firefox path), against the real `tools/serve.js`.
 - `tests/drive.js`: the Google Drive backup against a fake Google sign-in and a fake Drive (no credentials needed):
   connect, automatic backups, expired sign-in, restore, offline, disconnect.
+- `tests/dropbox.js`: the Dropbox backup against a fake Dropbox sign-in (PKCE, refresh tokens) and fake file endpoints
+  from an https origin and from `file://`: a refused sign-in, automatic backups, a renewed token, lost access and
+  Reconnect, restore and undo, no backup yet, disconnect.
 - `tests/send.js`: sending to Google Calendar against a fake sign-in and a fake Calendar: first send, sending again
   after changes, a deleted calendar, expired sign-in, disconnect.
 - `tests/gtasks.js`: two-way sync with a fake Google Tasks (ordered tasks and subtasks, pages of results): changes on

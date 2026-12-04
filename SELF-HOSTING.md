@@ -11,18 +11,18 @@ that talk to other services follow two rules:
    identifier still works: each user can enter their own in the dialogs.
 
 Without any of this, the app works fully offline: open `index.html` with a double click. Only the Google features
-(Drive backup, Google Tasks, Google Calendar) and Microsoft To Do need the page to be served over `http://localhost`
+(Drive backup, Google Tasks, Google Calendar), Microsoft To Do and the Dropbox backup need the page to be served over `http://localhost`
 or `https`.
 
 ## 1. Choose where it runs
 
-| Where | How | Google, Microsoft and Trello settings |
+| Where | How | Google, Microsoft, Trello and Dropbox settings |
 |---|---|---|
-| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… TRELLO_API_KEY=… npm start` |
-| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variables `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `TRELLO_API_KEY` |
-| Any static host | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… TRELLO_API_KEY=… npm run build`, then upload the `_site` folder | written in at build time |
+| Your computer only | `npm start` → <http://localhost:5173> | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… TRELLO_API_KEY=… DROPBOX_APP_KEY=… npm start` |
+| GitHub Pages (a fork) | the *Publish to GitHub Pages* workflow, see below | repository variables `GOOGLE_CLIENT_ID`, `MICROSOFT_CLIENT_ID`, `TRELLO_API_KEY`, `DROPBOX_APP_KEY` |
+| Any static host | `GOOGLE_CLIENT_ID=… MICROSOFT_CLIENT_ID=… TRELLO_API_KEY=… DROPBOX_APP_KEY=… npm run build`, then upload the `_site` folder | written in at build time |
 
-All three are optional and public (none is a secret): without one, each user enters their own in the dialogs.
+All four are optional and public (none is a secret): without one, each user enters their own in the dialogs.
 
 `npm run build` writes `index.html` plus the files that make it installable (`manifest.webmanifest`, `sw.js`,
 `icon.svg`). Every path is relative, so the site works at the root of a domain or under a sub-path.
@@ -32,7 +32,7 @@ All three are optional and public (none is a secret): without one, each user ent
 1. Fork the repository.
 2. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
 3. *Settings → Secrets and variables → Actions → Variables*: add `DEPLOY_PAGES` = `true` and, once you have it (step 2
-   below), `GOOGLE_CLIENT_ID` = your client ID, `MICROSOFT_CLIENT_ID` (step 3) and `TRELLO_API_KEY` (step 4).
+   below), `GOOGLE_CLIENT_ID` = your client ID, `MICROSOFT_CLIENT_ID` (step 3), `TRELLO_API_KEY` (step 4) and `DROPBOX_APP_KEY` (step 5).
 4. Push to `main` (or run the workflow by hand from the *Actions* tab). The app is published at
    `https://<owner>.github.io/<repository>/`.
 
@@ -123,10 +123,29 @@ it in Trello under *Settings → Applications*. Without `TRELLO_API_KEY`, the di
 Power-Up of their own, made with the same steps. Trello accepts calls from any web page, so this also works from a
 `file://` page.
 
+## 5. Dropbox app key (Dropbox backup)
+
+Do this once, with the Dropbox account that will own the app:
+
+1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps) → *Create app*: **Scoped access**,
+   **App folder** (the app then only sees its own folder, *Apps/<app name>*), and a name.
+2. *Permissions*: tick **files.content.write** and **files.content.read**, then *Submit*.
+3. *Settings → OAuth 2 → Redirect URIs*: add the exact address of your copy, with its path, for example
+   `https://<owner>.github.io/ToDoTree/` and `http://localhost:5173/`. The Dropbox dialog shows the address to use when
+   it has no host app key. Leave *Allow public clients (Implicit Grant & PKCE)* on: the page signs in with PKCE.
+4. Copy the **App key** (not the *App secret*, which the page never needs) into your copy: the `DROPBOX_APP_KEY`
+   repository variable, or the `DROPBOX_APP_KEY` environment variable for `npm start` / `npm run build`.
+
+A new app is in *development* status, which Dropbox limits to a small number of users; *Apply for production* on the
+same page lifts that limit. Users then press **Dropbox → Sign in with Dropbox**. Dropbox gives the page a refresh token that does not
+expire, so automatic backups keep working until the user presses **Disconnect** (or removes the app from their
+Dropbox settings). Without `DROPBOX_APP_KEY`, the dialog asks each user for the key of an app of their own, made with
+the same steps.
+
 ## Integrations with other services
 
 The same rules decide how each service connects. Google, webhooks, Notion, Todoist, Microsoft To Do, Trello, Asana,
-Linear, GitHub and Jira are available now; the others are planned:
+Linear, GitHub, Jira and Dropbox are available now:
 
 | Service | How users connect | What the host does |
 |---|---|---|
@@ -140,7 +159,7 @@ Linear, GitHub and Jira are available now; the others are planned:
 | Linear (two-way sync) | paste a personal API key | nothing |
 | GitHub issues (two-way sync) | paste a personal access token | nothing |
 | Jira Cloud (two-way sync) | enter the site ID, email and an API token with scopes | nothing |
-| Dropbox | sign in with the service | registers a public app ID with the service |
+| Dropbox (backup) | Sign in with Dropbox | registers a public app key (above) |
 
 Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
 keep a secret. Tokens and webhook URLs stay in the user's browser (`localStorage`) and go only to that service.

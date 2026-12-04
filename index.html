@@ -11,10 +11,12 @@
 <meta name="todotree-microsoft-client-id" content="">
 <!-- … and the API key of their Trello Power-Up, for Trello -->
 <meta name="todotree-trello-key" content="">
+<!-- … and the app key of their Dropbox app, for the Dropbox backup -->
+<meta name="todotree-dropbox-app-key" content="">
 <script>
-// The Microsoft sign-in window comes back to this page with the answer in its address: the page that opened the
+// The Microsoft and Dropbox sign-in windows come back to this page with the answer in its address: the page that opened the
 // window reads it there, so the app does not start in that window
-if (window.opener && /[?&]state=todotree-ms-/.test(location.search)) window.__todotreeSignIn = true;
+if (window.opener && /[?&]state=todotree-(ms|dbx)-/.test(location.search)) window.__todotreeSignIn = true;
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='104' fill='%23fafaf9'/%3E%3Cpath d='M256 170V250M176 250H336M176 250V300M336 250V300' fill='none' stroke='%2318181b' stroke-width='26' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='146' r='50' fill='%2318181b'/%3E%3Crect x='130' y='292' width='92' height='92' rx='22' fill='%2318181b'/%3E%3Crect x='290' y='292' width='92' height='92' rx='22' fill='%23f2545b'/%3E%3C/svg%3E">
 <style>
@@ -244,7 +246,7 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
   #agenda{top:auto!important;left:8px;right:8px;bottom:8px;width:auto;height:64vh}}
 
 /* ---------- Google Drive backup dialog ---------- */
-#drv,#fld,#exp,#tpl,#snd{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
+#drv,#dbxd,#fld,#exp,#tpl,#snd{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(8,12,24,.46);
   backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);padding:16px}
 .mbox{width:min(470px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--surface);color:var(--ink);
   border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:18px 20px 20px;user-select:text;-webkit-user-select:text;
@@ -267,11 +269,11 @@ input[type=search]{width:170px;padding-left:31px;background-repeat:no-repeat;bac
 .dstatus{font-size:12.5px;margin-top:10px;min-height:18px;color:var(--muted)}
 .dstatus.err{color:var(--danger)}
 .dstatus.ok{color:var(--ok)}
-#drive::after,#folder::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:2px;background:transparent}
-#drive.ok::after,#folder.ok::after{background:var(--ok)}
-#drive.auth::after,#folder.auth::after{background:var(--warn)}
-#drive.err::after,#folder.err::after{background:var(--danger)}
-#drive.busy::after,#folder.busy::after{background:var(--accent);animation:pulse 1s ease-in-out infinite}
+#drive::after,#dropbox::after,#folder::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:2px;background:transparent}
+#drive.ok::after,#dropbox.ok::after,#folder.ok::after{background:var(--ok)}
+#drive.auth::after,#dropbox.auth::after,#folder.auth::after{background:var(--warn)}
+#drive.err::after,#dropbox.err::after,#folder.err::after{background:var(--danger)}
+#drive.busy::after,#dropbox.busy::after,#folder.busy::after{background:var(--accent);animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.25}}
 
 /* ---------- Toast, hint, animations ---------- */
@@ -530,6 +532,7 @@ body.picking #stage{cursor:crosshair}
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8h18v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M2 4h20v4H2zM10 12h4"/></symbol>
   <symbol id="i-cloud"viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
@@ -569,6 +572,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
     <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
+    <button class="btn" id="dropbox" title="Back up to Dropbox"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg><span class="lbl">Dropbox</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
     <span id="saved" aria-live="polite">—</span>
@@ -671,6 +675,29 @@ body.picking #stage{cursor:crosshair}
       <button class="btn" id="d-restore">Restore from Drive…</button>
     </div>
     <div id="d-status" class="dstatus" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="dbxd" hidden>
+  <div class="mbox" role="dialog" aria-label="Dropbox backup">
+    <header><h3>Dropbox backup</h3><button class="btn" id="x-close" title="Close (Esc)" aria-label="Close">✕</button></header>
+    <p class="dnote" id="x-info"></p>
+    <div id="x-own">
+      <label class="dlab">App key
+        <input type="text" id="x-key" placeholder="abcd1234efgh567" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="dnote">The key of a Dropbox app of your own (scoped access, App folder, permissions files.content.write and files.content.read), with <code id="x-redir"></code> as redirect URI. See SELF-HOSTING.md for the steps.</div>
+    </div>
+    <div class="drow">
+      <button class="btn pri" id="x-connect">Connect</button>
+      <button class="btn" id="x-disconnect">Disconnect</button>
+    </div>
+    <label class="chkl dauto"><input type="checkbox" id="x-auto"> Back up automatically after every change</label>
+    <div class="drow">
+      <button class="btn" id="x-now">Back up now</button>
+      <button class="btn" id="x-restore">Restore from Dropbox…</button>
+    </div>
+    <div id="x-status" class="dstatus" aria-live="polite"></div>
   </div>
 </div>
 
@@ -1172,7 +1199,7 @@ function save() {
     if (!local && rev === data.rev) { storageOK = false; setSaved('⚠ Not saved: use the JSON backup', true); }
   });
   if (chan) try { chan.postMessage({ rev, tab: TAB }); } catch (e) { /* ignore */ }
-  driveScheduleBackup(); folderScheduleBackup(); hookAfterSave(); syncAfterSave();
+  driveScheduleBackup(); dbxScheduleBackup(); folderScheduleBackup(); hookAfterSave(); syncAfterSave();
 }
 
 // Replaces the data in memory with the newest stored copy. With keepUndo, Ctrl+Z brings back what was on screen.
@@ -2563,6 +2590,7 @@ document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, t = e.target;
   if (!fld.hidden) { if (e.key === 'Escape') closeFolder(); return; }
   if (!drv.hidden) { if (e.key === 'Escape') closeDrive(); return; }   // the Drive dialog is open: keys do not reach the tree
+  if (!dbxd.hidden) { if (e.key === 'Escape') closeDbx(); return; }
   if (!snd.hidden) { if (e.key === 'Escape') closeSend(); return; }
   if (!expDlg.hidden) { if (e.key === 'Escape') closeExport(); return; }
   if (!tplDlg.hidden) { if (e.key === 'Escape') closeTemplates(); return; }
@@ -3275,19 +3303,25 @@ async function driveRestore() {
     const text = await (await driveFetch('/drive/v3/files/' + f.id + '?alt=media')).text();
     let parsed; try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
     if (!parsed || !Array.isArray(parsed.trees) || !parsed.trees.length) throw new Error('The backup on Drive is not valid');
-    const cand = normalize(parsed);
-    if (!confirm('Replace all your trees with the backup stored on Google Drive' + (parsed.exported ? ' (' + fmtWhen(parsed.exported) + ')' : '') + '?\nYou can undo this with Ctrl+Z.')) { setDrive('', ''); return; }
-    finishEdit(true); commit();
-    data.trees = cand.trees; data.current = cand.current; data.focus = null;
-    if (Array.isArray(parsed.templates)) data.templates = cand.templates;
-    openTree(); scheduleSave();
-    const fitAll = fitTarget(); if (fitAll) animateView(fitAll);
+    if (!applyBackup(parsed, 'Google Drive')) { setDrive('', ''); return; }
     drive.cfg.hash = backupHash(); saveDriveCfg();
     setDrive('Restored from Google Drive', 'ok');
     closeDrive(); toast('Restored from Google Drive', 'Undo', undo);
   } catch (e) {
     setDrive(e.auth ? e.message : 'Restore failed: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err');
   } finally { drive.busy = false; renderDrive(); }
+}
+
+// Replaces every tree with a backup, once the user agrees (one undo step): false when they do not
+function applyBackup(parsed, where) {
+  const cand = normalize(parsed);
+  if (!confirm('Replace all your trees with the backup stored on ' + where + (parsed.exported ? ' (' + fmtWhen(parsed.exported) + ')' : '') + '?\nYou can undo this with Ctrl+Z.')) return false;
+  finishEdit(true); commit();
+  data.trees = cand.trees; data.current = cand.current; data.focus = null;
+  if (Array.isArray(parsed.templates)) data.templates = cand.templates;
+  openTree(); scheduleSave();
+  const fitAll = fitTarget(); if (fitAll) animateView(fitAll);
+  return true;
 }
 
 async function driveConnect() {
@@ -3334,13 +3368,214 @@ function bindDrive() {
   // (a browser only allows the small Google window to open in response to a click)
   document.addEventListener('pointerdown', () => {
     const c = drive.cfg;
-    if (!c.connected || !c.auto || drive.busy || tokenValid() || drive.tokenP || !drv.hidden) return;
+    if (!c.connected || !c.auto || drive.busy || tokenValid() || drive.tokenP || !drv.hidden || !dbxd.hidden) return;
     if (drive.state !== 'auth' && c.hash === backupHash()) return;
     if (Date.now() - drive.lastAuthTry < 60000) return;
     drive.lastAuthTry = Date.now(); driveBackup('gesture');
   }, true);
   renderDrive();
   if (drive.cfg.connected && drive.cfg.auto) driveScheduleBackup();
+}
+
+/* =====================================================================
+   DROPBOX BACKUP (optional)
+   Like the Google Drive backup: todotree-backup.json in the app's own folder of the user's Dropbox (Apps/<app name>),
+   overwritten by every backup (Dropbox keeps the earlier versions) and read back on request.
+   Sign-in: OAuth 2.0 with PKCE in a small window, no secret. Whoever hosts the copy registers a Dropbox app (scoped
+   access, "App folder", permissions files.content.write and files.content.read, the address of this page as redirect
+   URI) and writes its app key, which is public, into the page (meta tag, from DROPBOX_APP_KEY); without one each user
+   enters the key of an app of their own. Dropbox gives the page a refresh token that does not expire, so automatic
+   backups go on without opening the window again. The tokens and the settings are kept in localStorage
+   (trees:dropbox). The sign-in window comes back to this page with ?state=todotree-dbx-…: see the script in <head>.
+   ===================================================================== */
+const DBX_KEY = 'trees:dropbox', DBX_FILE = '/todotree-backup.json', DBX_STATE = 'todotree-dbx-';
+const DBX_AUTH = 'https://www.dropbox.com/oauth2/authorize', DBX_API = 'https://api.dropboxapi.com', DBX_CONTENT = 'https://content.dropboxapi.com/2/files/';
+const DBX_DELAY = typeof window.__DRIVE_DELAY_MS === 'number' ? window.__DRIVE_DELAY_MS : 8000;   // wait before an automatic backup
+const dbxKeyOk = s => /^[a-z0-9]{8,32}$/i.test(s);
+const HOST_DROPBOX_KEY = (() => { const m = document.querySelector('meta[name="todotree-dropbox-app-key"]'), v = m ? m.content.trim() : ''; return dbxKeyOk(v) ? v : ''; })();
+const dbxd = $('#dbxd');
+function loadDbxCfg() {
+  const d = { appKey: '', appFor: '', access: '', exp: 0, refresh: '', connected: false, auto: false, last: '', hash: '' };
+  try { Object.assign(d, JSON.parse(localStorage.getItem(DBX_KEY) || '{}')); } catch (e) { /* ignore */ }
+  if (HOST_DROPBOX_KEY) d.appKey = HOST_DROPBOX_KEY;
+  d.connected = !!d.connected && !!d.appKey && d.appFor === d.appKey; d.auto = !!d.auto;
+  return d;
+}
+const dbx = { cfg: loadDbxCfg(), busy: false, again: false, timer: 0, state: '', msg: '' };
+const saveDbxCfg = () => { try { localStorage.setItem(DBX_KEY, JSON.stringify(dbx.cfg)); } catch (e) { /* ignore */ } };
+const dbxApp = () => HOST_DROPBOX_KEY || dbx.cfg.appKey;
+const dbxSignedIn = () => { const c = dbx.cfg; return !!dbxApp() && c.appFor === dbxApp() && !!(c.refresh || c.access && c.exp > Date.now() + 60000); };
+const dbxAuthError = () => Object.assign(new Error('Sign in to Dropbox again to keep backing up'), { auth: true });
+
+async function dbxTokenCall(params) {
+  const res = await fetch(DBX_API + '/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: dbxApp(), ...params }) });
+  let o = {}; try { o = await res.json(); } catch (e) { /* empty */ }
+  if (!res.ok || !o.access_token) {
+    throw Object.assign(new Error('Dropbox did not sign you in' + (o.error_description ? ': ' + o.error_description : o.error ? ': ' + o.error : '')), { auth: res.status === 400 || res.status === 401 });
+  }
+  Object.assign(dbx.cfg, { access: o.access_token, exp: Date.now() + (o.expires_in || 14400) * 1000, appFor: dbxApp() });
+  if (o.refresh_token) dbx.cfg.refresh = o.refresh_token;        // a renewal keeps the one it has
+  saveDbxCfg();
+  return o.access_token;
+}
+// A valid access token, renewed with the refresh token (no window) when it ran out
+async function dbxToken() {
+  const c = dbx.cfg;
+  if (!dbxApp() || c.appFor !== dbxApp()) throw dbxAuthError();
+  if (c.access && c.exp > Date.now() + 60000) return c.access;
+  if (!c.refresh) throw dbxAuthError();
+  try { return await dbxTokenCall({ grant_type: 'refresh_token', refresh_token: c.refresh }); }
+  catch (e) { if (e.auth) { Object.assign(c, { access: '', refresh: '', exp: 0 }); saveDbxCfg(); throw dbxAuthError(); } throw e; }
+}
+// Inside a click (the window may only open there): signs in when there is no usable token
+async function dbxSignIn() {
+  if (dbxSignedIn()) return true;
+  const w = window.open('about:blank', 'todotree-dbx', 'popup,width=560,height=720');
+  if (!w) { setDbx('Allow pop-ups for this page: Dropbox signs you in in a small window', 'err'); return false; }
+  setDbx('Waiting for Dropbox…', '');
+  try {
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), state = DBX_STATE + uid() + uid();
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    w.location.href = DBX_AUTH + '?' + new URLSearchParams({ client_id: dbxApp(), response_type: 'code', redirect_uri: msRedirect(), state,
+      code_challenge: challenge, code_challenge_method: 'S256', token_access_type: 'offline' });
+    const q = await new Promise((ok, no) => {
+      const t = setInterval(() => {
+        let href = ''; try { href = w.location.href; } catch (e) { /* still at Dropbox */ }
+        if (href.startsWith(msRedirect()) && /[?&](code|error)=/.test(href)) { clearInterval(t); w.close(); ok(new URL(href).searchParams); }
+        else if (w.closed) { clearInterval(t); no(new Error('The Dropbox sign-in window was closed')); }
+      }, 100);
+    });
+    if (q.get('state') !== state) throw new Error('Dropbox answered another sign-in: try again');
+    if (q.get('error')) throw new Error('Dropbox did not sign you in: ' + (q.get('error_description') || q.get('error')).replace(/\+/g, ' '));
+    await dbxTokenCall({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: msRedirect(), code_verifier: verifier });
+    return true;
+  } catch (e) {
+    if (!w.closed) w.close();
+    setDbx(e instanceof TypeError ? 'Could not sign in: no connection' : e.message, 'auth');
+    return false;
+  }
+}
+// A call to Dropbox's content endpoints (upload, download): the arguments go in the Dropbox-API-Arg header
+async function dbxFiles(op, arg, body) {
+  for (let i = 0; ; i++) {
+    const res = await fetch(DBX_CONTENT + op, { method: 'POST', body,
+      headers: { Authorization: 'Bearer ' + await dbxToken(), 'Dropbox-API-Arg': JSON.stringify(arg), ...(body != null ? { 'Content-Type': 'application/octet-stream' } : {}) } });
+    if (res.status === 401 && i === 0) { dbx.cfg.access = ''; dbx.cfg.exp = 0; continue; }   // ended early: a new one, once
+    if (res.status === 401) throw dbxAuthError();
+    if ((res.status === 429 || res.status === 503) && i < 4) { await new Promise(r => setTimeout(r, Math.min(20, +res.headers.get('Retry-After') || 2) * 1000)); continue; }
+    if (!res.ok) {
+      const t = await res.text(); let why = t.trim(); try { why = JSON.parse(t).error_summary || why; } catch (e) { /* plain text */ }
+      throw Object.assign(new Error('Dropbox answered ' + res.status + (why ? ': ' + why.slice(0, 200) : '')), { status: res.status, summary: why });
+    }
+    return res;
+  }
+}
+
+function setDbx(msg, kind) { dbx.msg = msg || ''; dbx.state = kind || ''; renderDbx(); }
+function renderDbx() {
+  const c = dbx.cfg, b = $('#dropbox'), supported = driveSupported();
+  let st = '';
+  if (c.connected) st = dbx.busy ? 'busy' : dbx.state === 'err' ? 'err' : dbx.state === 'auth' || !dbxSignedIn() ? 'auth' : c.last ? 'ok' : '';
+  b.className = 'btn' + (st ? ' ' + st : '');
+  b.title = st === 'ok' ? 'Backed up to Dropbox at ' + fmtWhen(c.last) : st === 'auth' ? 'Dropbox: sign in again to keep backing up'
+    : st === 'err' ? 'Dropbox backup failed: ' + dbx.msg : st === 'busy' ? 'Talking to Dropbox…' : 'Back up to Dropbox';
+  if (dbxd.hidden) return;
+  $('#x-info').textContent = supported
+    ? 'Your trees are saved as ' + DBX_FILE.slice(1) + ' in the app\'s own folder of your Dropbox (Apps). The app cannot see your other files.'
+    : 'Dropbox sign-in does not work from a file:// page. Start the local server (npm start) and open http://localhost:5173, or host the page over https, then come back here.';
+  const k = $('#x-key'); if (document.activeElement !== k) k.value = c.appKey;
+  $('#x-own').hidden = !!HOST_DROPBOX_KEY;
+  $('#x-redir').textContent = msRedirect();
+  const idle = supported && !dbx.busy;
+  $('#x-connect').textContent = c.connected ? 'Reconnect' : HOST_DROPBOX_KEY ? 'Sign in with Dropbox' : 'Connect';
+  $('#x-connect').disabled = !idle;
+  $('#x-disconnect').disabled = !c.connected;
+  $('#x-auto').checked = c.auto; $('#x-auto').disabled = !c.connected;
+  $('#x-now').disabled = $('#x-restore').disabled = !(idle && c.connected);
+  const s = $('#x-status');
+  s.className = 'dstatus' + (dbx.state === 'err' || dbx.state === 'auth' ? ' err' : dbx.state === 'ok' ? ' ok' : '');
+  s.textContent = dbx.msg || (c.connected ? (c.last ? 'Connected. Last backup: ' + fmtWhen(c.last) : 'Connected. No backup yet.') : '');
+}
+
+// mode: 'auto' (after a change) or 'manual' (the user asked for it)
+async function dbxBackup(mode) {
+  const c = dbx.cfg; if (!c.connected) return;
+  if (dbx.busy) { dbx.again = true; return; }
+  const h = backupHash();
+  if (mode !== 'manual' && h === c.hash) return;                 // nothing changed since the last backup
+  dbx.busy = true; setDbx('Backing up…', '');
+  let retry = false;
+  try {
+    await dbxFiles('upload', { path: DBX_FILE, mode: 'overwrite', mute: true }, backupText());
+    c.last = new Date().toISOString(); c.hash = h; saveDbxCfg();
+    setDbx('Backed up ' + fmtWhen(c.last), 'ok');
+    if (mode === 'manual') toast('Backed up to Dropbox');
+  } catch (e) {
+    if (e.auth) setDbx(e.message, 'auth');
+    else { setDbx('Backup failed: ' + (e instanceof TypeError ? 'no connection' : e.message), 'err'); retry = true; }
+  } finally {
+    dbx.busy = false; renderDbx();
+    if (dbx.again) { dbx.again = false; dbxScheduleBackup(); }
+    else if (retry && c.auto) { clearTimeout(dbx.timer); dbx.timer = setTimeout(() => dbxBackup('auto'), 60000); }
+  }
+}
+// Called after every local save: backs up a few seconds after the last change
+function dbxScheduleBackup() {
+  const c = dbx.cfg; if (!c.connected || !c.auto) return;
+  clearTimeout(dbx.timer); dbx.timer = setTimeout(() => dbxBackup('auto'), DBX_DELAY);
+  renderDbx();
+}
+async function dbxRestore() {
+  if (dbx.busy) return;
+  if (!(await dbxSignIn())) return;                              // still inside the click
+  dbx.busy = true; setDbx('Reading the backup…', '');
+  try {
+    let text;
+    try { text = await (await dbxFiles('download', { path: DBX_FILE })).text(); }
+    catch (e) { if (e.status === 409 && /not_found/.test(e.summary || '')) { setDbx('There is no backup on Dropbox yet', 'err'); return; } throw e; }
+    let parsed; try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+    if (!parsed || !Array.isArray(parsed.trees) || !parsed.trees.length) throw new Error('The backup on Dropbox is not valid');
+    if (!applyBackup(parsed, 'Dropbox')) { setDbx('', ''); return; }
+    dbx.cfg.hash = backupHash(); saveDbxCfg();
+    setDbx('Restored from Dropbox', 'ok');
+    closeDbx(); toast('Restored from Dropbox', 'Undo', undo);
+  } catch (e) {
+    setDbx(e.auth ? e.message : 'Restore failed: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err');
+  } finally { dbx.busy = false; renderDbx(); }
+}
+async function dbxConnect() {
+  const key = HOST_DROPBOX_KEY || $('#x-key').value.trim();
+  if (!dbxKeyOk(key)) { setDbx('Enter the app key of your Dropbox app (letters and digits, from the App Console)', 'err'); return; }
+  if (key !== dbx.cfg.appKey) Object.assign(dbx.cfg, { appKey: key, access: '', refresh: '', exp: 0, connected: false });
+  saveDbxCfg();
+  if (dbx.busy || !(await dbxSignIn())) return;
+  dbx.cfg.connected = true; saveDbxCfg();
+  setDbx('Connected', 'ok');
+  dbxBackup('manual');
+}
+function dbxDisconnect() {
+  const tk = dbx.cfg.access;
+  if (tk) fetch(DBX_API + '/2/auth/token/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }).catch(() => {});   // the refresh token goes with it
+  clearTimeout(dbx.timer);
+  Object.assign(dbx.cfg, { access: '', refresh: '', exp: 0, connected: false, auto: false, last: '', hash: '' }); saveDbxCfg();
+  setDbx('Disconnected. Your backup stays in your Dropbox.', '');
+}
+function openDbx() { finishEdit(true); dbxd.hidden = false; renderDbx(); (HOST_DROPBOX_KEY ? $('#x-connect') : $('#x-key')).focus(); }
+function closeDbx() { dbxd.hidden = true; renderDbx(); }
+function bindDropbox() {
+  $('#dropbox').onclick = openDbx;
+  $('#x-close').onclick = closeDbx;
+  dbxd.addEventListener('pointerdown', e => { if (e.target === dbxd) closeDbx(); });
+  dbxd.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeDbx(); } });
+  $('#x-connect').onclick = dbxConnect;
+  $('#x-disconnect').onclick = dbxDisconnect;
+  $('#x-now').onclick = () => dbxBackup('manual');
+  $('#x-restore').onclick = dbxRestore;
+  $('#x-auto').onchange = e => { dbx.cfg.auto = e.target.checked; saveDbxCfg(); if (dbx.cfg.auto) dbxScheduleBackup(); renderDbx(); };
+  $('#x-key').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dbxConnect(); } });
+  window.addEventListener('online', () => dbxScheduleBackup());
+  renderDbx();
+  if (dbx.cfg.connected && dbx.cfg.auto) dbxScheduleBackup();
 }
 
 /* =====================================================================
@@ -6127,14 +6362,14 @@ function applyLook() { document.documentElement.dataset.theme = data.theme; docu
 
 function bindClipboard() {
   const usable = e => !(e.target.matches && e.target.matches('input,textarea,select,[contenteditable="true"]')) &&
-    !cardId && editing == null && fld.hidden && drv.hidden && snd.hidden && expDlg.hidden && tplDlg.hidden;
+    !cardId && editing == null && fld.hidden && drv.hidden && dbxd.hidden && snd.hidden && expDlg.hidden && tplDlg.hidden;
   document.addEventListener('copy', e => { if (usable(e) && !textSelected() && copySel(e.clipboardData, false)) { e.preventDefault(); clipEventAt = performance.now(); } });
   document.addEventListener('cut', e => { if (usable(e) && !textSelected() && copySel(e.clipboardData, true)) { e.preventDefault(); clipEventAt = performance.now(); } });
   document.addEventListener('paste', e => { if (usable(e) && pasteFrom(e.clipboardData)) { e.preventDefault(); clipEventAt = performance.now(); } });
 }
 
 function bindUI() {
-  buildSwatches(); bindCard(); bindDrive(); bindSend(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard();
+  buildSwatches(); bindCard(); bindDrive(); bindDropbox(); bindSend(); bindFolder(); bindExport(); bindTemplates(); bindAgenda(); bindClipboard();
   $('#crumbs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setFocus(b.dataset.id || null); });
   $('#k-theirs').onclick = () => adoptStored('Loaded the version from the other tab: Ctrl+Z brings yours back', true);
   $('#k-mine').onclick = () => {
