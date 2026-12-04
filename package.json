@@ -27,6 +27,7 @@
     "test:jira": "node tests/jira.js",
     "test:dropbox": "node tests/dropbox.js",
     "test:vault": "node tests/vault.js",
+    "test:things": "node tests/things.js",
     "test:site": "node tests/site.js",
     "test:folder": "node tests/folder.js",
     "test:folder-server": "node tests/folder-server.js",
