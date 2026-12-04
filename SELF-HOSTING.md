@@ -36,7 +36,14 @@ All four are optional and public (none is a secret): without one, each user ente
 4. Push to `main` (or run the workflow by hand from the *Actions* tab). The app is published at
    `https://<owner>.github.io/<repository>/`.
 
-The workflow does nothing in repositories without `DEPLOY_PAGES`, so forks never publish by accident.
+The *Publish to GitHub Pages* workflow waits for the *Test* workflow: it publishes a commit of `main` only once every
+test suite has passed on it (all of them on Chrome, the main ones on Firefox and WebKit). Then it opens the published
+copy in a real browser (`tests/live.js`): the page is the one just built, with your settings, the files of the web
+app are there, the app starts, the service worker takes over and the app still opens offline. You can run the same
+check against any copy: `LIVE_URL=https://<owner>.github.io/<repository>/ npm run test:live`.
+
+The workflow does nothing in repositories without `DEPLOY_PAGES`, so forks never publish by accident. On a public
+repository GitHub Actions minutes and Pages are free.
 
 ## 2. Google sign-in (Drive backup, Google Tasks, Google Calendar)
 

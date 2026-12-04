@@ -352,7 +352,10 @@ repository; `tools/site.js` fills it from `GOOGLE_CLIENT_ID` (`todotree-microsof
 `todotree-trello-key` from `TRELLO_API_KEY`, `todotree-dropbox-app-key` from `DROPBOX_APP_KEY`) and adds the manifest, service worker and icon (all with
 relative paths, so a sub-path such as GitHub Pages' `/<repo>/` works). `tools/serve.js` (`npm start`) and
 `tools/build.js` (`npm run build` → `_site/`) both use it; `.github/workflows/pages.yml` runs the build and publishes
-it when the repository variable `DEPLOY_PAGES` is `true`. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
+it when the repository variable `DEPLOY_PAGES` is `true`: on `workflow_run` of *Test* (a push to `main` that passed;
+it checks out `workflow_run.head_sha`, so it publishes the commit that was tested) or by hand, then its *live* job
+builds the same site again and runs `tests/live.js` with `LIVE_URL` (the Pages URL) and `EXPECT` (that build), which
+waits until the host serves exactly that `index.html` before checking the copy in Chrome. In the page, `HOST_GOOGLE_ID` is that client ID: when set,
 the Drive and Send dialogs hide their client ID field (`#d-own`, `#s-own`) and use it. Switching client ID resets
 what the old one could see (Drive folder and file ids, the Calendar mapping, see `setGoogleClient`). The rule for new
 integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as

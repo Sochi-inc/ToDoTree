@@ -1,6 +1,9 @@
 name: Publish to GitHub Pages
 
-# Publishes the app at https://<owner>.github.io/<repo>/ on every push to main.
+# Publishes the app at https://<owner>.github.io/<repo>/, then checks the published copy with a real browser.
+# It runs when the Test workflow has passed on main (every suite on Chrome, the main ones on Firefox and WebKit), and
+# publishes exactly the commit that was tested; it can also be started by hand (Actions → Run workflow), which
+# publishes the latest main.
 # Off unless the repository asks for it (Settings → Secrets and variables → Actions → Variables):
 #   DEPLOY_PAGES      = true
 #   GOOGLE_CLIENT_ID  = your OAuth client ID (optional: without it each user enters their own)
@@ -9,14 +12,14 @@ name: Publish to GitHub Pages
 #   DROPBOX_APP_KEY   = the app key of your Dropbox app (optional, for the Dropbox backup)
 # and Settings → Pages → Source = GitHub Actions. See SELF-HOSTING.md.
 on:
-  push:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -24,13 +27,28 @@ concurrency:
 
 jobs:
   deploy:
-    if: vars.DEPLOY_PAGES == 'true'
+    name: Publish
+    # after a Test run of a push to main that passed (not one of a pull request), or by hand
+    if: >-
+      vars.DEPLOY_PAGES == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
+      sha: ${{ steps.sha.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -47,3 +65,30 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  live:
+    name: Check the published copy
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
+      TRELLO_API_KEY: ${{ vars.TRELLO_API_KEY }}
+      DROPBOX_APP_KEY: ${{ vars.DROPBOX_APP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.deploy.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the same build as the published one: the check waits until the host serves exactly that page
+      - run: node tools/build.js _expected
+      # Uses the Chrome already installed on the runner (channel "chrome", see tests/browser.js)
+      - name: Open the published copy
+        env:
+          LIVE_URL: ${{ needs.deploy.outputs.url }}
+          EXPECT: _expected
+        run: node tests/live.js
