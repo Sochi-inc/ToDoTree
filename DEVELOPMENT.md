@@ -284,6 +284,21 @@ which allows negative positions; new issues get theirs when made. Moves set `par
 flushed before a group whose parent is still waiting; a mutation that fails marks its node failed, the others go
 through. Deletes are `issueDelete` (trash). `AUTHENTICATION_ERROR`/401 → `auth`, `RATELIMITED`/429 wait.
 `tests/linear.js` fakes the API by recognising the app's queries.
+GitHub adapter (REST, `Authorization: Bearer <personal access token>`, `svc.github` with the token and the
+repository chosen last): the link's `remote` is `owner/repo#number`, the issue made for the branch (or imported);
+`maxDepth` 7 under it (GitHub allows eight levels of issues), `fields` text, done (closed, any reason), note (body),
+tags (labels). Pull: the issue, then `GET …/sub_issues` level by level for issues whose `sub_issues_summary.total`
+is not 0, four at a time; rids are the issues' numeric ids (`sub_issue_id`), `R.github.info` keeps each one's API
+path (sub-issues may be in another repository of the owner) and labels that are no tag. GETs use `cache: 'no-cache'`:
+the browser revalidates with the ETag, and GitHub does not count a 304 against the rate limit. GitHub sorts labels,
+so tags equal to `base.r` as a set (in any case) are read back as `base.r`. Push goes one request at a time: new
+issues `POST …/issues` in the parent's repository, then `POST …/sub_issues` on the parent (if that fails, the new
+issue is closed as not planned and made again next time); labels by `cleanTag` name, listed once per repository,
+missing ones made; moves `POST …/sub_issues` with `replace_parent`; order with `PATCH …/sub_issues/priority`
+(`after_id` the previous sibling, or `before_id` the first one that stays) for the `trPlace()` keys. Deletes:
+`DELETE …/sub_issue` on the parent, then the issue and the open ones under it (except those still in the tree) are
+closed as `not_planned`. 401 and 403 without a rate limit → `auth`; 403/429 with `Retry-After` or no requests left
+wait up to a minute, three times. `tests/github.js` fakes the REST API with GitHub's rules.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the

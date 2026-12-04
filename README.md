@@ -210,6 +210,14 @@ either side shows up on the other, together with dates, repeats, notes, priority
   *Todo*), due dates, descriptions, priority (Urgent and High are High here) and labels are synced; repeats stay
   here. Issues Linear archives stay in the tree; a node deleted here goes to Linear's trash. Works from a `file://`
   page too.
+- **GitHub**: paste a personal access token (a [fine-grained one](https://github.com/settings/personal-access-tokens/new)
+  for your repositories with *Issues: read and write*, or a classic one with the `repo` scope), then **Choose a
+  repository…** and **Sync this branch here** (it makes an issue named after the branch) or **Import an issue…**.
+  Its children are the issue's sub-issues, and everything under them their sub-issues, as deep as GitHub allows
+  (eight levels: deeper nodes join their ancestor there). Titles, done state (closed), descriptions and labels are
+  synced; due dates, repeats and priority stay here. Sub-issues from other repositories of the same owner are synced
+  too. GitHub lets only admins delete issues, so a node deleted here is taken out of its parent there and closed as
+  *not planned*. Works from a `file://` page too.
 - **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
   repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
   an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
@@ -255,9 +263,9 @@ Every tree you create is shown **side by side on the same canvas**, so you can k
 - **Backup**: export to many formats and import from a file, or let the app back up to a folder or to Google Drive.
 - **Send to other apps**: Google Calendar, updated in place when you send again, and webhooks for Zapier, Make, n8n
   or Slack.
-- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana and Linear: tasks, structure,
-  done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority and tags; with Trello
-  labels; with Asana and Linear tags and priority).
+- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear and GitHub issues:
+  tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority and
+  tags; with Trello and GitHub labels; with Asana and Linear tags and priority; GitHub has no dates).
 
 ## Tests
 
@@ -295,6 +303,10 @@ npm test
   labels, batched mutations, pages, a rate limit) from a `file://` page: changes on either side and on both,
   canceled and archived issues, moves in and out of a parent, another team's issue, import, an archived or deleted
   project.
+- `tests/github.js`: two-way sync with a fake GitHub REST API (repositories, issues and sub-issues, labels, GitHub's
+  limits on depth and parents) from a `file://` page: changes on either side and on both, a branch deeper than eight
+  levels, sub-issues from another repository, deletes closed as not planned, a refused token, a rate limit, a
+  repository the token may not change, import, a deleted issue.
 - `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
   linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
   a deleted project, errors, stop.
