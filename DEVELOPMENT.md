@@ -299,6 +299,22 @@ missing ones made; moves `POST …/sub_issues` with `replace_parent`; order with
 `DELETE …/sub_issue` on the parent, then the issue and the open ones under it (except those still in the tree) are
 closed as `not_planned`. 401 and 403 without a rate limit → `auth`; 403/429 with `Retry-After` or no requests left
 wait up to a minute, three times. `tests/github.js` fakes the REST API with GitHub's rules.
+Jira adapter (Cloud REST API 2, so descriptions are plain text, through the gateway
+`https://api.atlassian.com/ex/jira/<cloudId>`: `*.atlassian.net` sends no CORS headers, the gateway answers any
+origin; Basic auth with the account's email and a scoped API token; `svc.jira` keeps site, cloud, email, token and
+the project chosen last). The link's `remote` is the epic's id; `maxDepth` 2 (issues of the epic, then sub-tasks),
+`fields` text, done, due, note, prio, tags. Pull: the epic, `POST /search/jql` with `parent = <epic> ORDER BY Rank`
+(pages by `nextPageToken`), then the sub-tasks with `parent in (…)`, ordered as in the parent's `subtasks`. Without
+a Rank field (a 400) the link gets `noRank` and orders by creation. Orders Jira cannot change (sub-tasks, and issues
+without Rank) are read back from `base.r.o`, new and moved ones last. Done = status category `done`; done and
+reopened pick a transition to the `done` (or `new`, else `indeterminate`) category. Priority: Highest/High → 3,
+Low/Lowest → 1, Medium → 0, or `base.r.prio` when that is 0 or 2; back 3 → High, 2 → Medium, 1 → Low, new issues
+without priority get the project default. Labels are tags; label sets equal to `base.r` are read back as it. Push:
+new issues `POST /issue` (Task, or the first standard type, with the epic as parent; the first sub-task type under
+an issue); a write refused for fields not on the screen goes again without them; moves on the same level change
+`parent`, a change of level makes the issue again (types cannot change to or from sub-task) and deletes the old one;
+order with `PUT /rest/agile/1.0/issue/rank` for the `trPlace()` keys; deletes `DELETE /issue?deleteSubtasks=true`,
+a 403 → `auth` with the missing permission. 401 → `auth`, 429/503 wait for `Retry-After`. `tests/jira.js`.
 
 ## Self-hosting
 See SELF-HOSTING.md for the user side. `<meta name="todotree-google-client-id">` in `index.html` is empty in the

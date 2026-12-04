@@ -567,7 +567,7 @@ body.picking #stage{cursor:crosshair}
     <button class="btn" id="expBtn" title="Export: JSON backup, Markdown, OPML, FreeMind, Mermaid, calendar, image"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span class="lbl">Export</span></button>
     <button class="btn" id="imp" title="Import a JSON backup, a Markdown list, an OPML outline or a FreeMind / Freeplane map"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg><span class="lbl">Import</span></button>
     <button class="btn" id="folder" title="Automatic backup to a folder on this computer"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg><span class="lbl">Folder</span></button>
-    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
+    <button class="btn" id="sendBtn" title="Keep a branch in sync with Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub, Jira, Notion or Todoist, or send it to Google Calendar or a webhook"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg><span class="lbl">Send</span></button>
     <button class="btn" id="drive" title="Back up to Google Drive"><svg class="ic" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Drive</span></button>
     <select id="styleSel" aria-label="Visual style" title="Visual style"><option value="glass">Glass</option><option value="minimal">Minimal</option><option value="bold">Bold</option><option value="blueprint">Blueprint</option><option value="brutal">Brutalist</option></select>
     <button class="btn" id="theme" title="Light / dark theme" aria-label="Change theme"><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg></button>
@@ -818,6 +818,34 @@ body.picking #stage{cursor:crosshair}
     <div class="drow" id="s-ghipick" hidden>
       <select id="s-ghissue" aria-label="GitHub issue"></select>
       <button class="btn pri" id="s-ghdo">Import</button>
+    </div>
+    <h4 class="dsec">Jira: two-way sync</h4>
+    <p class="dnote">The branch becomes a Jira epic kept in step both ways: the level under it becomes the epic's issues, the next one their sub-tasks, with summaries, done (through the workflow), due dates, descriptions, priority and labels. Make an <a href="https://id.atlassian.com/manage-profile/security/api-tokens" target="_blank" rel="noopener">API token with scopes</a> for Jira (read:jira-work, write:jira-work, read:jira-user) and enter it with your account's email and your site's ID.</p>
+    <label class="dlab">Jira site
+      <input type="text" id="s-jsite" placeholder="yourcompany.atlassian.net" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="dlab">Site ID
+      <input type="text" id="s-jcloud" placeholder="12345678-abcd-…" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="dlab">Email
+      <input type="email" id="s-jemail" placeholder="you@example.com" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="dlab">API token
+      <input type="password" id="s-jtok" placeholder="ATATT…" autocomplete="off" spellcheck="false">
+    </label>
+    <div class="drow">
+      <button class="btn" id="s-jgetid">Get the site ID…</button>
+      <button class="btn pri" id="s-jprojs">Choose a project…</button>
+      <button class="btn" id="s-jforget">Forget</button>
+    </div>
+    <div class="drow" id="s-jpick" hidden>
+      <select id="s-jproj" aria-label="Jira project"></select>
+      <button class="btn pri" id="s-jlink">Sync this branch here</button>
+      <button class="btn" id="s-jimport">Import an epic…</button>
+    </div>
+    <div class="drow" id="s-jipick" hidden>
+      <select id="s-jepic" aria-label="Jira epic"></select>
+      <button class="btn pri" id="s-jdo">Import</button>
     </div>
     <h4 class="dsec">Synced branches</h4>
     <div id="s-links"></div>
@@ -3440,7 +3468,7 @@ function sendDisconnect() {
   setSend('Disconnected. What you sent stays in Google; Google Tasks lists stop syncing until you sign in again.', '');
 }
 
-function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok', '#s-ghtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = $('#s-ghpick').hidden = $('#s-ghipick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
+function openSend() { finishEdit(true); send.msg = ''; for (const f of ['#s-hook', '#s-ntok', '#s-npage', '#s-ttok', '#s-mcid', '#s-rkey', '#s-rtok', '#s-atok', '#s-ltok', '#s-ghtok', '#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) delete $(f).dataset.draft; $('#s-tpick').hidden = $('#s-gpick').hidden = $('#s-mpick').hidden = $('#s-rpick').hidden = $('#s-apick').hidden = $('#s-lpick').hidden = $('#s-ghpick').hidden = $('#s-ghipick').hidden = $('#s-jpick').hidden = $('#s-jipick').hidden = true; snd.hidden = false; renderSend(); (HOST_GOOGLE_ID ? $('#s-gtasks') : $('#s-gcid')).focus(); }
 function closeSend() { snd.hidden = true; }
 function bindSend() {
   $('#sendBtn').onclick = openSend;
@@ -5253,6 +5281,279 @@ async function githubIssues() {
   finally { send.busy = false; renderSend(); }
 }
 
+/* ---------- Jira (Cloud REST API 2, through the Atlassian API gateway) ----------
+   An epic per synced branch, in a Jira project of the user's: the level under the branch becomes the epic's issues
+   (the project's "Task" type, or its first standard type), the next one their sub-tasks (maxDepth 2: deeper nodes
+   become sub-tasks of their ancestor there and keep their place here). An issue holds the summary, done (a status in
+   the "Done" category; done and reopened go through the workflow's transitions), the due date, the description
+   (= note), priority (Highest and High = High here, Low and Lowest = Low; Medium, Jira's default, is no priority
+   here) and labels (= tags). Repeats stay here. A field the project's screens do not allow is left out.
+   Order: the epic's issues by Rank (Jira Software's board order; set with the agile API on what is out of place);
+   sub-tasks keep the order they have there, since the API cannot change it, and so do issues of projects without
+   Rank. A node that changes level (an issue that becomes a sub-task, or the other way round) is made again in its new
+   place, since Jira's API cannot change an issue's type to or from a sub-task; a sub-task can move to another issue.
+   Deleted here: deleted there, with its sub-tasks (the account needs the "Delete issues" permission); deleted there:
+   deleted here.
+   Sign-in: an Atlassian API token with scopes (read:jira-work, write:jira-work, read:jira-user), with the account's
+   email, as Basic auth. Jira sites (*.atlassian.net) do not answer other web pages, but the API gateway
+   (api.atlassian.com/ex/jira/<site ID>) does, also from a file:// page; its tokens must have scopes. The site ID is on
+   https://<site>/_edge/tenant_info, which the dialog opens (the page cannot read it itself). Kept in trees:sync
+   (svc.jira: site, cloud, email, token). */
+const JIRA = 'https://api.atlassian.com/ex/jira/';
+const jrCfg = () => syncCfg.svc.jira || {};
+const jrCloudOk = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[\w-]*$/i.test(s);
+const jrCloudOf = s => { const m = /"cloudId"\s*:\s*"([^"]+)"/.exec(s); return (m ? m[1] : s).trim(); };   // the ID, or the whole tenant_info answer
+const jrSiteOf = s => { const h = String(s || '').trim().replace(/^https?:\/\//i, '').replace(/[/?#].*$/, '').toLowerCase(); return !h ? '' : h.includes('.') ? h : h + '.atlassian.net'; };
+const jrEmailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s), jrTokenOk = s => /^\S{20,400}$/.test(s);
+const jrB64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+async function jrReq(method, path, body) {
+  const c = jrCfg(), headers = { Authorization: 'Basic ' + jrB64((c.email || '') + ':' + (c.token || '')), Accept: 'application/json' };
+  if (body) headers['Content-Type'] = 'application/json';
+  for (let i = 0; ; i++) {
+    const res = await fetch(JIRA + encodeURIComponent(c.cloud || '') + path, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) });
+    if ((res.status === 429 || res.status === 503) && i < 4) { await new Promise(r => setTimeout(r, Math.min(30, +res.headers.get('Retry-After') || 2) * 1000)); continue; }
+    const t = await res.text();
+    let o = null; try { o = t ? JSON.parse(t) : null; } catch (e) { /* not JSON */ }
+    const errs = o && o.errors && typeof o.errors === 'object' ? o.errors : {};
+    const msg = String([...((o && o.errorMessages) || []), ...Object.values(errs), (o && o.message) || ''].filter(Boolean).join('; ') || t.trim()).slice(0, 240);
+    if (res.status === 401) throw Object.assign(new Error('Jira did not accept the email and API token' + (/scope/i.test(msg) ? ' (the token needs the scopes read:jira-work, write:jira-work and read:jira-user)' : ': check them, and that the token has scopes') + ''), { auth: true });
+    if (!res.ok) throw Object.assign(new Error('Jira answered ' + res.status + (msg ? ': ' + msg : '')), { status: res.status, fields: Object.keys(errs) });
+    return o;
+  }
+}
+const JR_FIELDS = ['summary', 'status', 'duedate', 'description', 'priority', 'labels', 'parent', 'subtasks', 'issuetype'];
+async function jrSearch(jql, fields) {                           // every issue the query finds (enhanced search, pages)
+  const out = []; let next;
+  do {
+    const r = await jrReq('POST', '/rest/api/2/search/jql', { jql, fields, maxResults: 100, ...(next ? { nextPageToken: next } : {}) });
+    out.push(...(r.issues || [])); next = r.nextPageToken && r.isLast !== true ? r.nextPageToken : null;
+  } while (next);
+  return out;
+}
+const jrPrioIn = name => /highest|high/i.test(name || '') ? 3 : /lowest|low/i.test(name || '') ? 1 : 0;   // Medium (the default) = none
+const jrPrioOut = p => ({ 3: 'High', 2: 'Medium', 1: 'Low' })[p] || 'Medium';
+async function jrTypes(project) {                                // the project's epic, standard and sub-task types
+  const p = await jrReq('GET', '/rest/api/2/project/' + encodeURIComponent(project));
+  const t = p.issueTypes || [], std = t.filter(x => !x.subtask && (x.hierarchyLevel || 0) === 0);
+  return { id: p.id, key: p.key, epic: t.find(x => x.hierarchyLevel === 1) || t.find(x => /^epic$/i.test(x.name)),
+    task: std.find(x => /^task$/i.test(x.name)) || std[0], sub: t.find(x => x.subtask) };
+}
+syncAdapters.jira = {
+  name: 'Jira', maxDepth: 2, fields: ['text', 'done', 'due', 'note', 'prio', 'tags'],
+  noToken: 'Enter your Jira site ID, email and API token (Send dialog) to sync',
+  token: () => { const c = jrCfg(); return c.cloud && c.email && c.token ? 'jira' : ''; },
+  async projects() {
+    const out = [];
+    for (let at = 0; at < 1000;) {
+      const r = await jrReq('GET', '/rest/api/2/project/search?maxResults=50&orderBy=name&startAt=' + at), v = r.values || [];
+      out.push(...v.map(p => ({ id: p.key, name: p.key + ' · ' + p.name })));
+      if (r.isLast !== false || !v.length) break;
+      at += v.length;
+    }
+    return out;
+  },
+  async epics(project) {                                         // open epics, the most recently changed first
+    const T = await jrTypes(project);
+    if (!T.epic) return [];
+    return (await jrReq('POST', '/rest/api/2/search/jql', { jql: 'project = "' + T.key + '" AND issuetype = ' + T.epic.id + ' AND statusCategory != Done ORDER BY updated DESC', fields: ['summary'], maxResults: 100 })).issues
+      .map(x => ({ id: x.id, title: x.fields.summary, name: x.key + ' ' + x.fields.summary }));
+  },
+  async create(project, name) {
+    const T = await jrTypes(project);
+    if (!T.epic) throw new Error('the project ' + project + ' has no epics');
+    return (await jrReq('POST', '/rest/api/2/issue', { fields: { project: { id: T.id }, issuetype: { id: T.epic.id }, summary: name } })).id;
+  },
+  async pull(link) {
+    let root;
+    try { root = await jrReq('GET', '/rest/api/2/issue/' + encodeURIComponent(link.remote) + '?fields=summary,project'); }
+    catch (e) { if (gone(e)) return { gone: 'the Jira epic was deleted' }; throw e; }
+    let kids;
+    if (!link.noRank) {
+      try { kids = await jrSearch('parent = ' + root.id + ' ORDER BY Rank ASC', JR_FIELDS); }
+      catch (e) { if (e.status !== 400) throw e; link.noRank = true; }   // no Rank field (Jira without Jira Software)
+    }
+    if (!kids) kids = await jrSearch('parent = ' + root.id + ' ORDER BY created ASC', JR_FIELDS);
+    const subs = [], withSubs = kids.filter(x => (x.fields.subtasks || []).length);
+    for (let i = 0; i < withSubs.length; i += 50) subs.push(...await jrSearch('parent in (' + withSubs.slice(i, i + 50).map(x => x.id).join(',') + ')', JR_FIELDS));
+    const byRid = new Map(Object.values(link.base).map(b => [b.rid, b])), tagSet = s => s.toLowerCase().split(' ').sort().join(' ');
+    const items = new Map(), info = new Map(), subOf = new Map(subs.map(x => [x.id, x]));
+    const add = (x, p, o, level, keepOrder) => {
+      const F = x.fields, b = byRid.get(x.id);
+      const f = { text: String(F.summary || '').replace(/\s+/g, ' ').trim() || 'Untitled', done: ((F.status || {}).statusCategory || {}).key === 'done',
+        due: F.duedate || '', rep: b ? b.r.rep || '' : '', note: String(F.description || '').replace(/\r\n?/g, '\n').trim(),
+        prio: F.priority ? jrPrioIn(F.priority.name) : b ? b.r.prio || 0 : 0, tags: (F.labels || []).map(cleanTag).filter(Boolean).join(' ') };
+      if (b && F.priority && /medium/i.test(F.priority.name) && [0, 2].includes(b.r.prio)) f.prio = b.r.prio;   // Medium: none or Medium here
+      if (b && b.r.tags != null && tagSet(b.r.tags) === tagSet(f.tags)) f.tags = b.r.tags;
+      // an order Jira cannot change: the one of the last sync, new and moved ones after
+      items.set(x.id, { p, o: keepOrder ? (b && b.r.o != null && (b.r.p ? (link.base[b.r.p] || {}).rid : '') === p ? b.r.o : 1e6 + o) : o, f });   // moved there: at the end
+      info.set(x.id, { key: x.key, level });
+    };
+    kids.forEach((x, i) => {
+      add(x, '', i + 1, 1, link.noRank);
+      (x.fields.subtasks || []).forEach((s, j) => { if (subOf.has(s.id)) add(subOf.get(s.id), x.id, j + 1, 2, true); });
+    });
+    return { items, title: String(root.fields.summary || '').replace(/\s+/g, ' ').trim() || 'Untitled', jira: { info, root: root.id, project: root.fields.project.id } };
+  },
+  async push(link, token, ops, ridOf, R) {
+    const X = R.jira, created = new Map(), rids = new Map(), failed = new Set(), old = [];
+    const rid = id => rids.get(id) || created.get(id) || ridOf(id);
+    let T = null; const types = async () => T || (T = await jrTypes(X.project));
+    const run = async (id, fn) => { try { await fn(); } catch (e) { if (e.auth) throw e; failed.add(id); } };   // tried again next time
+    const fieldsOf = f => {
+      const d = {};
+      if ('text' in f) d.summary = f.text;
+      if ('note' in f) d.description = f.note || null;
+      if ('due' in f) d.duedate = f.due || null;
+      if ('prio' in f) d.priority = { name: jrPrioOut(f.prio) };
+      if ('tags' in f) d.labels = f.tags ? f.tags.split(' ') : [];
+      return d;
+    };
+    // A write whose fields the project's screens do not all allow goes again without those
+    const write = async (method, path, fields) => {
+      try { return await jrReq(method, path, { fields }); }
+      catch (e) {
+        const drop = (e.fields || []).filter(k => k in fields && !['summary', 'project', 'issuetype', 'parent'].includes(k));
+        if (e.status !== 400 || !drop.length) throw e;
+        const rest = { ...fields }; drop.forEach(k => delete rest[k]);
+        if (method === 'PUT' && !Object.keys(rest).length) return null;
+        return jrReq(method, path, { fields: rest });
+      }
+    };
+    const transition = async (r, done) => {
+      const t = (await jrReq('GET', '/rest/api/2/issue/' + r + '/transitions')).transitions || [], cat = x => ((x.to || {}).statusCategory || {}).key;
+      const pick = done ? t.find(x => cat(x) === 'done') : t.find(x => cat(x) === 'new') || t.find(x => cat(x) === 'indeterminate');
+      if (!pick) throw new Error('no transition to ' + (done ? 'Done' : 'To Do'));
+      await jrReq('POST', '/rest/api/2/issue/' + r + '/transitions', { transition: { id: pick.id } });
+    };
+    const level = new Map([...X.info].map(([r, i]) => [r, i.level])), keys = new Map([...X.info].map(([r, i]) => [r, i.key]));
+    const make = async (p, f) => {                               // an issue of the epic, or a sub-task of p
+      const t = await types(), pr = p ? rid(p) : X.root;
+      if (!pr || p && level.get(pr) !== 1) throw new Error('its parent is not there');
+      const type = p ? t.sub : t.task;
+      if (!type) throw new Error('the project has no ' + (p ? 'sub-task' : 'standard') + ' issue type');
+      const d = fieldsOf(f);
+      for (const k in d) if (d[k] == null || Array.isArray(d[k]) && !d[k].length) delete d[k];
+      if (!f.prio) delete d.priority;                            // the project's default
+      const x = await write('POST', '/rest/api/2/issue', { ...d, project: { id: X.project }, issuetype: { id: type.id }, parent: { id: pr } });
+      level.set(x.id, p ? 2 : 1); keys.set(x.id, x.key);
+      if (f.done) await transition(x.id, true).catch(e => { if (e.auth) throw e; });   // reopened there next time, then fixed
+      return x.id;
+    };
+    const del = async r => {
+      try { await jrReq('DELETE', '/rest/api/2/issue/' + r + '?deleteSubtasks=true'); }
+      catch (e) {
+        if (gone(e)) return;
+        if (e.status === 403) throw Object.assign(new Error('Jira: this account may not delete issues in the project (it needs the "Delete issues" permission)'), { auth: true });
+        throw e;
+      }
+    };
+    if (ops.title != null) await run('', () => write('PUT', '/rest/api/2/issue/' + X.root, { summary: ops.title }));
+    const creates = new Map(ops.creates.map(c => [c.id, c])), moves = new Set(ops.moves.map(m => m.id));
+    const upd = new Map(ops.updates.map(u => [u.id, u.f]));
+    const done = new Map(ops.done.map(d => [d.id, d.done]));
+    const reorder = new Set(ops.orders.map(g => g.p));
+    for (const [p, ids] of ops.groups) {                         // parents first
+      const remade = !!p && rids.has(p), want = p ? 2 : 1;       // its parent was made again: what is under it follows
+      const away = new Set();
+      for (const id of ids) {
+        if (creates.has(id)) { await run(id, async () => created.set(id, await make(p, creates.get(id).f))); if (!created.has(id)) away.add(id); continue; }
+        const was = ridOf(id); if (!was) continue;
+        const f = upd.get(id) || {};
+        if (moves.has(id) || remade) {
+          if (level.get(was) !== want) {                         // another level: made again (the old one goes at the end)
+            await run(id, async () => { rids.set(id, await make(p, syncLocal(byId.get(id)))); old.push(was); });
+            if (!rids.has(id)) away.add(id);
+            continue;
+          }
+          const pr = p ? rid(p) : X.root;
+          let ok = false;
+          await run(id, async () => { if (!pr) throw new Error('its parent is not there'); await write('PUT', '/rest/api/2/issue/' + was, { ...fieldsOf(f), parent: { id: pr } }); ok = true; });
+          if (!ok) { away.add(id); continue; }
+        } else if (Object.keys(f).length) await run(id, () => write('PUT', '/rest/api/2/issue/' + was, fieldsOf(f)));
+        if (done.has(id)) await run(id, () => transition(was, done.get(id)));
+      }
+      // Order: issues of the epic by Rank, the longest run in order stays; sub-tasks cannot be ordered
+      if (p || link.noRank || !reorder.has(p)) continue;
+      const cur = id => { if (creates.has(id) || moves.has(id)) return null; const it = R.items.get(ridOf(id)); return it && it.p === '' ? it.o : null; };
+      const move = trPlace(ids, cur), key = j => !away.has(ids[j]) && keys.get(rid(ids[j]));
+      for (let i = 0; i < ids.length; i++) {
+        if (!move.has(ids[i]) || !key(i)) continue;
+        let after = '', before = '';
+        for (let j = i - 1; j >= 0 && !after; j--) after = key(j) || '';
+        for (let j = i + 1; j < ids.length && !after && !before; j++) if (!move.has(ids[j])) before = key(j) || '';
+        if (!after && !before) continue;
+        await run(ids[i], async () => {
+          const r = await jrReq('PUT', '/rest/agile/1.0/issue/rank', { issues: [key(i)], ...(after ? { rankAfterIssue: after } : { rankBeforeIssue: before }) });
+          if (r && (r.entries || []).some(x => x.errors && x.errors.length)) throw new Error('rank: ' + r.entries[0].errors[0]);
+        });
+      }
+    }
+    for (const r of old) await del(r);                           // what was made again: the old one
+    for (const id of ops.deletes) await run(id, () => del(ridOf(id)));
+    return { created, rids, failed };
+  }
+};
+function jiraSetCreds() {
+  const site = jrSiteOf($('#s-jsite').value), cloud = jrCloudOf($('#s-jcloud').value), email = $('#s-jemail').value.trim(), token = $('#s-jtok').value.trim();
+  if (cloud && !jrCloudOk(cloud)) { setSend('Paste the site ID (cloudId) from the page "Get the site ID…" opens: 36 letters, digits and dashes', 'err'); return false; }
+  if (email && !jrEmailOk(email)) { setSend('Enter the email of your Atlassian account', 'err'); return false; }
+  if (token && !jrTokenOk(token)) { setSend('Paste an Atlassian API token (with scopes): id.atlassian.com → Security → API tokens', 'err'); return false; }
+  syncCfg = loadSyncCfg(); syncCfg.svc.jira = { ...jrCfg(), site, cloud, email, token }; saveSyncCfg();
+  for (const f of ['#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) delete $(f).dataset.draft;
+  return true;
+}
+function jiraReady() {
+  if (!jiraSetCreds()) return false;
+  const c = jrCfg();
+  if (!c.cloud || !c.email || !c.token) { setSend('Enter your Jira site ID, the email of your Atlassian account and an API token first', 'err'); return false; }
+  return true;
+}
+function jiraGetSiteId() {                                       // Jira shows it on a page of the site
+  const site = jrSiteOf($('#s-jsite').value);
+  if (!site) { setSend('Enter your Jira site first (like yourcompany.atlassian.net)', 'err'); $('#s-jsite').focus(); return; }
+  jiraSetCreds();
+  window.open('https://' + site + '/_edge/tenant_info', '_blank', 'noopener');
+  setSend('Copy the cloudId Jira shows (or the whole line) into "Site ID"', '');
+  $('#s-jcloud').focus();
+}
+function jiraProject() {                                         // the chosen project, remembered for next time
+  const project = $('#s-jproj').value;
+  if (project) { syncCfg = loadSyncCfg(); syncCfg.svc.jira = { ...jrCfg(), project }; saveSyncCfg(); }
+  return project;
+}
+async function jiraProjects() {
+  if (send.busy || syncBusy || !jiraReady()) return;
+  send.busy = true; setSend('Reading your Jira projects…', '');
+  try {
+    const list = await syncAdapters.jira.projects(), s = $('#s-jproj');
+    s.textContent = '';
+    for (const p of list) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; s.append(o); }
+    if (list.some(p => p.id === jrCfg().project)) s.value = jrCfg().project;
+    $('#s-jpick').hidden = !list.length; $('#s-jipick').hidden = true;
+    setSend(list.length ? 'Choose a project: Sync this branch here makes an epic in it, Import turns one of its epics into a new tree' : 'This account sees no Jira project', list.length ? '' : 'err');
+    if (list.length) s.focus();
+  } catch (e) { setSend('Could not read the projects: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+async function jiraLink() {
+  if (send.busy || syncBusy || !jiraReady()) return;
+  const project = jiraProject(); if (!project) return;
+  await syncLinkBranch('jira', top => syncAdapters.jira.create(project, top.text),
+    top => 'Synced with Jira: the epic "' + top.text + '" in ' + project + ' now follows this branch, and the other way round');
+}
+async function jiraEpics() {
+  if (send.busy || syncBusy || !jiraReady()) return;
+  const project = jiraProject(); if (!project) return;
+  send.busy = true; setSend('Reading the epics of ' + project + '…', '');
+  try {
+    const linked = new Set(syncCfg.links.filter(l => l.svc === 'jira').map(l => l.remote));
+    const list = (await syncAdapters.jira.epics(project)).filter(x => !linked.has(x.id));
+    syncPicker('#s-jipick', '#s-jepic', list, 'epic');
+    for (const o of $('#s-jepic').options) o.dataset.title = list.find(x => x.id === o.value).title;
+  } catch (e) { setSend('Could not read the epics: ' + (e instanceof TypeError ? 'no connection' : e.message), e.auth ? 'auth' : 'err'); }
+  finally { send.busy = false; renderSend(); }
+}
+
 /* ---------- the sync part of the Send dialog ---------- */
 // Links the selected branch to a new container made by make(top) there, then syncs it
 async function syncLinkBranch(svc, make, okMsg) {
@@ -5331,6 +5632,11 @@ function renderSync() {
   if (document.activeElement !== ght && !ght.dataset.draft) ght.value = svcToken('github');
   $('#s-ghrepos').disabled = $('#s-ghlink').disabled = $('#s-ghimport').disabled = $('#s-ghdo').disabled = busy;
   $('#s-ghforget').disabled = busy || !svcToken('github');
+  for (const [f, k] of [['#s-jsite', 'site'], ['#s-jcloud', 'cloud'], ['#s-jemail', 'email'], ['#s-jtok', 'token']]) {
+    const el = $(f); if (document.activeElement !== el && !el.dataset.draft) el.value = jrCfg()[k] || '';
+  }
+  $('#s-jgetid').disabled = $('#s-jprojs').disabled = $('#s-jlink').disabled = $('#s-jimport').disabled = $('#s-jdo').disabled = busy;
+  $('#s-jforget').disabled = busy || !Object.keys(jrCfg()).length;
   $('#s-sauto').checked = syncCfg.auto;
   $('#s-syncnow').disabled = busy || !syncCfg.links.some(l => !l.broken);
   $('#s-syncnow').textContent = syncBusy ? 'Syncing…' : 'Sync now';
@@ -5428,6 +5734,22 @@ function bindSync() {
   };
   $('#s-ghtok').addEventListener('input', e => { e.target.dataset.draft = '1'; });
   $('#s-ghtok').addEventListener('change', () => { if (githubSetToken()) renderSend(); });
+  $('#s-jgetid').onclick = jiraGetSiteId;
+  $('#s-jprojs').onclick = jiraProjects;
+  $('#s-jlink').onclick = jiraLink;
+  $('#s-jimport').onclick = jiraEpics;
+  $('#s-jproj').onchange = () => { $('#s-jipick').hidden = true; };
+  $('#s-jdo').onclick = () => { const o = $('#s-jepic').selectedOptions[0]; $('#s-jipick').hidden = true; if (o) syncImport('jira', o.value, o.dataset.title, 'issue'); };
+  $('#s-jforget').onclick = () => {
+    syncCfg = loadSyncCfg(); delete syncCfg.svc.jira; saveSyncCfg();
+    for (const f of ['#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) delete $(f).dataset.draft;
+    $('#s-jpick').hidden = $('#s-jipick').hidden = true;
+    setSend('The Jira site, email and token were removed from this browser: its epics stop syncing until you enter them again.', '');
+  };
+  for (const f of ['#s-jsite', '#s-jcloud', '#s-jemail', '#s-jtok']) {
+    $(f).addEventListener('input', e => { e.target.dataset.draft = '1'; });
+    $(f).addEventListener('change', () => { if (jiraSetCreds()) renderSend(); });
+  }
   $('#s-aimport').onclick = asanaProjects;
   $('#s-ado').onclick = () => { const o = $('#s-aproj').selectedOptions[0]; $('#s-apick').hidden = true; if (o) syncImport('asana', o.value, o.textContent.replace(/^.* · /, ''), 'task'); };
   $('#s-aforget').onclick = () => {

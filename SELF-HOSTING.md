@@ -126,7 +126,7 @@ Power-Up of their own, made with the same steps. Trello accepts calls from any w
 ## Integrations with other services
 
 The same rules decide how each service connects. Google, webhooks, Notion, Todoist, Microsoft To Do, Trello, Asana,
-Linear and GitHub are available now; the others are planned:
+Linear, GitHub and Jira are available now; the others are planned:
 
 | Service | How users connect | What the host does |
 |---|---|---|
@@ -139,7 +139,7 @@ Linear and GitHub are available now; the others are planned:
 | Asana (two-way sync) | paste a personal access token | nothing |
 | Linear (two-way sync) | paste a personal API key | nothing |
 | GitHub issues (two-way sync) | paste a personal access token | nothing |
-| Jira | paste a personal token | nothing |
+| Jira Cloud (two-way sync) | enter the site ID, email and an API token with scopes | nothing |
 | Dropbox | sign in with the service | registers a public app ID with the service |
 
 Services whose sign-in needs a client *secret* use personal tokens instead, because a page without a server cannot
