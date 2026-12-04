@@ -4754,7 +4754,7 @@ const plural = (c, one) => c + ' ' + one + (c === 1 ? '' : 's');
 /* ---------- Sync and send: for each app, a sentence, a picture of the branch as it will look there, and what stays in step ---------- */
 // say: what the branch becomes; to: the levels, left (here) and right (there); view: how the app shows it; here: what only ToDoTree keeps
 const SVC_MAP = {
-  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags, deeper levels as subtasks of the first one' },
+  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags' },
   mstodo: { say: 'a <em>Microsoft To Do list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'step']], view: 'list', glyph: 'circle', depth: 2, steps: true, here: 'tags and levels below the steps' },
   todoist: { say: 'a <em>Todoist project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'sub-task']], view: 'list', glyph: 'circle', here: 'notes, priority, tags' },
   notion: { say: 'a <em>Notion page</em> of to-dos', to: [['branch', 'page'], ['node', 'to-do'], ['below', 'nested to-do']], view: 'list', glyph: 'square', page: true, here: 'dates, notes, priority' },
