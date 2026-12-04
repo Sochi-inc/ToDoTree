@@ -369,7 +369,9 @@ what the old one could see (Drive folder and file ids, the Calendar mapping, see
 integrations: no client secrets in the page; services that need one use a personal token pasted by the user (as
 Notion and Todoist do), services with a public-client sign-in (PKCE) or a public key use an ID the host registers
 (Microsoft, Trello, Dropbox).
-`tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest and sign-in.
+The static pages in `site/` (`about.html`, `privacy.html`, `terms.html` and their `pages.css`) are added to the site by
+`files()` as they are; the View menu links them (`#popfoot`, hidden on `file://` where they are not next to the page).
+`tests/site.js` builds the site, serves it under `/ToDoTree/` and checks the service worker, the manifest sign-in and that every link of the three pages works.
 
 ## Interactions
 Double click/tap: card · Tab: child · Enter: sibling · Space: done · Delete/Backspace: delete (a root takes its tree) ·

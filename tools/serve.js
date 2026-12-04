@@ -43,9 +43,9 @@ function writeAtomic(dir, name, text) {
 http.createServer((req, res) => {
   const p = new URL(req.url, 'http://localhost').pathname;
   const name = p === '/' ? 'index.html' : p.slice(1);
-  if (['index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg'].includes(name)) {
-    let all;      // read on every request, so edits to index.html show up after a reload
-    try { all = site.files(fs.readFileSync(FILE, 'utf8')); } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end(e.message); return; }
+  let all;        // read on every request, so edits to index.html and site/ show up after a reload
+  try { all = site.files(fs.readFileSync(FILE, 'utf8')); } catch (e) { res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end(e.message); return; }
+  if (Object.hasOwn(all, name)) {
     asset(res, ...all[name]);
   } else if (p === '/backup' || p === '/backup/dir') {
     if (!trusted(req)) return send(res, 403, { error: 'Forbidden' });

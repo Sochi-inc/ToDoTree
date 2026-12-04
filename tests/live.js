@@ -32,6 +32,11 @@ const get = async (u, opt) => { const r = await fetch(u, { cache: 'no-store', ..
     const r = await get(URL_ + f);
     log(r.status === 200 && type.test(r.type), f + ' is served (' + r.status + ', ' + r.type + ')');
   }
+  for (const f of ['about.html', 'privacy.html', 'terms.html']) {
+    const r = await get(URL_ + f);
+    log(r.status === 200 && /text\/html/.test(r.type) && r.body.includes('href="pages.css"'), f + ' is served (' + r.status + ')');
+  }
+  log(/Limited Use requirements/.test((await get(URL_ + 'privacy.html')).body), 'the privacy policy has the Google API Services User Data Policy statement');
   const man = JSON.parse((await get(URL_ + 'manifest.webmanifest')).body || '{}');
   log(man.start_url === './' && man.scope === './', 'the manifest works under the sub-path');
 

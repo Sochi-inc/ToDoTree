@@ -275,7 +275,8 @@ open: changes made elsewhere meanwhile come in the next time it opens. The links
 ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready workflow), on any static host
 (`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
 set up Google and Microsoft sign-in (and a Trello API key) once so your users only press **Sign in**. No server and
-no secrets are needed.
+no secrets are needed. The site also publishes an about page, a privacy policy and terms of use (`site/`), linked
+from the View menu; Google asks for them before it verifies the app.
 
 ## Several trees on the same page
 
@@ -380,6 +381,9 @@ runs the suites that do not depend on Chrome-only features.
 The tests also run on GitHub Actions on every push to `main` and on pull requests: every suite in Chrome, and the
 main scenario, the features and the fuzz test in WebKit (Safari's engine). Firefox is not run there; run it locally
 with `BROWSER=firefox`.
+
+What the suites cannot cover (the real sign-in windows and services) is in [MANUAL-CHECKS.md](MANUAL-CHECKS.md): a
+15-minute checklist to run by hand on the published copy.
 
 ## Development notes
 

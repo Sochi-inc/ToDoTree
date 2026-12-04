@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy policy — ToDoTree</title>
+<meta name="description" content="How ToDoTree handles your data: it stays in your browser unless you connect a service yourself.">
+<link rel="stylesheet" href="pages.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+<nav><a class="brand" href="about.html"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 170V250M176 250H336M176 250V300M336 250V300" fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="146" r="52" fill="currentColor"/><rect x="130" y="292" width="92" height="92" rx="22" fill="currentColor"/><rect x="290" y="292" width="92" height="92" rx="22" fill="#f2545b"/></svg>ToDoTree</a><a href="about.html">About</a><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms</a><a href="./">Open the app</a></nav>
+<h1>Privacy policy</h1>
+<p class="updated">Last updated: 4 December 2026</p>
+<p>ToDoTree is a web app that runs entirely in your browser. This policy explains what happens to your data. In short: <b>your trees stay on your device</b>, and they go to another service only when you connect that service yourself.</p>
+
+<h2>What ToDoTree stores, and where</h2>
+<ul>
+  <li>Your trees, templates and settings are saved in your browser (local storage and IndexedDB) on the device you use. They are not sent to the authors of ToDoTree.</li>
+  <li>There is no account, no sign-up, no analytics, no advertising and no tracking cookies.</li>
+  <li>The sign-in tokens and keys of the services you connect are saved in the same browser storage, so the app can keep working with them. They are never sent anywhere except to the service they belong to.</li>
+</ul>
+
+<h2>Services you choose to connect</h2>
+<p>Every connection is optional and starts only when you ask for it. ToDoTree then talks to the service directly from your browser; nothing passes through a server of ours.</p>
+<table>
+  <tr><th>Service</th><th>What is sent or read</th></tr>
+  <tr><td>Google Drive</td><td>One backup file of your trees, in a "ToDoTree" folder of your Drive (scope <code>drive.file</code>: only files the app created).</td></tr>
+  <tr><td>Google Tasks</td><td>The tasks of the branches you link, and the lists you choose to import (scope <code>tasks</code>).</td></tr>
+  <tr><td>Google Calendar</td><td>The open tasks with dates, as events of a "ToDoTree" calendar the app creates (scope <code>calendar.app.created</code>).</td></tr>
+  <tr><td>Microsoft To Do</td><td>The tasks of the branches you link, and the lists you choose to import (permission <code>Tasks.ReadWrite</code>).</td></tr>
+  <tr><td>Dropbox</td><td>One backup file in the app's own folder of your Dropbox.</td></tr>
+  <tr><td>Todoist, Notion, Trello, Asana, Linear, GitHub, Jira</td><td>The tasks of the branches you link, and what you choose to import, with the token you paste.</td></tr>
+  <tr><td>Webhooks (Zapier, Make, n8n, Slack…)</td><td>The branch you send, to the address you enter.</td></tr>
+  <tr><td>Things, Obsidian, Logseq</td><td>Handled on your device: a link that opens Things, or a Markdown file you pick.</td></tr>
+</table>
+<p>What these services do with the data is covered by their own privacy policies.</p>
+
+<h2>Google user data</h2>
+<p>ToDoTree uses Google user data only to provide the features you turn on, as listed above: backing up and restoring your trees in Drive, keeping linked branches in step with Google Tasks, and putting dated tasks in its own Google Calendar. It does not use Google user data for advertising, does not sell it, does not transfer it to anyone, and no person reads it.</p>
+<p>ToDoTree's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Hosting</h2>
+<p>This copy of ToDoTree is served by GitHub Pages. Like any web host, GitHub receives technical data such as your IP address when your browser loads the page; see the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>. Once loaded, the app also works offline from your browser's cache.</p>
+
+<h2>Removing your data</h2>
+<ul>
+  <li>In ToDoTree: <b>Disconnect</b>, <b>Sign out</b> or <b>Forget</b> in each service removes its token from your browser; clearing the site's data in your browser removes everything ToDoTree saved.</li>
+  <li>At the services: you can revoke ToDoTree's access at any time from your <a href="https://myaccount.google.com/permissions">Google account</a>, your <a href="https://account.live.com/consent/Manage">Microsoft account</a> or the <a href="https://www.dropbox.com/account/connected_apps">Dropbox connected apps</a>. Files and tasks the app created there stay yours to keep or delete.</li>
+</ul>
+
+<h2>Children</h2>
+<p>ToDoTree is not directed at children under 13 and does not knowingly collect data about anyone.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the new version is published on this page with a new date. Questions: open an issue in the <a href="https://github.com/Sochi-inc/ToDoTree/issues">ToDoTree repository</a>.</p>
+<footer><span>ToDoTree</span><a href="about.html">About</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="https://github.com/Sochi-inc/ToDoTree">Source code</a><a href="https://github.com/Sochi-inc/ToDoTree/issues">Contact</a></footer>
+</main>
+</body>
+</html>

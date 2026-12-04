@@ -79,10 +79,29 @@ In *Testing* only the test users can sign in. Switching the app to *In productio
 Google has **verified** it, users see a "Google hasn't verified this app" warning, and Google limits how many people
 can use the scopes it considers sensitive. The console shows, under *Data access*, which of your scopes are sensitive.
 
-Verification is free. Google asks for a home page and a privacy policy on a domain you own (a custom domain on
-GitHub Pages is the simplest way), and reviews how the app uses each scope; it can take from a few days to a few
-weeks. For the privacy policy, the facts about ToDoTree are short: the trees stay in the user's browser, the page has
-no server, and it sends data only to the user's own Google account, when the user asks for it.
+Verification is free and can take from a few days to a few weeks. What Google asks for, and what the site already
+has:
+
+| Google asks for | Where it is |
+|---|---|
+| A home page that describes the app and links the privacy policy | `about.html` (for example `https://<owner>.github.io/ToDoTree/about.html`) |
+| A privacy policy, with the *Limited Use* statement for Google user data | `privacy.html` |
+| Terms of service (optional) | `terms.html` |
+| Why each scope is needed | the table on `about.html`, and the scope table above |
+
+The three pages are in `site/` and are published with the app; edit them if your copy differs (another contact,
+other services). Then:
+
+1. **Verify the domain** in [Google Search Console](https://search.google.com/search-console). Google wants the
+   domain of the home page verified by you. On GitHub Pages the domain is `<owner>.github.io`, whose root is served
+   by a separate repository named `<owner>.github.io`: create it, add the verification file Search Console gives you
+   (`google….html`) and enable Pages on it; or give your copy a custom domain and verify that instead (a DNS record).
+2. In *Google Auth Platform → Branding*: the home page (`…/about.html`), the privacy policy (`…/privacy.html`), the
+   terms (`…/terms.html`) and under **Authorized domains** the verified domain.
+3. In *Audience* press **Publish app**, then in *Verification Center* start the verification. For the sensitive
+   scopes Google asks for a short video showing the sign-in (with the consent screen in English and the client ID
+   visible in the address bar) and each feature using its scope: Drive backup and restore, a branch synced with
+   Google Tasks, a branch sent to Google Calendar.
 
 ### Without a host client ID
 
