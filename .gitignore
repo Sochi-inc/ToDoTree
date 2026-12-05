@@ -1,10 +1,7 @@
 node_modules/
 
-# graphify: keep the generated graph, ignore local / machine-specific files
-graphify-out/cache/
-graphify-out/cost.json
-graphify-out/.graphify_python
-graphify-out/.graphify_root
+# generated code graphs stay on the machine that made them
+graphify-out/
 
 # folder chosen for the local-server backup
 .backup-dir.json

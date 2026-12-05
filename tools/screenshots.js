@@ -95,7 +95,7 @@ const select = async (p, text) => {
   const b = await p.evaluate(text => { const r = [...document.querySelectorAll('.node')].find(n => n.querySelector('.txt').textContent === text).getBoundingClientRect(); return { x: r.x + r.width * 0.7, y: r.y + r.height / 2 }; }, text);
   await p.mouse.click(b.x, b.y); await p.waitForTimeout(200);
 };
-const shot = async (p, name) => { await p.screenshot({ path: nodePath.join(OUT, name + '.png') }); console.log('wrote assets/screenshots/' + name + '.png'); };
+const shot = async (p, name) => { await p.screenshot({ path: nodePath.join(OUT, name + '.jpg'), type: 'jpeg', quality: 78 }); console.log('wrote assets/screenshots/' + name + '.jpg'); };   // JPEG: a fifth of the PNG's weight, the same on screen
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
