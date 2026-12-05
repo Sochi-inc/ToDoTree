@@ -119,9 +119,14 @@ it:
 - **Sync**: Sync and send, to keep branches in step with other apps.
 
 At the top are the tree's name (**+** starts a new one), search and the save state; undo, redo, tidy up and fit
-float at the bottom right. **Studio**, the default style, is warm and quiet: paper
-background, hairline cards in the colour of their branch and an ink root; *Glass*, *Minimal*, *Bold*, *Blueprint* and
-*Brutalist* are the others.
+float at the bottom right. **Studio**, the default style, is warm and quiet: paper background, an ink root, and nodes
+on one line (check, number, title, then dates, priority and counts in grey) with the colour of their branch on the
+left edge; *Glass*, *Minimal*, *Bold*, *Blueprint* and *Brutalist* are the others. A branch whose tasks have no
+sub-tasks lists them in a column under it, like a checklist, so even a wide plan stays readable.
+
+In **Sync and send** each app opens with a band in its colour: what the branch becomes there and one button (connect,
+then sync or send). Under it, a picture of your branch as that app will show it, what stays in step, what only
+ToDoTree keeps, and how your data is handled.
 
 The app is set in IBM Plex Sans (and IBM Plex Mono for file types and code), built into the page (SIL Open Font
 License, see `fonts/OFL-IBM-Plex.txt`), so it looks the same on every system and offline.

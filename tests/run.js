@@ -63,9 +63,8 @@ const countOverlaps = ns => {
   log(ns.length === 17 && ns.some(n => n.t === 'Schema review'), 'new child with Tab (nodes=' + ns.length + ')');
 
   // checkbox
-  const asm = ns.find(n => n.t === 'Assembly');
-  const kk = await page.evaluate(() => window.__trees.data.view.k);
-  await page.mouse.click(asm.x + 24 * kk, asm.y + 21 * kk);
+  await page.mouse.click(700, 650); await page.waitForTimeout(150);      // nothing selected: the node's toolbar is out of the way
+  await page.click('.node:has(.txt:text-is("Assembly")) .chk');
   await page.waitForTimeout(300);
   const doneAsm = await page.evaluate(() => { const r = window.__trees.data.trees[0].root; return r.children[2].children[1].done; });
   log(doneAsm === true, 'checkbox marks the node as done');
@@ -141,7 +140,7 @@ const countOverlaps = ns => {
   await page.waitForTimeout(700);
   ns = await nodes();
   const root1 = ns.find(n => n.t.startsWith('Process'));
-  log(Math.abs(root1.y - root0.y) < 1 && Math.abs(root1.x - root0.x) < 1, 'the root is not pushed away');
+  log(Math.abs(root1.y - root0.y) < 1 && Math.abs(root1.x - root0.x) < 1, 'the root is not pushed away (' + [root0.x, root0.y, root1.x, root1.y].map(Math.round).join(', ') + ')');
   ov = countOverlaps(ns);
   log(ov === 0 && ns.every(n => n.y >= root0.y - 1), 'drop at the ceiling: no overlaps and nothing above the ceiling');
   await page.keyboard.press('Control+z');

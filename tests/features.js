@@ -291,11 +291,12 @@ async function newPage(ctx, errors, tag) {
       await page.mouse.up(); await page.waitForTimeout(300);
       return lit;
     };
-    let lit = await pushUnder('Assembly', 'Gather needs', 40);
+    // the last task of a column: nothing else is under it
+    let lit = await pushUnder('Assembly', 'Define specifications', 40);
     log(!lit && await isRootText('Assembly'), 'close under a node, but not touching it: nothing happens');
-    lit = await pushUnder('Assembly', 'Gather needs', -4);
-    log(lit === 'Gather needs', 'pushing it up against the bottom of a node marks that node as the target');
-    log(!(await isRootText('Assembly')) && (await h.model('Gather needs')).children.some(c => c.text === 'Assembly'), 'released there, the free node becomes its child');
+    lit = await pushUnder('Assembly', 'Define specifications', -4);
+    log(lit === 'Define specifications', 'pushing it up against the bottom of a node marks that node as the target');
+    log(!(await isRootText('Assembly')) && (await h.model('Define specifications')).children.some(c => c.text === 'Assembly'), 'released there, the free node becomes its child');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
     log(await isRootText('Assembly'), 'undo frees it again');
 
@@ -386,6 +387,7 @@ async function newPage(ctx, errors, tag) {
     // tab B has a change of its own that is not saved yet when tab A saves again
     await b.evaluate(() => { const A = window.__trees; A.data.trees[0].root.children.push({ id: 'bnode', text: 'From tab B', done: false, collapsed: false, children: [] }); A.render(); });
     await ha.select('Delivery'); await a.keyboard.press('Tab'); await a.keyboard.type('Again from A'); await a.keyboard.press('Enter');
+    await a.waitForFunction(() => /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 15000 }).catch(() => {});   // A has written its last version
     await b.waitForSelector('#conflict:not([hidden])', { timeout: 15000 }).catch(() => {});
     log(await b.isVisible('#conflict'), 'a tab with unsaved changes asks instead of overwriting');
     await b.click('#k-mine');

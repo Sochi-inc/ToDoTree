@@ -20,8 +20,10 @@ sharing or syncing.
   versions are dropped by `normalize()`.
 - `index()` indexes every tree (`byId`, `parentOf`, `treeIdOf`, `rootIds`; `isRoot(id)`); `render()` lays out
   `shownTrees()` only. `layout()` places the trees left to right (`GAP_TREE`, a tree's width is the width of its root's
-  subtree); a root's own `dx/dy` moves its whole tree. Roots are the heaviest `rank` in `relax()`, so the bubbles also
-  keep trees apart. Nodes can be dragged between trees because `reparent()` works on the global maps.
+  subtree); a root's own `dx/dy` moves its whole tree. A branch whose children are all tasks without children
+  (`isStacked`, never a root) lists them in a column under it (`STACK_IN`, `STACK_GAP`, `STACK_TOP`; `stackedKids`),
+  and `drawLinks` draws those links as an elbow down a spine. Roots are locked (`FROZEN`) in `relax()`: they never
+  move, and the bubbles keep trees apart. Nodes can be dragged between trees because `reparent()` works on the global maps.
 - After using a checkbox or the tree list in the top bar or one of its menus the element is blurred, so shortcuts keep working.
 
 Node: `{ id, text, done, collapsed, children[], color?, dx?, dy?, prio? (1-3), due? ('YYYY-MM-DD'), start? ('YYYY-MM-DD'),

@@ -2503,8 +2503,14 @@ function render(opts = {}) {
 // Tree layout: the root is at the top, children are laid out below, centered under their parent.
 // Manual offsets (dx, dy) add up along the branch, so the subtree follows the node.
 // With several trees on the canvas they are placed side by side, in order; each root's own dx/dy moves its whole tree.
+// A branch whose children are all tasks without children of their own lists them in a column under it, like a
+// checklist, instead of spreading them side by side: the tree stays narrow and readable (roots always spread)
+const STACK_IN = 22, STACK_GAP = 8, STACK_TOP = 18;   // STACK_TOP: room for the fold button between a branch and its column
+const stackedKids = new Set();                             // ids drawn in a column under their parent
+const isStacked = n => !isRoot(n.id) && vkids(n).length > 0 && vkids(n).every(k => !vkids(k).length);
 function layout() {
   const size = new Map();
+  stackedKids.clear();
   for (const n of order) {
     const el = els.get(n.id);
     if (!el._sz || editing === n.id) el._sz = { w: el.offsetWidth, h: el.offsetHeight };     // cached unless it changed
@@ -2513,20 +2519,32 @@ function layout() {
   const sw = new Map();
   let cursor = 0;                                          // left edge of the next tree
   for (const root of shownRoots()) {
+    const bh = new Map();                                  // height of a node with its column
     (function f(n) {
       const ks = vkids(n); let w = size.get(n.id).w;
-      if (ks.length) { let sum = GAP_X * (ks.length - 1); ks.forEach(k => { sum += f(k); }); w = Math.max(w, sum); }
+      if (isStacked(n)) {
+        let h = size.get(n.id).h + STACK_TOP - STACK_GAP;
+        ks.forEach(k => { const s = size.get(k.id); w = Math.max(w, STACK_IN + s.w); h += STACK_GAP + s.h; sw.set(k.id, s.w); stackedKids.add(k.id); });
+        bh.set(n.id, h);
+      } else if (ks.length) { let sum = GAP_X * (ks.length - 1); ks.forEach(k => { sum += f(k); }); w = Math.max(w, sum); }
       sw.set(n.id, w); return w;
     })(root);
     const maxH = [];
-    (function g(n, d) { maxH[d] = Math.max(maxH[d] || 0, size.get(n.id).h); vkids(n).forEach(k => g(k, d + 1)); })(root, 0);
+    (function g(n, d) { maxH[d] = Math.max(maxH[d] || 0, bh.get(n.id) || size.get(n.id).h); if (!isStacked(n)) vkids(n).forEach(k => g(k, d + 1)); })(root, 0);
     const ys = [0];
     for (let d = 1; d < maxH.length; d++) ys[d] = ys[d - 1] + maxH[d - 1] + GAP_Y;
     (function p(n, left, d, ox, oy) {
       ox += n.dx || 0; oy += n.dy || 0;
-      const s = size.get(n.id), W = sw.get(n.id);
+      const s = size.get(n.id), W = sw.get(n.id), ks = vkids(n);
+      if (isStacked(n)) {                                    // the node, then its tasks in a column, indented
+        const x0 = left + (W - Math.max(s.w, ...ks.map(k => STACK_IN + size.get(k.id).w))) / 2;
+        tgt[n.id] = { x: x0 + ox, y: ys[d] + oy, w: s.w, h: s.h };
+        let y = ys[d] + s.h + STACK_TOP;
+        ks.forEach(k => { const z = size.get(k.id); tgt[k.id] = { x: x0 + STACK_IN + ox + (k.dx || 0), y: y + oy + (k.dy || 0), w: z.w, h: z.h }; y += z.h + STACK_GAP; });
+        return;
+      }
       tgt[n.id] = { x: left + W / 2 - s.w / 2 + ox, y: ys[d] + oy, w: s.w, h: s.h };
-      const ks = vkids(n); if (!ks.length) return;
+      if (!ks.length) return;
       let total = GAP_X * (ks.length - 1); ks.forEach(k => { total += sw.get(k.id); });
       let x = left + (W - total) / 2;
       ks.forEach(k => { p(k, x, d + 1, ox, oy); x += sw.get(k.id) + GAP_X; });
@@ -2536,7 +2554,7 @@ function layout() {
   for (const n of order) baseT[n.id] = { ...tgt[n.id] };   // position without repulsion (needed for dx/dy)
   // priority: fixed roots > manually placed nodes (dx/dy) > automatic nodes (which yield)
   const rank = {};
-  for (const n of order) rank[n.id] = isTop(n.id) ? 2 : (n.dx || n.dy) ? 1 : 0;
+  for (const n of order) rank[n.id] = isTop(n.id) ? FROZEN : (n.dx || n.dy) ? 1 : 0;   // roots never move, even when the push has to settle without priorities
   relax(tgt, order.map(n => n.id), rank);
 }
 
@@ -2677,9 +2695,14 @@ function drawLinks(changed) {
     const p = cur[pid], c = cur[n.id], pa = paths.get(n.id); if (!p || !c || !pa) continue;
     const col = colorOf.get(n.id);
     if (changed && !changed.has(n.id) && !changed.has(pid) && pa._col === col && pa.hasAttribute('d')) continue;
-    const x1 = p.x + p.w / 2, y1 = p.y + p.h, x2 = c.x + c.w / 2, y2 = c.y;
-    const dy = Math.max(28, Math.abs(y2 - y1) * 0.5);
-    pa.setAttribute('d', 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + (y1 + dy) + ' ' + x2 + ' ' + (y2 - dy) + ' ' + x2 + ' ' + y2);
+    const sx = p.x + 11, sy = c.y + c.h / 2;
+    if (stackedKids.has(n.id) && c.x > sx + 8 && sy > p.y + p.h + 6) {   // a task in a column: down the spine, then across
+      pa.setAttribute('d', 'M' + sx + ' ' + (p.y + p.h) + 'V' + (sy - 6) + 'Q' + sx + ' ' + sy + ' ' + (sx + 6) + ' ' + sy + 'H' + c.x);
+    } else {
+      const x1 = p.x + p.w / 2, y1 = p.y + p.h, x2 = c.x + c.w / 2, y2 = c.y;
+      const dy = Math.max(28, Math.abs(y2 - y1) * 0.5);
+      pa.setAttribute('d', 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + (y1 + dy) + ' ' + x2 + ' ' + (y2 - dy) + ' ' + x2 + ' ' + y2);
+    }
     if (pa._col !== col) { pa._col = col; pa.setAttribute('stroke', col); }
   }
 }
