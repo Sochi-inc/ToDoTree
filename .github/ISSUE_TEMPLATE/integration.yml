@@ -1,0 +1,42 @@
+name: New integration
+description: Ask for another app to sync with or send to
+labels: [integration]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: App or service
+      placeholder: TickTick, ClickUp, Apple Reminders…
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What should it do
+      options:
+        - Two-way sync (changes on either side come back)
+        - Send a branch (one way)
+        - Back up the trees
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: What the branch should become there
+      description: Which level becomes what (a project, a list, tasks, subtasks, a checklist…) and which fields matter (dates, priority, notes, tags…).
+      placeholder: The branch becomes a list, its children tasks, and the level under them subtasks.
+    validations:
+      required: true
+  - type: input
+    id: api
+    attributes:
+      label: Link to its API documentation
+      placeholder: https://…
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Can it work without a server
+      description: ToDoTree has no server, so the service has to accept calls from a web page (CORS) and a sign-in without a client secret (OAuth with PKCE) or a personal token.
+      options:
+        - label: Its API can be called from a web page, or I do not know
+        - label: I would like to help build it

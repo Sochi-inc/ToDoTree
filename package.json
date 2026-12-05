@@ -2,7 +2,7 @@
   "name": "todotree",
   "version": "1.0.0",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "Jacopo Garau",
   "contributors": [
     "Antonio Tangaro"

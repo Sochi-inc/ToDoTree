@@ -1,448 +1,437 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo.svg" width="110" alt="ToDoTree logo: a root node with two child nodes">
+    <img src="assets/logo.svg" width="96" alt="ToDoTree logo: a root node with two child nodes">
   </picture>
 </p>
 
 # ToDoTree
 
-Build **process trees and to-do trees** visually: draggable cloud-shaped nodes, with the root at the top and
-the branches growing downwards. It is a single file, [`index.html`](index.html): open it with a double click in
-any browser. It works **offline** and sends nothing over the network, unless you turn on the optional
-[Google Drive](#google-drive-backup) or [Dropbox](#dropbox-backup) backup or [send a tree to another app](#send-to-other-apps).
+[![Tests](https://github.com/Sochi-inc/ToDoTree/actions/workflows/test.yml/badge.svg)](https://github.com/Sochi-inc/ToDoTree/actions/workflows/test.yml)
+[![Published](https://github.com/Sochi-inc/ToDoTree/actions/workflows/pages.yml/badge.svg)](https://sochi-inc.github.io/ToDoTree/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2f4a7a.svg)](LICENSE)
+[![One file](https://img.shields.io/badge/one%20file-index.html-1c1917.svg)](index.html)
+[![Works offline](https://img.shields.io/badge/works-offline-3f7d58.svg)](#install-it-as-an-app)
+
+`ToDoTree` is a visual planner where every plan is a **tree**: the goal at the top, the steps branching below it,
+and the tasks at the leaves. It is a single HTML file with no server, no account and no build step: open it and
+start planning. Feature highlights:
+
+* Trees you can drag, fold and focus, laid out for you, with branches of tasks listed in tidy columns.
+* Every task can have dates, a repeat, a priority, tags, a checklist, notes and tasks it **waits for**.
+* An agenda across all your trees, with reminders.
+* **Two-way sync** with Todoist, Google Tasks, Microsoft To Do, Notion, Trello, Asana, Linear, GitHub, Jira,
+  Obsidian and Logseq, and **send** to Google Calendar, Things 3 or any webhook.
+* Backups to a folder, Google Drive or Dropbox; export to Markdown, OPML, mind maps, Mermaid, calendars and images,
+  with a preview of the file before it is made.
+* Six visual styles, light and dark, 2,000+ fonts, a phone layout, keyboard shortcuts for everything.
+* Private by design: your trees stay in your browser until **you** connect a service.
+
+You can think of `ToDoTree` as a little bit of a mind map, an outliner and a to-do list, in one canvas.
+
+<p align="center">
+  <a href="https://sochi-inc.github.io/ToDoTree/"><img src="assets/screenshots/hero.png" alt="ToDoTree: a website relaunch planned as a tree, with phases, columns of tasks, dates, priorities, dependencies and a second tree of recurring team tasks"></a>
+</p>
+
+<p align="center"><b><a href="https://sochi-inc.github.io/ToDoTree/">Open the app</a></b> · <a href="#usage">Usage</a> · <a href="#integrations">Integrations</a> · <a href="SELF-HOSTING.md">Host your own copy</a></p>
+
+## Table of Contents
+
+* [Usage](#usage)
+  - [Keyboard and mouse](#keyboard-and-mouse)
+  - [The node card](#the-node-card)
+* [Installation](#installation)
+  - [Use the published copy](#use-the-published-copy)
+  - [Open the file](#open-the-file)
+  - [Run it on your computer](#run-it-on-your-computer)
+  - [Install it as an app](#install-it-as-an-app)
+* [Gallery](#gallery)
+* [Documentation](#documentation)
+  - [Trees, branches and columns](#trees-branches-and-columns)
+  - [Dependencies](#dependencies)
+  - [Focus](#focus)
+  - [Copy, paste and templates](#copy-paste-and-templates)
+  - [Agenda and reminders](#agenda-and-reminders)
+  - [Show, Look and Font](#show-look-and-font)
+  - [Export and import](#export-and-import)
+  - [Backups](#backups)
+  - [On a phone](#on-a-phone)
+  - [Several tabs](#several-tabs)
+* [Integrations](#integrations)
+  - [Two-way sync](#two-way-sync)
+  - [Send](#send)
+  - [How syncing works](#how-syncing-works)
+* [Privacy](#privacy)
+* [Host your own copy](#host-your-own-copy)
+* [Development](#development)
+  - [Tests](#tests)
+* [Rules for contributing](#rules-for-contributing)
+* [Security policy](#security-policy)
+* [Comparisons against similar programs](#comparisons-against-similar-programs)
+* [Questions you might have](#questions-you-might-have)
+* [License](#license)
 
 ## Usage
 
-Open `index.html` in your browser. Your data stays in the browser and is saved automatically (in `localStorage`, with a
-copy in IndexedDB that takes over when `localStorage` is full).
+Open the app, click a node and start typing. Your data is saved automatically in the browser (in `localStorage`,
+with a copy in IndexedDB that takes over when `localStorage` is full).
+
+The column on the left holds every part of the app, each with an icon and its name, and its panels open beside it:
+
+| | Panel | What it holds |
+| --- | --- | --- |
+| 🌳 | **Trees** | every tree with its progress, *Templates*, *Delete this tree* |
+| 👁 | **Show** | one tree or all of them side by side, *Open tasks only*, *Numbers* |
+| 📅 | **Agenda** | what is late, due today and coming up, across all trees |
+| ◐ | **Look** | light or dark, and the style (point at one to try it) |
+| A | **Font** | the font picker |
+| ⤓ | **Files** | the save state, the backups, export and import |
+| ⟳ | **Sync** | Sync and send, to keep branches in step with other apps |
+
+At the top are the tree's name (**+** starts a new one), search and the save state; undo, redo, tidy up and fit
+float at the bottom right.
+
+### Keyboard and mouse
 
 | Action | How |
 | --- | --- |
-| Open the node **card** (title, dates, checklist, tags, notes…) | double click / double tap, `F2`, or the **Details** button |
+| Open the node **card** (title, dates, checklist, tags, notes…) | double click / double tap, `F2`, or **Details** |
 | Close the card | `Esc`, **Close**, `Enter` in the title, or click elsewhere |
 | New child / sibling | `Tab` / `Enter` |
-| Mark as done | `Space` (on a parent it sets every leaf below it) |
-| Delete | `Delete` / `Backspace` (on a root or a free node it removes its whole tree); `Ctrl+Z` brings it back |
-| Select several nodes | `Shift+click` (or `Ctrl`/`Cmd+click`); `Delete`, `Space`, color and priority apply to all of them |
+| Mark as done | `Space` (on a parent it sets every task below it) |
+| Delete | `Delete` / `Backspace` (on a root it removes its tree); `Ctrl+Z` brings it back |
+| Select several nodes | `Shift+click` (or `Ctrl`/`Cmd+click`); delete, done, colour and priority apply to all |
 | Copy / cut / paste a branch | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` (pastes under the selected node) |
 | Duplicate a branch | `Ctrl+D` |
-| Focus on a branch | `F` (again on the focused node: one level up) · `Shift+F` shows everything |
-| A node waits for another | **Wait for…** in the toolbar (or in the card), then click the node that must be done first |
+| Focus on a branch | `F` (again: one level up) · `Shift+F` shows everything |
+| A task waits for another | **Wait for…** in the toolbar or the card, then click the task that comes first |
 | Move between nodes | arrow keys |
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Search | `Ctrl+F` |
-| Attach under another node | drag a node **under** another one and push it against its bottom edge (that node gets a dashed outline); it works for free nodes and whole trees too. Dropping a node right **onto** another one also works |
-| Detach (make it a free node) | `D` or **Detach** in the toolbar: the branch leaves its hierarchy and becomes a tree of its own, where it is |
-| Free position | drag a node into empty space (passing a sibling reorders it) |
-| Move without the grid | hold `Alt` while dragging |
-| Reset manual moves | **Tidy up** button |
+| Attach under another node | drag it **under** a node and push it against its bottom edge (the target gets a dashed outline), or drop it right **onto** a node |
+| Detach (make it a tree of its own) | `D` or **Detach** in the toolbar |
+| Free position | drag a node into empty space (passing a sibling reorders it); hold `Alt` to move without the grid |
+| Reset manual moves | **Tidy up** |
 | Pan / zoom | drag the background / wheel or pinch |
 
 ### The node card
 
-Double click a node to open a card where you can set, for every node:
+Double click a node to open its card. Every node can have:
 
-- **Title** and **done** state;
-- **Priority** (low, medium, high);
-- **Dates**: start and due date, with the shortcuts *Today / Tomorrow / In 1 week*;
-- **Repeat** (every day, week or month): when you mark the node as done, the due date moves to the next cycle
-  and the checklist starts over;
-- **Color**;
-- **Checklist** of tickable items (`Enter` adds an item; pasting several lines creates several items);
-- **Tags** (searchable from the search box);
-- **Waits for**: the nodes that must be done first (see [Dependencies](#dependencies));
-- multi-line **Notes**.
+- a **title** and a **done** state;
+- a **priority** (low, medium, high) and a **colour**;
+- **dates**: start and due, with *Today / Tomorrow / In 1 week*;
+- a **repeat** (every day, week or month): marking it done moves the due date to the next cycle and resets the
+  checklist;
+- a **checklist** (`Enter` adds an item; pasting several lines adds several);
+- **tags**, found by search;
+- the tasks it **waits for** (see [Dependencies](#dependencies));
+- multi-line **notes**.
 
-The node shows a summary (priority, dates, `☑ 2/5`, tags, note). Everything you change in a card is undone with a
-single `Ctrl+Z`. The Markdown export includes dates, priority, tags, notes and the checklist.
+The node shows a summary in grey after its title (dates, priority, `☑ 2/5`, tags, note). Everything changed in a
+card is undone with a single `Ctrl+Z`. Numbering (1, 1.1, 1.2…) follows the order of siblings.
 
-Numbering (1, 1.1, 1.2…) is computed from the order of siblings, left to right.
+## Installation
 
-## Dependencies
+### Use the published copy
 
-A node can **wait for** other nodes, in any tree: a dashed arrow goes from the node that must be done first to the one
-that waits. While it waits, the node has a dashed border and a `⛓ waits for N` badge; when the other node is done the
-arrow turns green. Loops (two nodes waiting for each other) and links inside the same branch are refused.
+<https://sochi-inc.github.io/ToDoTree/> is always the latest version, with Google, Microsoft, Dropbox and Trello
+sign-in set up.
 
-## Focus
+### Open the file
 
-`F` (or **Focus** in the toolbar) shows only the selected branch, with breadcrumbs at the top to go back up. Everything
-keeps working inside the branch: editing, dragging, search, export (the export of "the current tree" uses the branch).
+Download [`index.html`](index.html) and open it with a double click. Everything works offline, including the token
+based integrations (Todoist, Notion, Trello, Asana, Linear, GitHub, Jira, webhooks). Signing in with Google,
+Microsoft or Dropbox needs a page served over https or `localhost`.
 
-## Copy, paste and templates
+### Run it on your computer
 
-`Ctrl+C` copies the selected branches: other apps receive a Markdown list, ToDoTree receives everything (dates, notes,
-checklist, dependencies). `Ctrl+V` pastes under the selected node, or as new trees when nothing is selected. Pasting a
-Markdown or plain-text list copied from anywhere else creates the nodes too.
+```bash
+git clone https://github.com/Sochi-inc/ToDoTree.git
+cd ToDoTree
+npm start            # http://localhost:5173
+```
 
-**Templates** keep a branch to insert again and again, for example a recurring process: select its top node, open
-**Templates** and save it. Insert it under the selected node or start a new tree from it; the copy starts as not done.
+`npm start` needs only Node.js. Set `GOOGLE_CLIENT_ID` (and the other IDs in [SELF-HOSTING.md](SELF-HOSTING.md))
+to sign in with your own apps.
 
-## Agenda and reminders
+### Install it as an app
 
-**Agenda** lists the open tasks with dates from every tree: late, today, next 7 days, later. The button shows how many
-are late or due today; clicking a task opens its branch and selects it. Tick **Reminders** to get a system notification
-when tasks are due or late (once a day per task, while the app is open in a tab).
+Served over https or by `npm start`, the page can be **installed** (the install icon in the address bar of Chrome
+and Edge, or *Add to Dock* in Safari). The installed app opens in its own window and works offline.
 
-## Export and import
+## Gallery
 
-**Files → Export** shows the file before you save it: pick a format on the left, choose what goes in it
-(this tree, the selected branch or all trees, where the format allows) and the preview on the right is exactly what
-you get; **Copy** puts it on the clipboard, **Download** saves it.
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/sync.png" alt="Sync and send: Linear's band in its colour, a picture of the branch as Linear shows it, what stays in step and the two steps to connect"><p align="center"><b>Sync and send</b>: what your branch becomes in each app</p></td>
+    <td width="50%"><img src="assets/screenshots/export.png" alt="Export: formats on the left, what goes in on top, and a live preview of the Markdown file"><p align="center"><b>Export</b>: see the file before you save it</p></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/agenda.png" alt="The agenda: late, today, next 7 days and later, across both trees"><p align="center"><b>Agenda</b>: every dated task, in every tree</p></td>
+    <td><img src="assets/screenshots/dark.png" alt="The same workspace in the dark theme"><p align="center"><b>Dark</b>, and five more styles</p></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/look.png" alt="The Look panel: light or dark, and six styles each with a sample"><p align="center"><b>Look</b>: point at a style to try it</p></td>
+    <td align="center"><img src="assets/screenshots/phone.png" width="280" alt="On a phone: one branch in focus, with the dock at the bottom"><p align="center"><b>On a phone</b>: a dock for the main actions</p></td>
+  </tr>
+</table>
+
+## Documentation
+
+### Trees, branches and columns
+
+Every tree you create is shown **side by side on the same canvas**, so a whole workspace stays in view (untick
+**Show → All trees** to see one at a time). Trees are laid out for you and never overlap: nodes push each other
+away like bubbles, even while you drag them, and nothing goes above the root.
+
+A branch whose tasks have no sub-tasks lists them **in a column** under it, like a checklist, so even a wide plan
+stays readable. Drag a root to move its whole tree, drag a node onto a node of another tree to move it there, and
+**Tidy up** puts back everything you moved by hand.
+
+### Dependencies
+
+A task can **wait for** other tasks, in any tree: a dashed arrow goes from the task that comes first to the one that
+waits. While it waits, the task has a dashed border and a `⛓ waits for N` badge; when the other one is done the
+arrow turns green. Loops and links inside the same branch are refused.
+
+### Focus
+
+`F` (or **Focus** in the toolbar) shows only the selected branch, with breadcrumbs to go back up. Everything keeps
+working inside it: editing, dragging, search, and export (where "this tree" means the branch).
+
+### Copy, paste and templates
+
+`Ctrl+C` copies the selected branches: other apps receive a Markdown list, ToDoTree receives everything (dates,
+notes, checklist, dependencies). `Ctrl+V` pastes under the selected node, or as new trees when nothing is selected.
+A Markdown or plain-text list copied from anywhere else becomes nodes too.
+
+**Templates** (in **Trees**) keep a branch to insert again and again, like a recurring process: select its top
+node, open **Templates** and save it. The list is on the left and the chosen template is drawn as a tree on the
+right; insert it under the selected node or start a new tree from it. Copies start as not done.
+
+### Agenda and reminders
+
+**Agenda** lists the open tasks with dates from every tree: late, today, next 7 days, later. Its badge counts what
+is late or due today, and a click opens the task's branch. Tick **Reminders** for a system notification when tasks
+are due or late (once a day per task, while the app is open).
+
+### Show, Look and Font
+
+**Show** picks what is on the page: one tree or all of them, *Open tasks only* (it says how many done tasks it
+hides) and *Numbers*. **Look** holds the theme and the style: **Studio**, the default, is paper and ink, with nodes
+on one line and the colour of their branch on the left edge; *Glass*, *Minimal*, *Bold*, *Blueprint* and
+*Brutalist* are the others, and pointing at one shows it on the page before you choose.
+
+The app is set in IBM Plex Sans and IBM Plex Mono, built into the page so it looks the same everywhere. **Font**
+opens the picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue (over 2,000 free
+fonts) with search, kinds and a preview, for the whole app or the nodes only. A font is downloaded once and kept in
+the browser; **Use the built-in font** goes back and deletes it.
+
+### Export and import
+
+**Files → Export** shows the file before it is made: pick a format, choose what goes in it (this tree, the selected
+branch or all trees, where the format allows), and the preview is exactly what you get. **Copy** or **Download**.
 
 | Format | What | Opens in |
 | --- | --- | --- |
 | JSON backup | all trees and templates | ToDoTree (import restores everything) |
 | Markdown `.md` | this tree, the selected branch or all trees | any editor, Obsidian, GitHub |
-| OPML `.opml` | all trees, this tree or the selected branch | Workflowy, Dynalist, Logseq, OmniOutliner and other outliners |
-| Mind map `.mm` | this tree or the selected branch | FreeMind, Freeplane, XMind, MindNode, SimpleMind |
+| OPML `.opml` | all trees, this tree or the selected branch | Workflowy, Dynalist, Logseq, OmniOutliner |
+| Mind map `.mm` | this tree or the selected branch | FreeMind, Freeplane, XMind, MindNode |
 | Mermaid `.mmd` | this tree or the selected branch, as a flowchart | GitHub, GitLab, Notion, Obsidian |
 | Calendar `.ics` | open tasks with dates, as all-day events | Google Calendar, Apple Calendar, Outlook |
 | PNG / SVG image | what is on the screen | anywhere |
 
-**Import** shows what the file holds (its trees, drawn as outlines, and how many nodes) before adding anything. It reads JSON backups, Markdown or plain-text lists, OPML files and FreeMind / Freeplane maps. An OPML made by
-ToDoTree gives back one tree per outline; one from another outliner becomes a single tree. Importing the same file twice
-never mixes up the nodes.
+**Files → Import** shows what a file holds (its trees, drawn as outlines, and how many nodes) before adding
+anything. It reads JSON backups, Markdown or plain-text lists, OPML outlines and FreeMind / Freeplane maps;
+importing the same file twice never mixes up the nodes.
 
-## Look and fonts
+### Backups
 
-A floating column on the left holds every part of the app, each with an icon and its name; its panels open beside
-it:
+**Files** shows whether everything is saved and the state of each backup in words.
 
-- **Trees**: the list of trees, each with its progress, plus *Templates* and *Delete this tree*;
-- **Show**: one tree or all of them, *Open tasks only*, *Numbers*, each with what it changes;
-- **Agenda**: what is late, due today and coming up;
-- **Look**: light or dark, and the style (point at one to see it on the page before choosing);
-- **Font**: the font picker;
-- **Files**: whether everything is saved, the backups with their state, export and import;
-- **Sync**: Sync and send, to keep branches in step with other apps.
+| | Backup | How |
+| --- | --- | --- |
+| 📁 | **Folder** | one file, `todotree-backup.json`, in a folder you choose (one synced by OneDrive or Dropbox works well), a few seconds after every change. Chrome and Edge write it themselves; other browsers use `npm start`, which writes the file for them. |
+| <img src="assets/logos/gdrive.svg" width="20" alt=""> | **Google Drive** | the same file in a `ToDoTree` folder of **your** Drive, updated in place (Drive keeps the history). The app asks only for `drive.file`: it sees the files it made and nothing else. |
+| <img src="assets/logos/dropbox.svg" width="20" alt=""> | **Dropbox** | the same file in the app's own folder (*Apps*), the only one it can see; Dropbox keeps the earlier versions. |
 
-At the top are the tree's name (**+** starts a new one), search and the save state; undo, redo, tidy up and fit
-float at the bottom right. **Studio**, the default style, is warm and quiet: paper background, an ink root, and nodes
-on one line (check, number, title, then dates, priority and counts in grey) with the colour of their branch on the
-left edge; *Glass*, *Minimal*, *Bold*, *Blueprint* and *Brutalist* are the others. A branch whose tasks have no
-sub-tasks lists them in a column under it, like a checklist, so even a wide plan stays readable.
+Restoring replaces your trees and can be undone with `Ctrl+Z`. Disconnecting stops the backups and revokes the
+sign-in; the backup stays where it is.
 
-In **Sync and send** each app opens with a band in its colour: what the branch becomes there and one button (connect,
-then sync or send). Under it, a picture of your branch as that app will show it, what stays in step, what only
-ToDoTree keeps, and how your data is handled.
-
-The app is set in IBM Plex Sans (and IBM Plex Mono for file types and code), built into the page (SIL Open Font
-License, see `fonts/OFL-IBM-Plex.txt`), so it looks the same on every system and offline.
-
-**Font** opens the font picker: featured fonts, then the whole [Fontsource](https://fontsource.org) catalogue
-(over 2,000 free and open-source fonts) with search and kinds, each name drawn in its own font, and a preview. A font
-can be used for the whole app or for the nodes only. It is downloaded once (from jsDelivr) and kept in the browser,
-so it still works offline; **Use the built-in font** goes back and deletes it.
-
-## On a phone
+### On a phone
 
 The top keeps the tree, search, Show, Agenda and Look; a dock at the bottom has undo, redo, tidy up, fit, Sync and
-**More**, a sheet with the backups (with their state), export and import, templates, delete tree and the theme.
+**More**, a sheet with the backups, export and import, templates, delete tree and the theme. Pinch to zoom, drag
+to pan, double tap a node to open its card.
 
-## Install it as an app
+### Several tabs
 
-Served by `npm start` (<http://localhost:5173>) the page can be **installed** (the install icon in the address bar of
-Chrome and Edge, or *Add to Dock* in Safari). The installed app opens in its own window and works even when the local
-server is not running.
+With the app open in two tabs, a tab that is not being edited follows the other one. A tab with unsaved changes
+never overwrites a newer save: it asks whether to load the other version (`Ctrl+Z` brings yours back) or keep its
+own.
 
-## Several tabs
+## Integrations
 
-If the app is open in two tabs, a tab that is not being edited follows the other one. A tab with unsaved changes never
-overwrites a newer save from the other tab: it asks whether to load the other version (`Ctrl+Z` brings yours back) or
-keep this one.
+Open **Sync**: each app has a band in its colour that says what your branch becomes there, with one button to
+connect and then sync or send. Under it, a picture of your actual branch as that app will show it, what stays in
+step, what only ToDoTree keeps, and where your data goes.
 
-## Folder backup
+### Two-way sync
 
-The **folder** backup (*Files* in the column on the left) keeps an automatic copy of all your trees in a folder you choose (for example one synced by
-OneDrive or Dropbox). It keeps a single file, `todotree-backup.json`, always the latest version,
-a few seconds after every change. In Chrome and Edge the browser writes the files itself; after a restart the button
-turns amber and the next click anywhere allows the folder again.
+What you add, complete, rename, move, reorder or delete on either side shows up on the other.
 
-In **Firefox** (and any browser without folder access) run `npm start`, open <http://localhost:5173> and type the full
-path of the folder in the dialog: the local server writes the files, no extension or browser permission needed. The
-chosen folder is remembered in `.backup-dir.json` (not committed). You can also set the `BACKUP_DIR` environment variable.
+| | App | Your branch becomes | Stays in step | Connect with |
+| --- | --- | --- | --- | --- |
+| <img src="assets/logos/todoist.svg" width="24" alt=""> | **Todoist** | a project of tasks and sub-tasks | titles, done, due dates, repeats, notes, priority, tags, order | API token |
+| <img src="assets/logos/gtasks.svg" width="24" alt=""> | **Google Tasks** | a task list, with one level of subtasks | titles, done, due dates, notes | Google sign-in |
+| <img src="assets/logos/mstodo.svg" width="24" alt=""> | **Microsoft To Do** | a list of tasks with steps | titles, done, due dates, repeats, notes, importance, categories | Microsoft sign-in |
+| <img src="assets/logos/notion.svg" width="24" alt=""> | **Notion** | a page of nested to-dos | titles, done, order, and dates, repeats, priority, tags and notes in grey | integration secret |
+| <img src="assets/logos/trello.svg" width="24" alt=""> | **Trello** | a board: lists, cards, checklists | titles, done, due dates, descriptions, labels, order | API token |
+| <img src="assets/logos/asana.svg" width="24" alt=""> | **Asana** | a project of tasks and subtasks | titles, done, due dates, notes, tags, priority | personal access token |
+| <img src="assets/logos/linear.svg" width="24" alt=""> | **Linear** | a project of issues and sub-issues | titles, done, due dates, descriptions, priority, labels | personal API key |
+| <img src="assets/logos/github.svg" width="24" alt=""> | **GitHub** | an issue with sub-issues | titles, done (closed), descriptions, labels | personal access token |
+| <img src="assets/logos/jira.svg" width="24" alt=""> | **Jira** | an epic, its issues and sub-tasks | summaries, done, due dates, descriptions, priority, labels | API token |
+| <img src="assets/logos/obsidian.svg" width="24" alt=""> <img src="assets/logos/logseq.svg" width="24" alt=""> | **Obsidian · Logseq** | a list in a Markdown note | titles, done, due dates, repeats, notes, priority, tags | the file, picked in your vault |
 
-## Google Drive backup
+<details>
+<summary><b>The details of each app</b></summary>
 
-The **Google Drive** button (its logo, under *Backup*) backs your trees up to a `ToDoTree` folder in **your own** Google Drive, automatically after
-every change (a few seconds after you stop editing), and lets you restore them later. The app asks only for the
-`drive.file` permission: it can see the files it created itself and nothing else. The backup is one file,
-`todotree-backup.json`, updated in place (Drive keeps its revision history). Restoring replaces your trees and can be
-undone with `Ctrl+Z`.
+- **Todoist**: paste your API token (*Settings → Integrations → Developer*), then **Sync this branch** (a project
+  named after it) or **Import a project** (it becomes a new tree). Works from a `file://` page too.
+- **Google Tasks**: **Sync this branch** makes a task list; **Import a list** turns one into a tree. Google Tasks has
+  one level of subtasks, so deeper nodes keep their place here; priority, tags and repeats stay here. A background
+  sync uses the sign-in while it lasts (an hour), then **Sync now** asks Google again.
+- **Microsoft To Do**: the branch's children are tasks and everything under them their steps (steps keep only a title
+  and a tick). High and Medium priority are "important" there. To Do has no order an app can set, so the order here
+  is kept. The sign-in lasts a day for background syncs. A repeating task completed in To Do comes back as done, with
+  the next one as a new task.
+- **Notion**: create an *internal integration*, add it to a page under **••• → Connections**, then paste its secret
+  and the page link. **Sync this branch** makes a page inside it; **Import this page** turns its to-dos into a tree.
+  Dates, repeat, priority, tags, note and checklist appear in grey. Notion cannot move blocks, so a moved task is
+  made again in its new place.
+- **Trello**: children become lists, theirs cards, and what is under a card its checklist. A card can move between
+  lists; anything else that changes level is made again. Deleted here, a card is archived in Trello; archived there,
+  it is deleted here. **Get a token** opens Trello's page that gives it.
+- **Asana**: children are tasks and everything under them subtasks, to any depth; priority syncs when the project
+  has a *Priority* field. New tasks go to the end of the project; a task deleted here goes to Asana's trash.
+- **Linear**: children are issues and everything under them sub-issues; completed or canceled is done here, done
+  here moves it to the team's first *Done* state. A node deleted here goes to Linear's trash.
+- **GitHub**: choose a repository; children are sub-issues, as deep as GitHub allows (eight levels). Sub-issues from
+  other repositories of the same owner sync too. Only admins can delete issues, so a deleted node is closed as
+  *not planned*.
+- **Jira** (Cloud): an API token with `read:jira-work`, `write:jira-work` and `read:jira-user`, your site and its ID.
+  Issues follow the board order; done goes through the workflow's transitions; deleting needs the *Delete issues*
+  permission.
+- **Obsidian · Logseq**: Obsidian items use the Tasks plugin's format
+  (`- [ ] Title #tag ⏫ 🔁 every week 📅 2026-06-01 ^tdt-ab12cd`), Logseq blocks `TODO`/`DONE`, `[#A]`, `DEADLINE:`
+  and an `id::`. What is around the list stays, and so do fields this app does not know. Needs a Chromium browser,
+  which lets a page read and write a file you pick.
 
-Google sign-in does not work from a `file://` page: open a copy served over https (or `npm start` on your computer).
-If whoever hosts the copy has set it up, click **Google Drive → Sign in with Google** and tick **Back up automatically
-after every change**. Otherwise paste your own OAuth client ID in the dialog: [SELF-HOSTING.md](SELF-HOSTING.md)
-explains how to create one (and how to set it up once for all the users of your copy).
+</details>
 
-Good to know:
+### Send
 
-- Google access tokens last about an hour. When one expires, the Drive button turns amber and the next click anywhere in
-  the app renews the sign-in (a small Google window may flash) and uploads whatever is waiting.
-- The client ID is stored in your browser's `localStorage`; the access token is kept in memory only.
-- Disconnecting stops the backups and revokes the token; the backup stays on your Drive.
-- Everything else in the app keeps working offline; the Drive code only talks to Google after you connect it.
+| | App | What goes there |
+| --- | --- | --- |
+| <img src="assets/logos/gcal.svg" width="24" alt=""> | **Google Calendar** | the open tasks with a date, as all-day events in a "ToDoTree" calendar the app makes; sending again updates them. The app asks only for `calendar.app.created`, so it cannot see your other calendars. |
+| <img src="assets/logos/things.svg" width="24" alt=""> | **Things 3** | a new project on the same Mac, iPhone or iPad: to-dos (or headings with their to-dos), checklists, notes, deadlines and tags, through Things' own link. |
+| <img src="assets/logos/webhook.svg" width="24" alt=""> | **Webhook** | the branch as JSON to Zapier, Make, n8n, Slack or any address, with a ready-made `text` line; optionally an event every time a task is done or reopened. |
 
-## Dropbox backup
+### How syncing works
 
-The **Dropbox** button (its logo, under *Backup*) does the same with your Dropbox: `todotree-backup.json` in the app's own folder (*Apps*), the
-only folder the app can see, overwritten by each backup (Dropbox keeps the earlier versions), automatically after
-every change if you tick the box, and restored on request (undo with `Ctrl+Z`). Like Google, Dropbox sign-in needs a
-page served over https or `npm start`. If whoever hosts the copy has set it up, click **Dropbox → Sign in with
-Dropbox**; otherwise enter the app key of a Dropbox app of your own ([SELF-HOSTING.md](SELF-HOSTING.md)). Dropbox
-gives the app a token that keeps working, so automatic backups go on without signing in again; **Disconnect** revokes
-it, and the backup stays in your Dropbox.
+With **Sync automatically** (on by default) the app syncs when it opens, every minute while it is visible and a few
+seconds after each change; **Sync now** does it at once. Each sync is one step of `Ctrl+Z`, and undoing it syncs back
+too. When the same field changed on both sides, this app wins. The app has no server, so it syncs only while it is
+open; changes made elsewhere come in the next time it opens.
 
-## Send to other apps
+## Privacy
 
-The **Sync** button (top right) opens *Sync and send*: the services on the left, each with its logo and
-whether it is connected, the branches already synced at the top. It sends the selected branch (or the current tree, when nothing is selected) to another app.
-Sending the same branch again **updates** what was sent before: renamed, moved, completed and deleted nodes are
-changed there too, without copies. Changes made inside the other app do not come back to ToDoTree.
-
-- **Google Calendar**: the open tasks with a date become all-day events (over the start–due range, with the repeat) in
-  a **ToDoTree** calendar that the app creates. Done tasks and tasks without dates are removed from it. The app asks
-  only for the `calendar.app.created` permission, so it cannot see your other calendars.
-- **Webhook** (Zapier, Make, n8n, Slack and anything that accepts one): paste its URL and the branch is posted as
-  JSON, with a ready-made `text` line that chat apps show as the message. Tick **Also send an event whenever a task is
-  done or reopened** to post `task.completed` / `task.reopened` on every change (also for repeating tasks, with
-  their next date; many changes at once become one `tasks.bulk`). Works from a `file://` page too, with no sign-in.
-  Services that do not accept calls from a web page (like Slack) get the same JSON as a form field named `payload`.
-- **Things 3** (Mac, iPhone, iPad): **Send to Things** hands the branch to the Things app on the same device as a new
-  project. Its children become to-dos, and what is under a to-do its checklist (deeper nodes join the checklist with
-  the path in their title); when every child has tasks of its own, the children become headings with their to-dos.
-  Notes, deadlines (due dates), tags (Things leaves out tags it does not have yet) and done states go along. Things
-  has no web API, so this goes through its `things:///` link, works from a `file://` page too, makes a new project
-  each time and gets nothing back. Things takes up to 250 to-dos per send and 100 checklist items per to-do.
-
-Google Calendar and Google Tasks (below), like the Drive backup, need the page served over https (or `npm start`) and Google
-sign-in, set up as described in [SELF-HOSTING.md](SELF-HOSTING.md) with the **Google Tasks API** and the **Google
-Calendar API** enabled. The ids of what was sent and the webhook URL are kept in your browser
-(`localStorage`) and go only to that service, so sending from another browser or computer makes new copies.
-
-## Sync with other apps
-
-Some apps can stay **in sync both ways** with a branch: what you add, complete, rename, move, reorder or delete on
-either side shows up on the other, together with dates, repeats, notes, priority and tags. Open **Sync**: each service has a card
-with what stays in step, then **1 · Connect** (sign in, or paste a token: the link next to the field opens the page
-that gives it) and **2 · Sync** (sync the selected branch, or import from the service).
-
-- **Todoist**: paste your API token (Todoist → *Settings → Integrations → Developer*), then **Sync this branch** (it makes a project named after the branch) or **Import a project** (it becomes a new tree). Works from a
-  `file://` page too.
-- **Google Tasks**: **Sync this branch** makes a task list named after the branch; **Import a
-  list** turns a list into a new tree. Its children are tasks and everything under them their subtasks (Google Tasks
-  has one level of subtasks: deeper nodes keep their place here). Titles, done state, due dates and notes are synced;
-  priority, tags and repeats stay here. It needs Google sign-in (above); a sync in the background uses the sign-in
-  while it lasts (an hour), then **Sync now** asks Google again.
-- **Microsoft To Do**: **Sync this branch** makes a list named after the branch; **Import a
-  list** turns a list into a new tree. Its children are tasks and everything under them their steps. Tasks keep
-  titles, done state, due dates, repeats (every day, week or month), notes, importance (High and Medium priority are
-  "important" there, Low is low importance) and categories (= tags); steps only a title and a tick. To Do has no order
-  an app can set, so the order here is kept, and a task moved under another task (or a step to another task) is made
-  again in its new place. You sign in with your Microsoft account in a small window; the sign-in lasts a day for
-  syncs in the background, then **Sync now** asks again. It needs the page served over https (or `npm start`) and a
-  Microsoft app ID, set up once by whoever hosts the copy ([SELF-HOSTING.md](SELF-HOSTING.md)). A repeating task
-  completed in To Do comes back as done, with the next one as a new task, as To Do makes it.
-- **Trello**: **Sync this branch** makes a board named after the branch; **Import a board** turns a
-  board into a new tree. The branch's children become lists, theirs cards, and everything under a card the items of
-  its checklist. Cards keep titles, done state (the card's *complete* tick), due dates, descriptions (= notes) and
-  labels (= tags); lists keep only their title and checklist items a title and a tick. The order is synced both ways,
-  a card can move between lists, and anything else that changes level is made again in its new place. Deleted here,
-  a list or card is archived in Trello (so it can be restored); archived in Trello, it is deleted here. Paste a token
-  for your Trello account: **Get a token** opens the Trello page that gives it. A copy hosted by someone else
-  usually has a Trello API key set up ([SELF-HOSTING.md](SELF-HOSTING.md)); otherwise enter the key of a Power-Up of
-  your own. Works from a `file://` page too.
-- **Asana**: paste a personal access token (Asana → *My settings → Apps → Developer apps*, or the
-  [developer console](https://app.asana.com/0/my-apps)), then **Sync this branch** (it makes a project
-  named after the branch, in your first workspace) or **Import a project**. Its children are the project's tasks and
-  everything under them subtasks, to any depth. Titles, done state, due dates, notes and tags (Asana tags) are synced,
-  and priority too when the project has a *Priority* drop-down field (High, Medium, Low); repeats stay here. Sections
-  are left as they are: new tasks go to the end of the project. A task deleted here goes to Asana's trash. Works from
-  a `file://` page too.
-- **Linear**: paste a personal API key (Linear → *Settings → Security & access → Personal API keys*), then **Sync
-  this branch** (it makes a project named after the branch, in your first team) or **Import a
-  project**. Its children are the project's issues and everything under them sub-issues, to any depth. Titles, done
-  state (a completed or canceled issue is done; done here moves it to the team's first *Done* state, reopened to
-  *Todo*), due dates, descriptions, priority (Urgent and High are High here) and labels are synced; repeats stay
-  here. Issues Linear archives stay in the tree; a node deleted here goes to Linear's trash. Works from a `file://`
-  page too.
-- **GitHub**: paste a personal access token (a [fine-grained one](https://github.com/settings/personal-access-tokens/new)
-  for your repositories with *Issues: read and write*, or a classic one with the `repo` scope), then **Choose a
-  repository** and **Sync this branch here** (it makes an issue named after the branch) or **Import an issue…**.
-  Its children are the issue's sub-issues, and everything under them their sub-issues, as deep as GitHub allows
-  (eight levels: deeper nodes join their ancestor there). Titles, done state (closed), descriptions and labels are
-  synced; due dates, repeats and priority stay here. Sub-issues from other repositories of the same owner are synced
-  too. GitHub lets only admins delete issues, so a node deleted here is taken out of its parent there and closed as
-  *not planned*. Works from a `file://` page too.
-- **Jira** (Cloud): make an [API token with scopes](https://id.atlassian.com/manage-profile/security/api-tokens)
-  for Jira (`read:jira-work`, `write:jira-work`, `read:jira-user`), then enter your site, its ID (**Find it**, next to the Site ID field, opens the page that shows it: copy the `cloudId`), your account's email and the token. **Choose a
-  project**, then **Sync this branch here** (it makes an epic named after the branch) or **Import an epic…**. The
-  level under the branch becomes the epic's issues (Tasks), the next one their sub-tasks; deeper nodes become
-  sub-tasks of their ancestor there. Summaries, done state (through the workflow's transitions), due dates,
-  descriptions, priority (Highest and High are High here, Low and Lowest Low; Medium, Jira's default, is no priority)
-  and labels are synced; repeats stay here. Issues follow the board order (Rank); sub-tasks keep Jira's order. A node
-  that changes level is made again as the right type. A node deleted here is deleted in Jira, which needs the
-  *Delete issues* permission. Works from a `file://` page too.
-- **Obsidian** and **Logseq**: the branch becomes a list in a Markdown file of your vault or graph, kept in step
-  both ways, nested to any depth, with titles, done state, due dates, repeats (every day, week or month), notes (the
-  lines under an item), priority and tags. Choose the format, then **Sync this branch to a file** (pick or make the
-  file in the vault's folder) or **Import a file**. Obsidian items use the Tasks plugin's format
-  (`- [ ] Title #tag ⏫ 🔁 every week 📅 2026-06-01 ^tdt-ab12cd`); Logseq blocks use `TODO`/`DONE`, `[#A]`, `#tags`,
-  `DEADLINE:` and an `id::` property. The ID at the end of each item (Obsidian hides block IDs when reading) is how
-  the sync recognises it; items without one get one. What is before and after the list stays, and so do other Tasks
-  fields, Logseq markers (`LATER`, `NOW`…), properties, `SCHEDULED:` and drawers. A file edited while the app writes
-  it is read again first. It needs Chrome, Edge or another Chromium browser (they let a page read and write a file
-  you pick), also from a `file://` page; after a restart, **Sync now** asks once to open the file again.
-- **Notion**: the branch becomes a Notion page of nested to-dos (ticked when done), with dates as Notion dates and
-  repeat, priority, tags, note and checklist in gray; edit them in Notion and they come back. Set it up once: create
-  an *internal integration* at [notion.so/profile/integrations](https://www.notion.so/profile/integrations), copy its
-  secret, open a Notion page and add the integration under **••• → Connections**, then paste the secret and the page
-  link in the dialog. **Sync this branch** makes a page inside that page; **Import this page** turns the
-  to-dos of that page into a new tree. Blocks other than to-dos are left alone. Notion cannot move blocks, so a task
-  moved in this app is made again in its new place (Notion comments on it stay with the old one).
-
-The synced branches are listed in the dialog, with **Stop syncing**. With **Sync automatically** (on by default) the
-app syncs when it opens, every minute while it is visible and a few seconds after each change; **Sync now** does it
-at once. Each sync is one step of `Ctrl+Z`, and undoing it is synced back too.
-When the same field changed on both sides since the last sync, this app wins. A task deleted on one side is deleted on
-the other (tasks added under it meanwhile move up a level). The app has no server, so it can only sync while it is
-open: changes made elsewhere meanwhile come in the next time it opens. The links and tokens are kept in this browser.
+There is no ToDoTree server and no analytics. Your trees live in your browser and leave it only when you connect a
+backup or a service, and then only to that service. Tokens and keys stay in the browser that holds them. The full
+policy is at <https://sochi-inc.github.io/ToDoTree/privacy.html>.
 
 ## Host your own copy
 
 ToDoTree is meant to be reused: fork it and publish it on GitHub Pages (a ready workflow), on any static host
-(`npm run build`) or just on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to
-set up Google and Microsoft sign-in (and a Trello API key) once so your users only press **Sign in**. No server and
-no secrets are needed. The site also publishes an about page, a privacy policy and terms of use (`site/`), linked
-from the Look panel; Google asks for them before it verifies the app.
+(`npm run build`) or on your computer (`npm start`). [SELF-HOSTING.md](SELF-HOSTING.md) explains how, and how to set
+up Google, Microsoft, Dropbox and Trello once so your users only press **Sign in**. No secrets are needed: a host
+registers only public IDs.
 
-## Several trees on the same page
+## Development
 
-Every tree you create is shown **side by side on the same canvas**, so you can keep a whole workspace in view:
+The whole app is [`index.html`](index.html): HTML, CSS and JavaScript, no framework and no build step.
+[DEVELOPMENT.md](DEVELOPMENT.md) covers the data model, the structure of the file and its rules.
 
-- **+ New** adds a tree next to the others and brings it into view; the list at the top jumps to a tree.
-- Drag a tree's **root** to move the whole tree anywhere; trees push each other away like the nodes do.
-- Drag any node **onto a node of another tree** to move it there (undo with `Ctrl+Z`).
-- The "current" tree is the one you last worked in: **Delete** removes it, **Markdown** exports it.
-- Untick **Show → All trees** to see one tree at a time (the list then switches between them). The choice is remembered.
-
-## Features
-
-- **Smooth**: wheel zoom glides, *Fit* and search animate the view, and large trees stay fluid.
-- **Bubble nodes**: nodes never overlap and push each other away like bubbles, even while you drag them.
-- **Ceiling**: no node can go above the surface of the root.
-- **Virtual 28 px grid** with snapping while dragging.
-- **Vector graphics**: borders, text and links stay sharp at any zoom level.
-- Multiple trees, undo/redo, search, "open only" filter, light/dark theme, six visual styles, 2,000+ fonts, phone layout, touch support.
-- **Accessible**: screen readers see the canvas as a tree (levels, positions, expanded and done states) and hear
-  what gets selected.
-- **Backup**: export to many formats and import from a file, or let the app back up to a folder, to Google Drive or to Dropbox.
-- **Send to other apps**: Google Calendar, updated in place when you send again, Things 3, and webhooks for Zapier,
-  Make, n8n or Slack.
-- **Two-way sync** with Todoist, Notion, Google Tasks, Microsoft To Do, Trello, Asana, Linear, GitHub issues,
-  Jira, Obsidian and Logseq: tasks, structure, done state, dates and notes (with Todoist, Notion and Microsoft To Do also repeats, priority
-  and tags; with Trello and GitHub labels; with Asana, Linear and Jira tags and priority; GitHub has no dates).
-
-## Tests
-
-You need Node.js and Chrome (or Edge, pointed to with `CHROME_PATH`).
+### Tests
 
 ```bash
 npm install
-npm test
+npm test                              # every suite, side by side
+node tests/all.js run features        # only some
+BROWSER=webkit npm run test:browsers  # the main ones in Safari's engine
 ```
 
-`npm test` runs these Playwright suites side by side (`tests/all.js`; `TEST_JOBS=1` runs them one at a time,
-`node tests/all.js run fuzz` runs only some):
+The suites are Playwright scripts against fake versions of every service, so they need no account and no network:
+the main scenario, every feature, a fuzz test with invariant checks, the phone layout, accessibility (axe-core,
+WCAG 2.1 AA), one suite per backup and per integration, the published site, and pixel comparisons of the main
+screens. Every pull request runs them in Chrome and WebKit. What they cannot cover (real sign-in windows) is in
+[MANUAL-CHECKS.md](MANUAL-CHECKS.md).
 
-- `tests/run.js`: a guided scenario (rename, drag, reattach, undo, search, zoom, saving, import…).
-- `tests/features.js`: multiple selection, dependencies, focus, copy/paste, templates, agenda and reminders, every
-  export and import format, IndexedDB storage, two tabs at once, accessibility and the installable offline app.
-- `tests/folder.js`: the folder backup against a fake folder: choose, automatic copies, lost permission, stop.
-- `tests/folder-server.js`: the same backup through the local server (the Firefox path), against the real `tools/serve.js`.
-- `tests/drive.js`: the Google Drive backup against a fake Google sign-in and a fake Drive (no credentials needed):
-  connect, automatic backups, expired sign-in, restore, offline, disconnect.
-- `tests/dropbox.js`: the Dropbox backup against a fake Dropbox sign-in (PKCE, refresh tokens) and fake file endpoints
-  from an https origin and from `file://`: a refused sign-in, automatic backups, a renewed token, lost access and
-  Reconnect, restore and undo, no backup yet, disconnect.
-- `tests/send.js`: sending to Google Calendar against a fake sign-in and a fake Calendar: first send, sending again
-  after changes, a deleted calendar, expired sign-in, disconnect.
-- `tests/gtasks.js`: two-way sync with a fake Google Tasks (ordered tasks and subtasks, pages of results): changes on
-  either side and on both, nodes deeper than one level of subtasks, an expired sign-in, import, a deleted list.
-- `tests/mstodo.js`: two-way sync with a fake Microsoft sign-in (PKCE, refresh tokens) and a fake Microsoft Graph
-  (tasks and steps, pages of results, a 429, no `$expand`): changes on either side and on both, tasks made into
-  steps and back, an expired sign-in, import, a deleted list, the sign-in window not starting the app.
-- `tests/trello.js`: two-way sync with a fake Trello API (boards, lists, cards, checklists, labels, positions, a
-  429): the token page, changes on either side and on both, cards moved between lists, nodes that change level,
-  archiving, a refused token, import, a closed or deleted board.
-- `tests/asana.js`: two-way sync with a fake Asana API (workspaces, nested subtasks, tags, a Priority field, pages,
-  a 429) from a `file://` page: changes on either side and on both, subtasks moved in and out of the project,
-  reordering, import from several workspaces, an archived or deleted project.
-- `tests/linear.js`: two-way sync with a fake Linear GraphQL API (teams and workflow states, nested sub-issues,
-  labels, batched mutations, pages, a rate limit) from a `file://` page: changes on either side and on both,
-  canceled and archived issues, moves in and out of a parent, another team's issue, import, an archived or deleted
-  project.
-- `tests/github.js`: two-way sync with a fake GitHub REST API (repositories, issues and sub-issues, labels, GitHub's
-  limits on depth and parents) from a `file://` page: changes on either side and on both, a branch deeper than eight
-  levels, sub-issues from another repository, deletes closed as not planned, a refused token, a rate limit, a
-  repository the token may not change, import, a deleted issue.
-- `tests/jira.js`: two-way sync with a fake Jira Cloud API behind the Atlassian gateway (projects and issue types,
-  epics, sub-tasks, transitions, JQL pages, Rank, screens) from a `file://` page: the site ID page, changes on either
-  side and on both, nodes that change level, a refused token, a 429, import from a project without Rank, priority
-  or the right to delete, a deleted epic.
-- `tests/vault.js`: two-way sync with Markdown files through an in-memory File System Access API: Obsidian (Tasks
-  format) and Logseq, edits in the file (front matter, moves, new items without IDs), edits here, a file changed while
-  it is written, lost access and "Sync now", import of a Logseq page, a deleted file, a browser without file access.
-- `tests/todoist.js`: two-way sync with a fake Todoist (Sync API with incremental tokens) from a `file://` page:
-  linking, changes on either side and on both at once, deletions, undo, automatic sync, a lost sync token, import,
-  a deleted project, errors, stop.
-- `tests/notion.js`: two-way sync with a fake Notion API (ordered blocks, cursors, last edited time, a 429) from a
-  `file://` page: changes on either side and on both, blocks written by the user, an unchanged page read with one
-  request, import, a page in the trash, a refused secret.
-- `tests/webhook.js`: webhooks from a `file://` page against fake receivers (with and without CORS, Slack):
-  sending a branch, events for done/reopened/repeating tasks, bulk changes, undo.
-- `tests/things.js`: sending to Things 3, reading the `things:///json` link the page opens: headings or to-dos,
-  checklists, fields, a single task, the 250 to-do limit, long checklists.
-- `tests/fonts.js`: the font picker against a fake Fontsource catalogue and font files: featured fonts and the
-  catalogue, search and kinds, using a font, offline after a reload, nodes only, a failed download, back to the
-  system font, an offline catalogue, invalid saved data.
-- `tests/mobile.js`: the phone layout: the top bar fits, the dock (undo, redo, fit, Sync), the More sheet and its
-  state dots, touch target sizes, and the full bar back on a wide screen.
-- `tests/a11y.js`: axe-core (WCAG 2.1 A and AA) on the app and every dialog and menu, light, dark and phone; serious
-  and critical problems fail.
-- `tests/site.js`: the built site under a sub-path (as on GitHub Pages) with the host's Google client ID,
-  Microsoft application ID and Trello API key, and `npm start` with `GOOGLE_CLIENT_ID`.
-- `tests/live.js` (`LIVE_URL=… npm run test:live`, not part of `npm test`): a published copy in a real browser, run by
-  the Pages workflow after each deployment: the files, the settings in the page, the app, the service worker, offline.
-- `tests/visual.js` (`npm run test:visual`, not part of `npm test`): 11 screenshots compared pixel by pixel with
-  `tests/visual/*.png`. The references come from Playwright's container (the CI job **Visual**), because fonts and
-  anti-aliasing differ between machines; when a change of the look is wanted, the job's artifact has the new images.
-- `tests/fuzz.js`: random actions with invariant checks (no overlaps, no nodes above the ceiling, valid model,
-  consistent undo/redo). Configurable with `FUZZ_SEEDS`, `FUZZ_STEPS` and `FUZZ_VERBOSE`.
+## Rules for contributing
 
-The suites run in Chrome (or Playwright's Chromium when Chrome is not installed). `BROWSER=firefox` or
-`BROWSER=webkit` runs them in the other engines (`npx playwright install firefox webkit` once); `npm run test:browsers`
-runs the suites that do not depend on Chrome-only features.
+For rules on how to contribute please refer to [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
-`npm run bench` measures frame times while dragging, zooming and panning big trees with a throttled CPU.
+## Security policy
 
-The tests also run on GitHub Actions on every push to `main` and on pull requests: every suite in Chrome, the
-main scenario, the features, the fuzz test and the phone layout in WebKit (Safari's engine), and the visual test. Firefox is not run there; run it locally
-with `BROWSER=firefox`.
+For the security policy and how to report a vulnerability privately, please refer to [SECURITY.md](SECURITY.md).
 
-What the suites cannot cover (the real sign-in windows and services) is in [MANUAL-CHECKS.md](MANUAL-CHECKS.md): a
-15-minute checklist to run by hand on the published copy.
+## Comparisons against similar programs
 
-## Development notes
+Each of these is excellent at what it does, and ToDoTree talks to several of them. ToDoTree's place is the space in
+between: drawing a plan as a tree, then keeping the tasks in the apps where the work happens.
 
-See [`DEVELOPMENT.md`](DEVELOPMENT.md): data model, structure of `index.html` and internal rules.
+### Mind maps (XMind, FreeMind, MindNode)
+
+Mind maps are great for exploring ideas freely. ToDoTree is built for plans that get done: every node is a task with
+a done state, dates, a priority and dependencies, and progress adds up along the branches. It exports `.mm` files
+for when you want the map elsewhere.
+
+### Outliners (Workflowy, Dynalist, Logseq)
+
+Outliners are the fastest way to type a structure. ToDoTree shows the same structure as a tree on a canvas, which
+makes the shape of a plan visible at a glance, and reads and writes OPML so you can move between the two.
+
+### Task managers (Todoist, Things, Microsoft To Do)
+
+Task managers are where daily work lives, on every device. ToDoTree does not try to replace them: plan the branch
+here, sync it there, and tick tasks off wherever you are.
+
+## Questions you might have
+
+_Q: Why a tree?_
+
+A: Because plans branch. A goal splits into phases, phases into steps, steps into tasks, and a tree shows that at a
+glance where a list hides it.
+
+_Q: Why is it one HTML file?_
+
+A: So that a double click is all it takes, it works offline, and you can read every line of what runs on your data.
+
+_Q: Where are my tasks stored?_
+
+A: In your browser. Nowhere else, unless you connect a backup or a service.
+
+_Q: Is it any good?_
+
+A: Yes.
 
 ## License
 
-Copyright © 2026 Jacopo Garau and Antonio Tangaro. **All rights reserved.** The code is visible for viewing purposes only; it may not
-be copied, modified or distributed without written permission. See [`LICENSE`](LICENSE).
+[MIT](LICENSE) © 2026 Jacopo Garau and Antonio Tangaro.
 
 The logos of the services come from [Simple Icons](https://simpleicons.org) (CC0) and the Google and Microsoft brand
-marks; they are trademarks of their owners and are shown only to name the service each button connects to.
+marks; they are trademarks of their owners and are shown only to name the service each button connects to. IBM Plex
+is under the SIL Open Font License ([`fonts/OFL-IBM-Plex.txt`](fonts/OFL-IBM-Plex.txt)).

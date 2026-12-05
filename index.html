@@ -955,7 +955,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=studio] .num{flex:none;font:500 11px/1 var(--font-mono);opacity:1;color:var(--muted);letter-spacing:0}
 [data-style=studio] .root .num{color:color-mix(in srgb,var(--surface) 65%,transparent)}
 [data-style=studio] .meta{flex:none;margin:0;gap:9px;flex-wrap:nowrap}
-[data-style=studio] .chip,[data-style=studio] .chip.tag,[data-style=studio] .root .chip{background:none;padding:0;border-radius:0;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0}
+[data-style=studio] .chip,[data-style=studio] .chip.tag,[data-style=studio] .root .chip{background:none;padding:0;border-radius:0;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0;white-space:nowrap}
 [data-style=studio] .root .chip{color:color-mix(in srgb,var(--surface) 70%,transparent)}
 [data-style=studio] .chip.p1{color:var(--ok)}[data-style=studio] .chip.p2{color:#a16207}[data-style=studio] .chip.p3{color:#c2410c}
 [data-style=studio][data-theme=dark] .chip.p2{color:#e3b35c}[data-style=studio][data-theme=dark] .chip.p3{color:#f0835a}
@@ -963,7 +963,7 @@ input[type=search]{width:190px;padding-left:31px;background-repeat:no-repeat;bac
 [data-style=studio] .prog,[data-style=studio] .has-kids .prog{display:none}
 [data-style=studio] .done .txt{color:var(--muted);opacity:1}
 [data-style=studio] .fold{min-width:20px;height:20px;bottom:-10px;padding:0 6px;font-size:10.5px;font-weight:600}
-@media (max-width:700px){[data-style=studio] .node{max-width:190px}[data-style=studio] .meta{flex-basis:100%}}   /* phones: the data under the title, so the tree fits the screen */
+@media (max-width:700px){[data-style=studio] .node{max-width:190px}[data-style=studio] .meta{flex-basis:100%;flex-wrap:wrap;row-gap:2px}}   /* phones: the data under the title, so the tree fits the screen */
 [data-style=studio] .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn{background:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 8px 18px -10px color-mix(in srgb,var(--accent) 80%,transparent)}
 [data-style=studio] .mbox .btn.pri:not(.gsign):not(.svc .btn):not(.svcbox .btn){background:var(--accent)}
 [data-style=studio] .mbox .btn.pri:hover:not([disabled]):not(.gsign):not(.svc .btn):not(.svcbox .btn),[data-style=studio] #bar #sendBtn:hover{background:color-mix(in srgb,var(--accent) 88%,#000);filter:none}
@@ -1618,7 +1618,7 @@ body.picking #stage{cursor:crosshair}
       <section class="svc" id="sv-todoist" data-svc="todoist" style="--b:#e44332">
         <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-todoist"/></svg></span><div><h4>Todoist</h4><span class="kind">Two-way sync with a project</span></div><span class="pill" data-pill="todoist"></span></header>
         <p class="svd">A Todoist project that follows the branch: what is added, done, renamed, moved or deleted on one side shows up on the other.</p>
-        <ul class="syncs" aria-label="What stays in step"><li>Tasks and subtasks</li><li>Done</li><li>Due dates</li><li>Order</li><li>Deletions</li></ul>
+        <ul class="syncs" aria-label="What stays in step"><li>Tasks and subtasks</li><li>Done</li><li>Due dates</li><li>Repeats</li><li>Notes</li><li>Priority</li><li>Tags</li><li>Order</li><li>Deletions</li></ul>
         <div class="step">
           <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-tforget">Forget</button></span></div>
           <div class="field">
@@ -1636,7 +1636,7 @@ body.picking #stage{cursor:crosshair}
       <section class="svc" id="sv-notion" data-svc="notion" style="--b:var(--ink);--bi:var(--surface)">
         <header class="svh"><span class="logo"><svg class="bl" aria-hidden="true"><use href="#b-notion"/></svg></span><div><h4>Notion</h4><span class="kind">Two-way sync with a page</span></div><span class="pill" data-pill="notion"></span></header>
         <p class="svd">A Notion page of nested to-dos that follows the branch, and the other way round.</p>
-        <ul class="syncs" aria-label="What stays in step"><li>Nested to-dos</li><li>Done</li><li>Titles</li><li>Order</li></ul>
+        <ul class="syncs" aria-label="What stays in step"><li>Nested to-dos</li><li>Done</li><li>Titles</li><li>Order</li><li>Dates, repeats, priority, tags and notes, in grey</li></ul>
         <div class="step">
           <div class="sth"><span class="sn">1</span><b>Connect</b><span class="sta"><button class="btn ghost sm" id="s-nforget">Forget</button></span></div>
           <div class="field">
@@ -4836,15 +4836,15 @@ const plural = (c, one) => c + ' ' + one + (c === 1 ? '' : 's');
 /* ---------- Sync and send: for each app, a sentence, a picture of the branch as it will look there, and what stays in step ---------- */
 // say: what the branch becomes; to: the levels, left (here) and right (there); view: how the app shows it; here: what only ToDoTree keeps
 const SVC_MAP = {
-  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags', priv: 'You sign in with Google; ToDoTree sees only your task lists and the calendar it makes.', cta: 'Sign in with Google', signin: '#s-gsign' },
-  mstodo: { say: 'a <em>Microsoft To Do list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'step']], view: 'list', glyph: 'circle', depth: 2, steps: true, here: 'tags and levels below the steps', priv: 'You sign in with Microsoft; ToDoTree sees only your To Do lists.', cta: 'Sign in with Microsoft', signin: '#s-msign' },
-  todoist: { say: 'a <em>Todoist project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'sub-task']], view: 'list', glyph: 'circle', here: 'notes, priority, tags', priv: 'Your token stays in this browser and goes only to Todoist.' },
-  notion: { say: 'a <em>Notion page</em> of to-dos', to: [['branch', 'page'], ['node', 'to-do'], ['below', 'nested to-do']], view: 'list', glyph: 'square', page: true, here: 'dates, notes, priority', priv: 'Your secret stays in this browser; ToDoTree sees only the pages you share with it.' },
-  trello: { say: 'a <em>Trello board</em>', to: [['branch', 'board'], ['node', 'list'], ['below', 'card'], ['deeper', 'checklist']], view: 'board', here: 'priority, wait links', priv: 'Your token stays in this browser and goes only to Trello.' },
-  asana: { say: 'an <em>Asana project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'check', here: 'wait links', priv: 'Your token stays in this browser and goes only to Asana.' },
-  linear: { say: 'a <em>Linear project</em> of issues', to: [['branch', 'project'], ['node', 'issue'], ['below', 'sub-issue']], view: 'list', glyph: 'status', ids: 'ENG', here: 'wait links', priv: 'Your key stays in this browser and goes only to Linear.' },
-  github: { say: 'a <em>GitHub issue</em> with sub-issues', to: [['branch', 'issue'], ['node', 'sub-issue'], ['below', 'sub-issue']], view: 'list', glyph: 'issue', ids: '#', here: 'dates, priority', priv: 'Your token stays in this browser and goes only to GitHub.' },
-  jira: { say: 'a <em>Jira epic</em>', to: [['branch', 'epic'], ['node', 'issue'], ['below', 'sub-task']], view: 'list', glyph: 'jira', depth: 2, ids: 'PRJ', here: 'levels below the sub-tasks', priv: 'Your token stays in this browser and goes only to Atlassian.' },
+  gtasks: { say: 'a <em>Google Tasks list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'circle', depth: 2, here: 'priority, tags, repeats', priv: 'You sign in with Google; ToDoTree sees only your task lists and the calendar it makes.', cta: 'Sign in with Google', signin: '#s-gsign' },
+  mstodo: { say: 'a <em>Microsoft To Do list</em>', to: [['branch', 'list'], ['node', 'task'], ['below', 'step']], view: 'list', glyph: 'circle', depth: 2, steps: true, here: 'colours, wait links and levels below the steps', priv: 'You sign in with Microsoft; ToDoTree sees only your To Do lists.', cta: 'Sign in with Microsoft', signin: '#s-msign' },
+  todoist: { say: 'a <em>Todoist project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'sub-task']], view: 'list', glyph: 'circle', here: 'colours and wait links', priv: 'Your token stays in this browser and goes only to Todoist.' },
+  notion: { say: 'a <em>Notion page</em> of to-dos', to: [['branch', 'page'], ['node', 'to-do'], ['below', 'nested to-do']], view: 'list', glyph: 'square', page: true, here: 'colours and wait links', priv: 'Your secret stays in this browser; ToDoTree sees only the pages you share with it.' },
+  trello: { say: 'a <em>Trello board</em>', to: [['branch', 'board'], ['node', 'list'], ['below', 'card'], ['deeper', 'checklist']], view: 'board', here: 'priority and repeats', priv: 'Your token stays in this browser and goes only to Trello.' },
+  asana: { say: 'an <em>Asana project</em>', to: [['branch', 'project'], ['node', 'task'], ['below', 'subtask']], view: 'list', glyph: 'check', here: 'repeats', priv: 'Your token stays in this browser and goes only to Asana.' },
+  linear: { say: 'a <em>Linear project</em> of issues', to: [['branch', 'project'], ['node', 'issue'], ['below', 'sub-issue']], view: 'list', glyph: 'status', ids: 'ENG', here: 'repeats', priv: 'Your key stays in this browser and goes only to Linear.' },
+  github: { say: 'a <em>GitHub issue</em> with sub-issues', to: [['branch', 'issue'], ['node', 'sub-issue'], ['below', 'sub-issue']], view: 'list', glyph: 'issue', ids: '#', here: 'due dates, repeats and priority', priv: 'Your token stays in this browser and goes only to GitHub.' },
+  jira: { say: 'a <em>Jira epic</em>', to: [['branch', 'epic'], ['node', 'issue'], ['below', 'sub-task']], view: 'list', glyph: 'jira', depth: 2, ids: 'PRJ', here: 'repeats', priv: 'Your token stays in this browser and goes only to Atlassian.' },
   vault: { say: 'a list in a <em>Markdown note</em>', to: [['branch', 'note'], ['node', 'item'], ['below', 'nested item']], view: 'md', here: 'nothing: every field has a place', priv: 'The note stays on this computer: nothing leaves it.', cta: 'Choose a note' },
   gcal: { say: '<em>all-day events</em> in a "ToDoTree" calendar', to: [['dated task', 'event'], ['start, due', 'from, to'], ['repeat', 'repeat']], view: 'cal', send: true, here: 'tasks without a date, done tasks', priv: 'You sign in with Google; ToDoTree sees only the calendar it makes.', cta: 'Sign in with Google', signin: '#s-gsign' },
   things: { say: 'a <em>Things project</em>', to: [['branch', 'project'], ['node', 'to-do or heading'], ['below', 'to-do']], view: 'list', glyph: 'things', send: true, here: 'colours', priv: 'Things opens on this device: nothing goes through a server.' },
