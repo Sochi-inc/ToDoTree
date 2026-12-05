@@ -8504,7 +8504,9 @@ applyLook();
 bindUI();
 openTree();
 fontStartup();
-if (document.fonts) { document.fonts.ready.then(remeasure); document.fonts.addEventListener("loadingdone", remeasure); }   // the built-in fonts can arrive after the first layout (WebKit): measure the nodes again
+// measure again once the fonts are in, but never in the middle of typing a title: then right after it
+const remeasureWhenFree = () => { if (editing == null && !dragging) remeasure(); else setTimeout(remeasureWhenFree, 300); };
+if (document.fonts) { document.fonts.ready.then(remeasureWhenFree); document.fonts.addEventListener('loadingdone', remeasureWhenFree); }   // the built-in fonts can arrive after the first layout (WebKit): measure the nodes again
 renderBarSync();
 if (!storageOK) setSaved('⚠ Saving unavailable: use JSON backup', true);
 else setSaved('Saved locally');

@@ -197,7 +197,9 @@ window.google = { accounts: { oauth2: {
   await page.waitForFunction(() => window.__trees.data.trees.some(t => t.root.text === 'Second tree') && /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 10000 });   // saved, so no automatic backup is still to come
   await page.click('#saveBtn'); await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
   bj = backupJson();
-  log(bj.trees.length === 2 && bj.trees.some(t => t.root.text === 'Second tree'), 'the backup contains every tree on the page');
+  const both = bj.trees.length === 2 && bj.trees.some(t => t.root.text === 'Second tree');
+  if (!both) console.log('  (backup: ' + bj.trees.map(t => t.root.text).join(' | ') + '; here: ' + await page.evaluate(() => window.__trees.data.trees.map(t => t.root.text).join(' | ')) + '; ' + await page.textContent('#saved') + ')');
+  log(both, 'the backup contains every tree on the page');
   await page.click('#d-close');
   await page.evaluate(() => { const A = window.__trees; A.data.trees.pop(); A.data.current = A.data.trees[0].id; A.render(); });   // lose the second tree locally
   await page.click('#saveBtn'); await page.click('#drive'); await page.click('#d-restore');
