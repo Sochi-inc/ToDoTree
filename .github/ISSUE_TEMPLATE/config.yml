@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/Sochi-inc/ToDoTree/security/advisories/new
+    about: Privately, to the maintainers only. Please do not open a public issue.
+  - name: Host your own copy
+    url: https://github.com/Sochi-inc/ToDoTree/blob/main/SELF-HOSTING.md
+    about: Publishing ToDoTree and setting up Google, Microsoft, Dropbox and Trello sign-in.
+  - name: Open the app
+    url: https://sochi-inc.github.io/ToDoTree/
+    about: The published copy, always the latest version.

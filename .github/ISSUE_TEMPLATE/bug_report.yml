@@ -1,0 +1,70 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report it. **Security problems** go to the [Security tab](https://github.com/Sochi-inc/ToDoTree/security/advisories/new), not here.
+        Please leave out anything private: no tokens, keys or real task lists.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+      placeholder: After syncing a branch with Todoist, the due dates were one day early.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create a tree with a task due on 10 March
+        2. Sync it with Todoist
+        3. Open the project in Todoist
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use it
+      options:
+        - The published copy (sochi-inc.github.io/ToDoTree)
+        - npm start on my computer
+        - index.html opened as a file
+        - A copy hosted by someone else
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: Chrome 140 on macOS 15, Safari on iPhone…
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Part of the app
+      multiple: true
+      options:
+        - Trees and nodes (editing, dragging, layout)
+        - Show, Look, Font
+        - Agenda and reminders
+        - Templates
+        - Export or import
+        - Backups (folder, Google Drive, Dropbox)
+        - Sync and send
+        - On a phone
+        - Something else
+  - type: input
+    id: service
+    attributes:
+      label: Service involved, if any
+      placeholder: Todoist, Google Tasks, Notion…
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots, console errors, anything else
+      description: The browser console (F12) often says what went wrong.
