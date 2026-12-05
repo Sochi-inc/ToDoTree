@@ -192,8 +192,9 @@ window.google = { accounts: { oauth2: {
   await page.click('#d-close');
 
   // ---------- 7b) several trees are backed up and restored together ----------
-  await page.click('#newTree'); await page.waitForTimeout(300);
-  await page.keyboard.type('Second tree'); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
+  await page.click('#newTree'); await page.waitForSelector('.node.editing', { timeout: 10000 });   // the new root is ready for its title
+  await page.keyboard.type('Second tree'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.__trees.data.trees.some(t => t.root.text === 'Second tree') && /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 10000 });   // saved, so no automatic backup is still to come
   await page.click('#saveBtn'); await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
   bj = backupJson();
   log(bj.trees.length === 2 && bj.trees.some(t => t.root.text === 'Second tree'), 'the backup contains every tree on the page');

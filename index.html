@@ -4472,6 +4472,7 @@ async function uploadBackup(text) {
 // mode: 'auto' (never opens a window), 'gesture' (right after a click) or 'manual' (the user asked for it)
 async function driveBackup(mode) {
   const c = drive.cfg; if (!c.connected) return;
+  if (mode === 'manual') clearTimeout(drive.timer);              // this backup has everything: the automatic one waiting is not needed
   if (drive.busy) { drive.again = true; return; }
   const h = backupHash();
   if (mode !== 'manual' && h === c.hash) return;                  // nothing changed since the last backup
@@ -4709,6 +4710,7 @@ function renderDbx() {
 // mode: 'auto' (after a change) or 'manual' (the user asked for it)
 async function dbxBackup(mode) {
   const c = dbx.cfg; if (!c.connected) return;
+  if (mode === 'manual') clearTimeout(dbx.timer);                // this backup has everything: the automatic one waiting is not needed
   if (dbx.busy) { dbx.again = true; return; }
   const h = backupHash();
   if (mode !== 'manual' && h === c.hash) return;                 // nothing changed since the last backup
