@@ -43,7 +43,10 @@ jobs:
           want=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
           [ "$want" = "1.65.0" ] || { echo "::error::package-lock.json has Playwright $want: update the container image tag"; exit 1; }
       - run: npm ci
+      # Two suites at a time: WebKit in the container is slower, and four at once made its timings flaky
       - run: npm run test:browsers
+        env:
+          TEST_JOBS: 2
 
   visual:
     name: Visual (screenshots)

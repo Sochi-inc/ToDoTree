@@ -181,7 +181,8 @@ const countOverlaps = ns => {
   // wheel zoom and pan
   const k0 = await page.evaluate(() => window.__trees.data.view.k);
   await page.mouse.move(700, 400); await page.mouse.wheel(0, -300);
-  await page.waitForTimeout(150);
+  await page.waitForFunction(k => window.__trees.data.view.k > k, k0, { timeout: 5000 }).catch(() => {});   // the zoom is animated: wait for it, not for a fixed time
+  await settle(page);
   const k1 = await page.evaluate(() => window.__trees.data.view.k);
   log(k1 > k0, 'wheel zoom (' + k0.toFixed(2) + '→' + k1.toFixed(2) + ')');
   await page.click('#fit');
