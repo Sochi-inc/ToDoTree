@@ -394,12 +394,15 @@ async function newPage(ctx, errors, tag) {
     // and the other choice
     await a.evaluate(() => { const A = window.__trees; A.data.trees[0].root.children.push({ id: 'anode', text: 'Unsaved in A', done: false, collapsed: false, children: [] }); A.render(); });
     await hb.select('Delivery'); await b.keyboard.press('Tab'); await b.keyboard.type('Saved by B'); await b.keyboard.press('Enter');
+    await b.waitForFunction(() => /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 15000 }).catch(() => {});   // B has written its last version
     await a.waitForSelector('#conflict:not([hidden])', { timeout: 15000 }).catch(() => {});
     await a.click('#k-theirs'); await a.waitForTimeout(400);
     log(!!(await ha.find('Saved by B')) && !(await ha.find('Unsaved in A')), '"Load the other version" shows what the other tab saved');
     await a.keyboard.press('Control+z');
     await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'Unsaved in A'), null, { timeout: 15000 }).catch(() => {});
-    log(!!(await ha.find('Unsaved in A')), 'and Ctrl+Z brings back what was on screen');
+    const back = !!(await ha.find('Unsaved in A'));
+    if (!back) console.log('  (focus on ' + await a.evaluate(() => document.activeElement.tagName + '#' + document.activeElement.id) + ', saved: ' + await a.textContent('#saved') + ')');
+    log(back, 'and Ctrl+Z brings back what was on screen');
     log(errs.length === 0, 'no console errors (two tabs)' + (errs.length ? ': ' + errs.join(' ; ') : ''));
     await ctx.close();
   }
