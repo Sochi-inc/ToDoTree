@@ -120,6 +120,10 @@ window.google = { accounts: { oauth2: {
   await page.click('#sendBtn');
   await page.click('#s-sauto');                                  // syncs only when the test asks: no automatic sync racing with it
   await page.fill('#s-gcid', CLIENT_ID);
+  log(await page.textContent('#s-gsign') === 'Sign in with Google' && !(await page.$eval('#sv-gtasks', e => e.classList.contains('is-conn'))), 'step 1 of the card: "Sign in with Google"');
+  await page.click('#s-gsign'); await waitStatus(/^(Signed in|Could not)/);
+  log(/^Signed in with Google/.test(await status()) && await page.textContent('#s-gsign') === 'Signed in with Google' && await page.$eval('#sv-gtasks', e => e.classList.contains('is-conn')) && /Connected/.test(await page.textContent('#sv-gtasks .pill')),
+    'signing in on its own: the button, the first step and the pill say so');
   await page.click('#s-gtasks'); await waitStatus(/^(Synced|Could not)/);
   log(/^Synced with Google Tasks: the list "Process: product development"/.test(await status()), 'status: ' + await status());
   const L = [...g.lists.values()][0];

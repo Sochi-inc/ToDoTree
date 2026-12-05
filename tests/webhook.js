@@ -46,7 +46,10 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   const parse = g => (/json/.test(g.type || '') ? JSON.parse(g.body) : JSON.parse(new URLSearchParams(g.body).get('payload')));
   const sendHook = async u => { got.length = 0; await page.fill('#s-hook', u); await page.click('#s-hooksend'); await waitStatus(/^(Sent|Could not|Enter|Paste)/); };
   const nodeAt = t => page.evaluate(t => { const el = [...document.querySelectorAll('.node')].find(e => e.querySelector('.txt').textContent === t); const r = el.getBoundingClientRect(); return { x: r.x + r.width * 0.62, y: r.y + r.height * 0.4 }; }, t);
-  const toggle = async t => { const p = await nodeAt(t); await page.mouse.click(p.x, p.y); await page.keyboard.press('Space'); };
+  const toggle = async t => {
+    await page.mouse.click(650, 650); await page.waitForTimeout(100);       // empty canvas first: the toolbar of the selected node is gone
+    const p = await nodeAt(t); await page.mouse.click(p.x, p.y); await page.keyboard.press('Space');
+  };
   const flush = () => page.evaluate(() => window.__trees.save());
 
   await page.click('#sendBtn');

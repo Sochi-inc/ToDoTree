@@ -63,9 +63,8 @@ const countOverlaps = ns => {
   log(ns.length === 17 && ns.some(n => n.t === 'Schema review'), 'new child with Tab (nodes=' + ns.length + ')');
 
   // checkbox
-  const asm = ns.find(n => n.t === 'Assembly');
-  const kk = await page.evaluate(() => window.__trees.data.view.k);
-  await page.mouse.click(asm.x + 24 * kk, asm.y + 21 * kk);
+  await page.mouse.click(700, 650); await page.waitForTimeout(150);      // nothing selected: the node's toolbar is out of the way
+  await page.click('.node:has(.txt:text-is("Assembly")) .chk');
   await page.waitForTimeout(300);
   const doneAsm = await page.evaluate(() => { const r = window.__trees.data.trees[0].root; return r.children[2].children[1].done; });
   log(doneAsm === true, 'checkbox marks the node as done');
@@ -117,9 +116,9 @@ const countOverlaps = ns => {
   // ceiling: dragging a node far up does not cross the surface (the root's y)
   ns = await nodes();
   const rootT = ns.find(n => n.t.startsWith('Process')), req = ns.find(n => n.t === 'Requirements');
-  await page.mouse.move(req.x + 10, req.y + req.h / 2);
+  await page.mouse.move(req.x + req.w * 0.6, req.y + req.h / 2);     // on the title, not on the check box
   await page.mouse.down();
-  await page.mouse.move(req.x + 10, 5, { steps: 12 });
+  await page.mouse.move(req.x + req.w * 0.6, 5, { steps: 12 });
   const midCeil = (await nodes()).find(n => n.t === 'Requirements');
   log(midCeil.y >= rootT.y - 1, 'ceiling while dragging (y=' + Math.round(midCeil.y) + ' >= ' + Math.round(rootT.y) + ')');
   await page.mouse.up();
@@ -141,7 +140,7 @@ const countOverlaps = ns => {
   await page.waitForTimeout(700);
   ns = await nodes();
   const root1 = ns.find(n => n.t.startsWith('Process'));
-  log(Math.abs(root1.y - root0.y) < 1 && Math.abs(root1.x - root0.x) < 1, 'the root is not pushed away');
+  log(Math.abs(root1.y - root0.y) < 1 && Math.abs(root1.x - root0.x) < 1, 'the root is not pushed away (' + [root0.x, root0.y, root1.x, root1.y].map(Math.round).join(', ') + ')');
   ov = countOverlaps(ns);
   log(ov === 0 && ns.every(n => n.y >= root0.y - 1), 'drop at the ceiling: no overlaps and nothing above the ceiling');
   await page.keyboard.press('Control+z');
@@ -161,7 +160,8 @@ const countOverlaps = ns => {
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(500);
 
-  // collapse
+  // collapse (nothing selected, so the node's toolbar is out of the way)
+  await page.mouse.click(700, 620); await page.waitForTimeout(100);       // empty canvas: nothing selected
   await page.click('.node:has(.txt:text-is("Release")) .fold');
   await page.waitForTimeout(400);
   ns = await nodes();
@@ -180,7 +180,8 @@ const countOverlaps = ns => {
   // wheel zoom and pan
   const k0 = await page.evaluate(() => window.__trees.data.view.k);
   await page.mouse.move(700, 400); await page.mouse.wheel(0, -300);
-  await page.waitForTimeout(150);
+  await page.waitForFunction(k => window.__trees.data.view.k > k, k0, { timeout: 5000 }).catch(() => {});   // the zoom is animated: wait for it, not for a fixed time
+  await settle(page);
   const k1 = await page.evaluate(() => window.__trees.data.view.k);
   log(k1 > k0, 'wheel zoom (' + k0.toFixed(2) + '→' + k1.toFixed(2) + ')');
   await page.click('#fit');
@@ -208,9 +209,11 @@ const countOverlaps = ns => {
   await page.keyboard.type('Order process');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(400);
-  const opts = await page.$$eval('#treeSel option', o => o.map(x => x.textContent));
+  await page.click('#treeBtn');
+  const opts = await page.$$eval('#treeList .tlrow b', o => o.map(x => x.textContent));
+  await page.keyboard.press('Escape');
   log(opts.length === 2 && opts.includes('Order process'), 'new tree created: ' + opts.join(' | '));
-  await page.click('#theme');
+  await page.click('#lookBtn'); await page.click('#theme'); await page.keyboard.press('Escape');
   await page.click('#fit'); await page.waitForTimeout(600);
   await page.screenshot({ path: nodePath.join(os.tmpdir(), 'todotree-3-dark.png') });
 
@@ -248,19 +251,20 @@ const countOverlaps = ns => {
   await page.keyboard.press('Control+z'); await page.waitForTimeout(500);
 
   // "All trees" off: one tree at a time, chosen from the list
-  await page.click('#viewBtn'); await page.uncheck('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
-  await page.selectOption('#treeSel', { index: 0 }); await page.waitForTimeout(600);
+  await page.click('#showBtn'); await page.click('#showPop .opt[data-all="0"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+  const pickTree = async i => { await page.click('#treeBtn'); await page.click('#treeList .tlrow >> nth=' + i); };
+  await pickTree(0); await page.waitForTimeout(600);
   ns = await nodes();
   log(ns.some(n => n.t === 'Engineering') && !ns.some(n => n.t === 'Order process'), 'with "All trees" off only the current tree is shown (nodes=' + ns.length + ')');
-  await page.selectOption('#treeSel', { index: 1 }); await page.waitForTimeout(600);
+  await pickTree(1); await page.waitForTimeout(600);
   ns = await nodes();
   log(ns.length === 1 && ns[0].t === 'Order process', 'the list switches to the other tree');
-  await page.selectOption('#treeSel', { index: 0 }); await page.waitForTimeout(400);
+  await pickTree(0); await page.waitForTimeout(400);
 
   // Markdown import (one tree at a time)
   const impPath = nodePath.join(os.tmpdir(), 'todotree-imp.md');
   fs.writeFileSync(impPath, '- Returns handling\n  - Receive request\n  - [x] Verify\n  - Refund\n    - [ ] Approval\n');
-  await page.setInputFiles('#file', impPath);
+  await page.setInputFiles('#file', impPath); await page.click('#i-go');
   await page.waitForTimeout(500);
   ns = await nodes();
   log(ns.length === 5 && ns.some(n => n.t === 'Approval'), 'Markdown import (nodes=' + ns.length + ')');
@@ -268,7 +272,7 @@ const countOverlaps = ns => {
   // Markdown import with metadata: @due ^start !priority #tag and "> …" note
   const due1 = iso(20), start1 = iso(10), due2 = iso(27);
   fs.writeFileSync(impPath, '- Project X\n  - [ ] Write offer @' + due1 + ' ^' + start1 + ' !high #client #q4\n    > Test note\n  - [x] Call\n');
-  await page.setInputFiles('#file', impPath);
+  await page.setInputFiles('#file', impPath); await page.click('#i-go');
   await page.waitForTimeout(500);
   const getNode = text => page.evaluate(t => {
     const A = window.__trees, tr = A.data.trees.find(x => x.id === A.data.current);
@@ -338,7 +342,7 @@ const countOverlaps = ns => {
 
   // the choice "one tree / all trees" is remembered; with all trees on, every tree is on the page again
   log(!(await page.isChecked('#allTrees')), '"All trees" setting is remembered after a reload');
-  await page.click('#viewBtn'); await page.check('#allTrees'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
+  await page.click('#showBtn'); await page.click('#showPop .opt[data-all="1"]'); await page.keyboard.press('Escape'); await page.waitForTimeout(700);
   ns = await nodes();
   log(['Engineering', 'Order process', 'Project X', 'Returns handling'].every(t => ns.some(n => n.t === t)), 'all trees are back on the page (nodes=' + ns.length + ')');
   log(countOverlaps(ns) === 0, 'no overlaps with four trees on the page');
@@ -348,7 +352,7 @@ const countOverlaps = ns => {
   b = await box('Order process');
   await page.mouse.click(b.x + b.w * 0.62, b.y + b.h * 0.3); await page.waitForTimeout(200);
   page.once('dialog', d => d.accept());
-  await page.click('#delTree'); await page.waitForTimeout(600);
+  await page.click('#treeBtn'); await page.click('#delTree'); await page.waitForTimeout(600);
   ns = await nodes();
   log(!ns.some(n => n.t === 'Order process') && ns.some(n => n.t === 'Engineering') && ns.some(n => n.t === 'Project X'), 'deleting a tree removes only that tree');
   await page.keyboard.press('Control+z'); await page.waitForTimeout(600);

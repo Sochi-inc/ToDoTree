@@ -56,10 +56,12 @@ async function shot(page, name) {
   const esc = p => p.keyboard.press('Escape');
   await scenes(1280, 800, 'light', 'desktop-light', [
     ['app', null],
-    ['view-menu', p => p.click('#viewBtn')],
+    ['appearance-menu', p => p.click('#lookBtn')],
+    ['save-menu', async p => { await esc(p); await p.click('#saveBtn'); }],
+    ['export', async p => { await p.click('#expBtn'); await p.waitForTimeout(200); }],
     ['sync', async p => { await esc(p); await p.click('#sendBtn'); }],
-    ['drive', async p => { await esc(p); await p.click('#drive'); }],
-    ['fonts', async p => { await esc(p); await p.click('#viewBtn'); await p.click('#fontBtn'); await p.waitForSelector('.fopt[data-id=lora]'); await p.click('.fopt[data-id=lora]'); }],
+    ['drive', async p => { await esc(p); await p.click('#saveBtn'); await p.click('#drive'); }],
+    ['fonts', async p => { await esc(p); await p.click('#lookBtn'); await p.click('#fontBtn'); await p.waitForSelector('.fopt[data-id=lora]'); await p.click('.fopt[data-id=lora]'); }],
     ['card', async p => { await esc(p); await p.dblclick('.node:not(.root) .txt'); }]
   ]);
   await scenes(1280, 800, 'dark', 'desktop-dark', [['app', null], ['sync', p => p.click('#sendBtn')]]);

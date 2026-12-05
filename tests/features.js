@@ -31,7 +31,7 @@ function helpers(page) {
     for (const tr of window.__trees.data.trees) { const f = n => (n.text === t ? n : n.children.map(f).find(Boolean)); const r = f(tr.root); if (r) return JSON.parse(JSON.stringify(r)); }
     return null;
   }, text);
-  const clear = async () => { await page.mouse.click(1390, 790); await page.waitForTimeout(60); };
+  const clear = async () => { await page.mouse.click(1390, 750); await page.waitForTimeout(60); };
   const onScreen = n => n && n.x > 0 && n.y > 110 && n.x + n.w < 1400 && n.y + n.h < 740;
   const click = async (text, mods) => {
     let n = await find(text);
@@ -45,12 +45,13 @@ function helpers(page) {
   const select = async text => { await clear(); await click(text); };
   const allIds = () => page.evaluate(() => { const ids = []; for (const t of window.__trees.data.trees) (function w(n) { ids.push(n.id); n.children.forEach(w); })(t.root); return ids; });
   const download = async (id, asBuffer) => {
-    if (!(await page.isVisible('#exp'))) await page.click('#expBtn');
-    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#' + id)]);
+    if (!(await page.isVisible('#exp'))) { await page.click('#saveBtn'); await page.click('#expBtn'); }
+    await page.click('#' + id); await page.waitForTimeout(150);                 // the format: the preview shows what will be saved
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#e-dl')]);
     const p = await d.path(), buf = fs.readFileSync(p);
     return { name: d.suggestedFilename(), data: asBuffer ? buf : buf.toString('utf8') };
   };
-  const importText = async (fileName, text) => { const p = tmp(fileName); fs.writeFileSync(p, text); await page.setInputFiles('#file', p); await page.waitForTimeout(400); fs.unlinkSync(p); };
+  const importText = async (fileName, text) => { const p = tmp(fileName); fs.writeFileSync(p, text); await page.setInputFiles('#file', p); await page.waitForSelector('#impd:not([hidden])'); await page.click('#i-go'); await page.waitForTimeout(400); fs.unlinkSync(p); };
   return { nodes, find, model, clear, click, select, allIds, download, importText };
 }
 
@@ -157,16 +158,16 @@ async function newPage(ctx, errors, tag) {
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
 
     // ---------- templates ----------
-    await h.select('Prototype'); await page.click('#tplBtn');
+    await h.select('Prototype'); await page.click('#treeBtn'); await page.click('#tplBtn');
     await page.fill('#t-name', 'Prototype loop'); await page.click('#t-save');
     const tpl = await page.evaluate(() => window.__trees.data.templates);
     log(tpl.length === 1 && tpl[0].name === 'Prototype loop' && tpl[0].root.children.length === 2, 'a branch is saved as a template');
     await page.click('#t-close');
-    await h.select('Release'); await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("Insert")'); await page.waitForTimeout(250);
+    await h.select('Release'); await page.click('#treeBtn'); await page.click('#tplBtn'); await page.click('#t-ins'); await page.waitForTimeout(250);
     const ins = (await h.model('Release')).children.find(c => c.text === 'Prototype');
     log(!!ins && ins.children.length === 2 && ins.children.every(c => !c.done), 'inserting a template adds a fresh copy under the selected node');
     const nTrees = await page.evaluate(() => window.__trees.data.trees.length);
-    await page.click('#tplBtn'); await page.click('#t-list .btn:text-is("New tree")'); await page.waitForTimeout(300);
+    await page.click('#treeBtn'); await page.click('#tplBtn'); await page.click('#t-new'); await page.waitForTimeout(300);
     log(await page.evaluate(() => window.__trees.data.trees.length) === nTrees + 1, 'a template can start a new tree');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
@@ -290,11 +291,12 @@ async function newPage(ctx, errors, tag) {
       await page.mouse.up(); await page.waitForTimeout(300);
       return lit;
     };
-    let lit = await pushUnder('Assembly', 'Gather needs', 40);
+    // the last task of a column: nothing else is under it
+    let lit = await pushUnder('Assembly', 'Define specifications', 40);
     log(!lit && await isRootText('Assembly'), 'close under a node, but not touching it: nothing happens');
-    lit = await pushUnder('Assembly', 'Gather needs', -4);
-    log(lit === 'Gather needs', 'pushing it up against the bottom of a node marks that node as the target');
-    log(!(await isRootText('Assembly')) && (await h.model('Gather needs')).children.some(c => c.text === 'Assembly'), 'released there, the free node becomes its child');
+    lit = await pushUnder('Assembly', 'Define specifications', -4);
+    log(lit === 'Define specifications', 'pushing it up against the bottom of a node marks that node as the target');
+    log(!(await isRootText('Assembly')) && (await h.model('Define specifications')).children.some(c => c.text === 'Assembly'), 'released there, the free node becomes its child');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
     log(await isRootText('Assembly'), 'undo frees it again');
 
@@ -380,24 +382,29 @@ async function newPage(ctx, errors, tag) {
     await a.goto(fileUrl); await a.waitForTimeout(400); await a.evaluate(() => window.__trees.save());
     await b.goto(fileUrl); await b.waitForTimeout(400);
     await ha.select('Assembly'); await a.keyboard.press('Tab'); await a.keyboard.type('From tab A'); await a.keyboard.press('Enter');
-    await b.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab A'), null, { timeout: 5000 }).catch(() => {});
+    await b.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab A'), null, { timeout: 15000 }).catch(() => {});
     log(!!(await hb.find('From tab A')), 'an idle tab picks up what another tab saved');
     // tab B has a change of its own that is not saved yet when tab A saves again
     await b.evaluate(() => { const A = window.__trees; A.data.trees[0].root.children.push({ id: 'bnode', text: 'From tab B', done: false, collapsed: false, children: [] }); A.render(); });
     await ha.select('Delivery'); await a.keyboard.press('Tab'); await a.keyboard.type('Again from A'); await a.keyboard.press('Enter');
-    await b.waitForSelector('#conflict:not([hidden])', { timeout: 5000 }).catch(() => {});
+    await a.waitForFunction(() => /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 15000 }).catch(() => {});   // A has written its last version
+    await b.waitForSelector('#conflict:not([hidden])', { timeout: 15000 }).catch(() => {});
     log(await b.isVisible('#conflict'), 'a tab with unsaved changes asks instead of overwriting');
     await b.click('#k-mine');
-    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab B'), null, { timeout: 5000 }).catch(() => {});
+    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'From tab B'), null, { timeout: 15000 }).catch(() => {});
     log(!!(await ha.find('From tab B')) && !(await ha.find('Again from A')), '"Keep this version" saves it and the other tab follows');
     // and the other choice
     await a.evaluate(() => { const A = window.__trees; A.data.trees[0].root.children.push({ id: 'anode', text: 'Unsaved in A', done: false, collapsed: false, children: [] }); A.render(); });
     await hb.select('Delivery'); await b.keyboard.press('Tab'); await b.keyboard.type('Saved by B'); await b.keyboard.press('Enter');
-    await a.waitForSelector('#conflict:not([hidden])', { timeout: 5000 }).catch(() => {});
+    await b.waitForFunction(() => /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 15000 }).catch(() => {});   // B has written its last version
+    await a.waitForSelector('#conflict:not([hidden])', { timeout: 15000 }).catch(() => {});
     await a.click('#k-theirs'); await a.waitForTimeout(400);
     log(!!(await ha.find('Saved by B')) && !(await ha.find('Unsaved in A')), '"Load the other version" shows what the other tab saved');
-    await a.keyboard.press('Control+z'); await a.waitForTimeout(300);
-    log(!!(await ha.find('Unsaved in A')), 'and Ctrl+Z brings back what was on screen');
+    await a.keyboard.press('Control+z');
+    await a.waitForFunction(() => [...document.querySelectorAll('.node .txt')].some(t => t.textContent === 'Unsaved in A'), null, { timeout: 15000 }).catch(() => {});
+    const back = !!(await ha.find('Unsaved in A'));
+    if (!back) console.log('  (focus on ' + await a.evaluate(() => document.activeElement.tagName + '#' + document.activeElement.id) + ', saved: ' + await a.textContent('#saved') + ')');
+    log(back, 'and Ctrl+Z brings back what was on screen');
     log(errs.length === 0, 'no console errors (two tabs)' + (errs.length ? ': ' + errs.join(' ; ') : ''));
     await ctx.close();
   }

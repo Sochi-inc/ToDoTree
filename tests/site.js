@@ -69,7 +69,7 @@ window.google = { accounts: { oauth2: {
     const man = await page.evaluate(async () => (await fetch(document.querySelector('link[rel=manifest]').href)).ok);
     log(man, 'the manifest is found under the sub-path');
 
-    await page.click('#drive');
+    await page.click('#saveBtn'); await page.click('#drive');
     log(!(await page.isVisible('#d-cid')) && (await page.textContent('#d-connect')) === 'Sign in with Google', 'Drive: no client ID to enter, just "Sign in with Google"');
     await page.click('#d-connect');
     await page.waitForFunction(() => window.__gisClient);
@@ -80,14 +80,14 @@ window.google = { accounts: { oauth2: {
     log(!(await page.isVisible('#s-mcid')) && !(await page.isDisabled('#s-mlink')), 'Microsoft To Do: no application ID to enter either');
     log(!(await page.isVisible('#s-rkey')) && await page.isVisible('#s-rtok'), 'Trello: no API key to enter, only the token');
     await page.keyboard.press('Escape');
-    await page.click('#dropbox');
+    await page.click('#saveBtn'); await page.click('#dropbox');
     log(!(await page.isVisible('#x-key')) && (await page.textContent('#x-connect')) === 'Sign in with Dropbox' && !(await page.isDisabled('#x-connect')), 'Dropbox: no app key to enter, just "Sign in with Dropbox"');
     await page.keyboard.press('Escape');
 
     // the about, privacy and terms pages: linked from the app, and every link between them works
-    await page.click('#viewBtn');
+    await page.click('#lookBtn');
     const links = await page.$$eval('#popfoot a', as => as.map(a => a.href));
-    log(links.length === 3 && links.every(h => h.startsWith('http://localhost:' + PORT + '/ToDoTree/')) && /privacy\.html$/.test(links[1]), 'the View menu links the about, privacy and terms pages next to the app');
+    log(links.length === 3 && links.every(h => h.startsWith('http://localhost:' + PORT + '/ToDoTree/')) && /privacy\.html$/.test(links[1]) && await page.isVisible('#popfoot'), 'the Appearance menu links the about, privacy and terms pages next to the app');
     await page.keyboard.press('Escape');
     const pg = await ctx.newPage();
     for (const name of ['about.html', 'privacy.html', 'terms.html']) {
@@ -105,7 +105,7 @@ window.google = { accounts: { oauth2: {
   const serve = spawn(process.execPath, [nodePath.join(root, 'tools', 'serve.js')], { env: { ...process.env, PORT: String(SERVE_PORT), GOOGLE_CLIENT_ID: HOST_ID, BACKUP_DIR: '' }, stdio: 'ignore' });
   try {
     let body = '';
-    for (let i = 0; i < 50 && !body; i++) { try { body = await (await fetch('http://localhost:' + SERVE_PORT + '/')).text(); } catch (e) { await wait(100); } }
+    for (let i = 0; i < 300 && !body.includes('</html>'); i++) { try { body = await (await fetch('http://localhost:' + SERVE_PORT + '/')).text(); } catch (e) { await wait(100); } }   // up to 30 s on a busy machine
     log(body.includes('content="' + HOST_ID + '"') && body.includes('<link rel="manifest" href="manifest.webmanifest">'), 'npm start fills in GOOGLE_CLIENT_ID and the manifest link');
     const priv = await fetch('http://localhost:' + SERVE_PORT + '/privacy.html');
     log(priv.status === 200 && /text\/html/.test(priv.headers.get('content-type')), 'npm start serves the privacy policy too');

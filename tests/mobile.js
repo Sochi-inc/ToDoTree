@@ -20,8 +20,10 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   // ---- layout ----
   const bar = await box('#bar');
   log(bar.r <= 390 && await page.evaluate(() => document.querySelector('#bar').scrollWidth <= document.querySelector('#bar').clientWidth + 1), 'the top bar fits the screen, nothing to scroll sideways');
-  log(await page.isVisible('#treeSel') && await page.isVisible('#search') && await page.isVisible('#viewBtn') && await page.isVisible('#agendaBtn'), 'it keeps the tree, search, View and Agenda');
-  log(!(await page.isVisible('#undo')) && !(await page.isVisible('#drive')) && !(await page.isVisible('#sendBtn')), 'the other buttons leave the top bar');
+  log(await page.isVisible('#treeChip') && await page.isVisible('#search') && await page.isVisible('#showBtn') && await page.isVisible('#lookBtn') && await page.isVisible('#agendaBtn'), 'it keeps the tree, search, Show, Appearance and Agenda');
+  log(!(await page.isVisible('#undo')) && !(await page.isVisible('#saveBtn')) && !(await page.isVisible('#sendBtn')) && !(await page.isVisible('#tools')), 'the other buttons leave the top bar, the canvas tools are in the dock');
+  const small = await page.$$eval('#bar button, #bar select', bs => bs.filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height < 44; }).length);
+  log(small === 0, 'the controls of the top bar are 44 px tall');
   const dock = await box('#dock');
   log(await page.isVisible('#dock') && dock.b <= 844 && dock.b > 800 && dock.x >= 0 && dock.r <= 390, 'the dock sits at the bottom, inside the screen');
   for (const s of ['#dock .dbtn', '#sheet .tile']) {
@@ -31,7 +33,8 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
 
   // ---- the dock ----
   const n0 = await nodes();
-  await page.click('.node:not(.root)'); await page.keyboard.press('Tab'); await page.keyboard.type('From the phone'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
+  const onScreen = await page.evaluate(() => { const i = [...document.querySelectorAll('.node:not(.root)')].findIndex(n => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0; }); return i; });
+  await page.click('.node:not(.root) >> nth=' + Math.max(0, onScreen)); await page.keyboard.press('Tab');   // a node that is on the screen await page.keyboard.type('From the phone'); await page.keyboard.press('Enter'); await page.keyboard.press('Escape');
   await settle(page);
   log(await nodes() === n0 + 1 && !(await page.isDisabled('#dock [data-proxy="#undo"]')), 'after a change the dock\'s Undo is enabled');
   await page.tap('#dock [data-proxy="#undo"]'); await settle(page);
@@ -63,9 +66,12 @@ const log = (ok, msg) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL 
   log(await page.evaluate(() => document.querySelector('#sheet [data-proxy="#drive"]').classList.contains('ok')), 'the backup tiles show the same state dot as the buttons they stand for');
 
   // ---- the View menu and the font picker fit a phone ----
-  await page.tap('#viewBtn');
-  const pop = await box('#viewPop');
-  log(pop.x >= 0 && pop.r <= 390 && pop.b <= 844, 'the View menu fits the screen');
+  for (const [btn, pop, name] of [['#showBtn', '#showPop', 'Show'], ['#lookBtn', '#lookPop', 'Appearance']]) {
+    await page.tap(btn);
+    const b = await box(pop);
+    log(await page.isVisible(pop) && b.x >= 0 && b.r <= 390 && b.b <= 844, 'the ' + name + ' menu fits the screen');
+    await page.keyboard.press('Escape');
+  }
   await page.keyboard.press('Escape');
   await page.tap('#search'); await page.keyboard.type('Design');
   log((await box('#search')).w > 120 && (await box('#bar')).r <= 390, 'search opens wide when tapped, inside the bar');

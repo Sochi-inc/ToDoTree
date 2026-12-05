@@ -79,7 +79,7 @@ function fakeDropbox() {
   // ---- from file:// the dialog says why it cannot sign in ----
   const fp = await ctx.newPage();
   await fp.goto(FILE); await fp.waitForTimeout(300);
-  await fp.click('#dropbox');
+  await fp.click('#saveBtn'); await fp.click('#dropbox');
   log(/file:\/\//.test(await fp.textContent('#x-info')) && await fp.isDisabled('#x-connect'), 'file:// page: the dialog explains why, Connect is disabled');
   await fp.keyboard.press('Escape');
   log(await fp.isHidden('#dbxd'), 'Esc closes the dialog');
@@ -97,7 +97,7 @@ function fakeDropbox() {
   const has = t => page.evaluate(t => { let r = false; for (const tr of window.__trees.data.trees) (function w(n) { if (n.text === t) r = true; n.children.forEach(w); })(tr.root); return r; }, t);
 
   // ---- connect ----
-  await page.click('#dropbox');
+  await page.click('#saveBtn'); await page.click('#dropbox');
   log(await page.isVisible('#x-key') && (await page.textContent('#x-redir')) === ORIGIN + '/' && (await page.textContent('#x-connect')) === 'Connect',
     'without the host\'s app key the dialog asks for one and shows the redirect URI to register');
   log(await page.isDisabled('#x-now') && await page.isDisabled('#x-restore') && await page.isDisabled('#x-auto'), 'nothing to back up before connecting');
@@ -133,7 +133,7 @@ function fakeDropbox() {
   await change((d, find) => { find('Release').text = 'Release (later)'; });
   await page.waitForTimeout(1500);
   log(/\bauth\b/.test(await page.getAttribute('#dropbox', 'class')) && !JSON.stringify(stored()).includes('Release (later)'), 'without access the button asks to sign in again');
-  await page.click('#dropbox');
+  await page.click('#saveBtn'); await page.click('#dropbox');
   log(/Sign in to Dropbox again/.test(await status()) && (await page.textContent('#x-connect')) === 'Reconnect', 'and the dialog says so');
   await page.click('#x-connect'); await waitStatus(/^(Backed up|Backup failed)/);
   log(JSON.stringify(stored()).includes('Release (later)') && popups.length === 2, 'Reconnect signs in again and backs up what was waiting');
@@ -147,14 +147,15 @@ function fakeDropbox() {
   await page.keyboard.press('Control+z');
   log(await has('Release (later)') && !(await has('From Dropbox')), 'and Undo brings the trees back');
   dbx.files.clear();
-  await page.click('#dropbox'); await page.click('#x-restore');
+  await page.click('#saveBtn'); await page.click('#dropbox'); await page.click('#x-restore');
   await waitStatus(/no backup|failed/);
   log(/There is no backup on Dropbox yet/.test(await status()), 'without a backup Restore says so');
 
   // ---- disconnect ----
   await page.click('#x-disconnect');
+  await waitStatus(/Disconnected/).catch(() => {});                  // the revoke is a request: wait for it, not for a fixed time
+  for (let i = 0; i < 50 && dbx.revoked < 1; i++) await page.waitForTimeout(100);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('trees:dropbox')));
-  await page.waitForTimeout(200);
   log(/Disconnected/.test(await status()) && !after.connected && !after.refresh && !after.access && dbx.revoked === 1 && await page.isDisabled('#x-now'),
     'Disconnect revokes the token and forgets it; the backup stays in Dropbox');
 
