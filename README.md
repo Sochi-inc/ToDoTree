@@ -30,7 +30,7 @@ start planning. Feature highlights:
 You can think of `ToDoTree` as a little bit of a mind map, an outliner and a to-do list, in one canvas.
 
 <p align="center">
-  <a href="https://sochi-inc.github.io/ToDoTree/"><img src="assets/screenshots/hero.png" alt="ToDoTree: a website relaunch planned as a tree, with phases, columns of tasks, dates, priorities, dependencies and a second tree of recurring team tasks"></a>
+  <a href="https://sochi-inc.github.io/ToDoTree/"><img src="assets/screenshots/hero.jpg" alt="ToDoTree: a website relaunch planned as a tree, with phases, columns of tasks, dates, priorities, dependencies and a second tree of recurring team tasks"></a>
 </p>
 
 <p align="center"><b><a href="https://sochi-inc.github.io/ToDoTree/">Open the app</a></b> · <a href="#usage">Usage</a> · <a href="#integrations">Integrations</a> · <a href="SELF-HOSTING.md">Host your own copy</a></p>
@@ -164,16 +164,16 @@ and Edge, or *Add to Dock* in Safari). The installed app opens in its own window
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/sync.png" alt="Sync and send: Linear's band in its colour, a picture of the branch as Linear shows it, what stays in step and the two steps to connect"><p align="center"><b>Sync and send</b>: what your branch becomes in each app</p></td>
-    <td width="50%"><img src="assets/screenshots/export.png" alt="Export: formats on the left, what goes in on top, and a live preview of the Markdown file"><p align="center"><b>Export</b>: see the file before you save it</p></td>
+    <td width="50%"><img src="assets/screenshots/sync.jpg" alt="Sync and send: Linear's band in its colour, a picture of the branch as Linear shows it, what stays in step and the two steps to connect"><p align="center"><b>Sync and send</b>: what your branch becomes in each app</p></td>
+    <td width="50%"><img src="assets/screenshots/export.jpg" alt="Export: formats on the left, what goes in on top, and a live preview of the Markdown file"><p align="center"><b>Export</b>: see the file before you save it</p></td>
   </tr>
   <tr>
-    <td><img src="assets/screenshots/agenda.png" alt="The agenda: late, today, next 7 days and later, across both trees"><p align="center"><b>Agenda</b>: every dated task, in every tree</p></td>
-    <td><img src="assets/screenshots/dark.png" alt="The same workspace in the dark theme"><p align="center"><b>Dark</b>, and five more styles</p></td>
+    <td><img src="assets/screenshots/agenda.jpg" alt="The agenda: late, today, next 7 days and later, across both trees"><p align="center"><b>Agenda</b>: every dated task, in every tree</p></td>
+    <td><img src="assets/screenshots/dark.jpg" alt="The same workspace in the dark theme"><p align="center"><b>Dark</b>, and five more styles</p></td>
   </tr>
   <tr>
-    <td><img src="assets/screenshots/look.png" alt="The Look panel: light or dark, and six styles each with a sample"><p align="center"><b>Look</b>: point at a style to try it</p></td>
-    <td align="center"><img src="assets/screenshots/phone.png" width="280" alt="On a phone: one branch in focus, with the dock at the bottom"><p align="center"><b>On a phone</b>: a dock for the main actions</p></td>
+    <td><img src="assets/screenshots/look.jpg" alt="The Look panel: light or dark, and six styles each with a sample"><p align="center"><b>Look</b>: point at a style to try it</p></td>
+    <td align="center"><img src="assets/screenshots/phone.jpg" width="280" alt="On a phone: one branch in focus, with the dock at the bottom"><p align="center"><b>On a phone</b>: a dock for the main actions</p></td>
   </tr>
 </table>
 
