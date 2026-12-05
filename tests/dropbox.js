@@ -153,8 +153,9 @@ function fakeDropbox() {
 
   // ---- disconnect ----
   await page.click('#x-disconnect');
+  await waitStatus(/Disconnected/).catch(() => {});                  // the revoke is a request: wait for it, not for a fixed time
+  for (let i = 0; i < 50 && dbx.revoked < 1; i++) await page.waitForTimeout(100);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('trees:dropbox')));
-  await page.waitForTimeout(200);
   log(/Disconnected/.test(await status()) && !after.connected && !after.refresh && !after.access && dbx.revoked === 1 && await page.isDisabled('#x-now'),
     'Disconnect revokes the token and forgets it; the backup stays in Dropbox');
 

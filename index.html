@@ -8502,6 +8502,7 @@ applyLook();
 bindUI();
 openTree();
 fontStartup();
+if (document.fonts) { document.fonts.ready.then(remeasure); document.fonts.addEventListener("loadingdone", remeasure); }   // the built-in fonts can arrive after the first layout (WebKit): measure the nodes again
 renderBarSync();
 if (!storageOK) setSaved('⚠ Saving unavailable: use JSON backup', true);
 else setSaved('Saved locally');
