@@ -14,15 +14,20 @@ sharing or syncing.
 - Touch compatible (pointer events, pinch-zoom) and light/dark theme.
 
 ## Data model
-`data = { v, rev, trees:[{ id, root }], templates:[{ id, name, root }], current, focus, theme, numbers, all, style, view:{x,y,k} }`
+`data = { v, rev, trees:[{ id, root }], templates:[{ id, name, root }], current, focus, theme, numbers, all, style, view:{x,y,k,free?} }`
 - All trees live on **one shared canvas** with a single pan/zoom `view`. `all` = show every tree side by side
   (`true`, default) or only the `current` one; `current` follows the node you last selected. Per-tree views of older
   versions are dropped by `normalize()`.
 - `index()` indexes every tree (`byId`, `parentOf`, `treeIdOf`, `rootIds`; `isRoot(id)`); `render()` lays out
-  `shownTrees()` only. `layout()` places the trees left to right (`GAP_TREE`, a tree's width is the width of its root's
-  subtree); a root's own `dx/dy` moves its whole tree. A branch whose children are all tasks without children
-  (`isStacked`, never a root) lists them in a column under it (`STACK_IN`, `STACK_GAP`, `STACK_TOP`; `stackedKids`),
-  and `drawLinks` draws those links as an elbow down a spine. Roots are locked (`FROZEN`) in `relax()`: they never
+  `shownTrees()` only. `layout()` draws a classic top-down tree (`placeTrees`): children side by side under their
+  parent, on levels that line up across the tree; trees go left to right (`GAP_TREE`), in centered rows of trees when
+  one row would be too wide for the screen; a root's own `dx/dy` moves its whole tree. When the tree in one row would
+  be too small to read (`FIT_READ`), parents with `WRAP_MIN`+ children wrap them into rows (`rowsOf`, at most `wrapCap`
+  per row, chosen by trying `WRAP_CAPS` against `freeArea()`): every row but the last leaves a corridor
+  (`CORRIDOR`) under the parent, and `drawLinks` runs the links of the later rows down it as a trunk (`trunkKids`).
+  The rows are chosen again only when the visible nodes, the density or the window change (`wrapSig`), never after a
+  move by hand. `densityFor()` sets `#world[data-density]` (`compact`, `dense`) from the number of nodes the free
+  screen holds; the gaps shrink with it (`gapScale`). Roots are locked (`FROZEN`) in `relax()`: they never
   move, and the bubbles keep trees apart. Nodes can be dragged between trees because `reparent()` works on the global maps.
 - After using a checkbox or the tree list in the top bar or one of its menus the element is blurred, so shortcuts keep working.
 
@@ -143,7 +148,7 @@ The side rail (`#rail`, `.ri` items with an icon and a name) floats on the left:
 (`#showBtn`), Agenda (`#agendaBtn`), Look (`#lookBtn`), Font (`#fontBtn`, it opens the picker), then Files
 (`#saveBtn`) and Sync (`#sendBtn`). The top bar (`#bar`) holds the tree's name (`#treeChip`, the same menu as Trees),
 `#newTree`, search and the save state (`#savedChip`); undo, redo, tidy up and fit float at the bottom right
-(`#tools`). `fitTarget` leaves the rail's width free. The menus are `.pop` elements opened by `togglePop` (one at a
+(`#tools`). `fitTarget` fits the tree in `freeArea()`: right of the rail, above the tools and the keys hint. The menus are `.pop` elements opened by `togglePop` (one at a
 time, closed by Esc or a click elsewhere; `POPS` maps each button to its menu); `placePop` puts them beside the rail
 from its top (`.side`, sliding out) or under a button of the top bar: Trees (`#treePop`: the trees with their
 progress, `renderTreeMenu`, then templates and delete), Show (`#showPop`, `renderShow`: one tree or all, with the
@@ -200,7 +205,10 @@ content signature `el._sig`); `layout()` re-measures only invalidated nodes, whi
 (`render()` of 600 nodes: ~82 ms → ~7 ms at CPU x4). `paint()` writes only the transforms/links that changed
 (`paintKey`), `animateToTargets()` only animates nodes that really move, and `bubbleLoop()` sleeps while the pointer is
 still and the nodes have settled. Pan/pinch are applied once per frame (`applyViewSoon`); wheel zoom glides towards an
-accumulated target (`zoomWheel`); *Fit* and search animate the view (`animateView`). All animations respect
+accumulated target (`zoomWheel`); *Fit* and search animate the view (`animateView`). The view follows the tree
+(`follow()`, called by `render()`): it fits it again when the visible nodes, the density or the window change, up to
+`FIT_MAX`, without saving by itself; panning, pinching or the wheel set `view.free` and stop it until *Fit* (`fitNow`).
+While dragging, `bubbleLoop()` relaxes with a light budget (`relax(…, true)`). All animations respect
 `prefers-reduced-motion`. Do not put `will-change: transform` on nodes: it rasterizes them at one scale and makes
 them blurry when zooming.
 

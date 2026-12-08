@@ -17,7 +17,7 @@
 and the tasks at the leaves. It is a single HTML file with no server, no account and no build step: open it and
 start planning. Feature highlights:
 
-* Trees you can drag, fold and focus, laid out for you, with branches of tasks listed in tidy columns.
+* Trees you can drag, fold and focus, laid out for you as real trees that grow and shrink to fit the screen.
 * Every task can have dates, a repeat, a priority, tags, a checklist, notes and tasks it **waits for**.
 * An agenda across all your trees, with reminders.
 * **Two-way sync** with Todoist, Google Tasks, Microsoft To Do, Notion, Trello, Asana, Linear, GitHub, Jira,
@@ -30,7 +30,7 @@ start planning. Feature highlights:
 You can think of `ToDoTree` as a little bit of a mind map, an outliner and a to-do list, in one canvas.
 
 <p align="center">
-  <a href="https://sochi-inc.github.io/ToDoTree/"><img src="assets/screenshots/hero.jpg" alt="ToDoTree: a website relaunch planned as a tree, with phases, columns of tasks, dates, priorities, dependencies and a second tree of recurring team tasks"></a>
+  <a href="https://sochi-inc.github.io/ToDoTree/"><img src="assets/screenshots/hero.jpg" alt="ToDoTree: a website relaunch planned as a tree, with phases, branches of tasks, dates, priorities, dependencies and a second tree of recurring team tasks"></a>
 </p>
 
 <p align="center"><b><a href="https://sochi-inc.github.io/ToDoTree/">Open the app</a></b> · <a href="#usage">Usage</a> · <a href="#integrations">Integrations</a> · <a href="SELF-HOSTING.md">Host your own copy</a></p>
@@ -47,7 +47,7 @@ You can think of `ToDoTree` as a little bit of a mind map, an outliner and a to-
   - [Install it as an app](#install-it-as-an-app)
 * [Gallery](#gallery)
 * [Documentation](#documentation)
-  - [Trees, branches and columns](#trees-branches-and-columns)
+  - [Trees and branches](#trees-and-branches)
   - [Dependencies](#dependencies)
   - [Focus](#focus)
   - [Copy, paste and templates](#copy-paste-and-templates)
@@ -179,15 +179,20 @@ and Edge, or *Add to Dock* in Safari). The installed app opens in its own window
 
 ## Documentation
 
-### Trees, branches and columns
+### Trees and branches
 
 Every tree you create is shown **side by side on the same canvas**, so a whole workspace stays in view (untick
 **Show → All trees** to see one at a time). Trees are laid out for you and never overlap: nodes push each other
 away like bubbles, even while you drag them, and nothing goes above the root.
 
-A branch whose tasks have no sub-tasks lists them **in a column** under it, like a checklist, so even a wide plan
-stays readable. Drag a root to move its whole tree, drag a node onto a node of another tree to move it there, and
-**Tidy up** puts back everything you moved by hand.
+Every tree is drawn as a tree: the children of a node sit side by side under it, each joined to it by a line. The
+view **follows the tree**: a small tree is shown larger, and as you add nodes it zooms out so the whole tree stays
+on the screen, between the side rail and the bars. A big tree also gets smaller cards and tighter gaps. When a node
+has so many children that one row would be too wide to read, they **wrap into rows**: a trunk runs down from the
+parent between the cards and branches out to each row, so no line crosses a card (several trees wrap into rows the
+same way). Pan or zoom by hand and the view stays where you put it, until you press **Fit**. Drag a root to move its
+whole tree, drag a node onto a node of another tree to move it there, and **Tidy up** puts back everything you moved
+by hand.
 
 ### Dependencies
 

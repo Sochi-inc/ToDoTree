@@ -63,32 +63,7 @@ async function page(browser, { width = 1600, height = 1000, theme = 'light', sca
   await p.clock.setFixedTime(NOW);
   await p.goto(FILE); await settle(p);
   await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); await settle(p);
-  if (width > 700) {                                            // the second tree goes in the free space under the first one, as if dragged there
-    await p.evaluate(() => {
-      const A = window.__trees, k = A.data.view.k, box = t => [...document.querySelectorAll('.node')].find(n => n.querySelector('.txt').textContent === t).getBoundingClientRect();
-      const r = box('Team rhythm'), left = box('Discovery'), row = box('Front end');
-      const root = A.data.trees[1].root; root.dx = (left.left - r.left) / k; root.dy = (row.top - r.top) / k;
-      A.render({ instant: true });
-    });
-    await settle(p);
-    await p.evaluate(() => {                                    // then line up its leftmost node (not its root) with the first tree
-      const A = window.__trees, k = A.data.view.k, els = [...document.querySelectorAll('.node')];
-      const mine = ['Team rhythm', 'Every week', 'Monday planning', 'Design critique', 'Retrospective', 'Every month', 'Release notes', 'Budget review'];
-      const minL = Math.min(...els.filter(n => mine.includes(n.querySelector('.txt').textContent)).map(n => n.getBoundingClientRect().left));
-      const disc = els.find(n => n.querySelector('.txt').textContent === 'Discovery').getBoundingClientRect().left;
-      A.data.trees[1].root.dx += (disc - minL) / k; A.render({ instant: true }); A.save();
-    });
-    await settle(p);
-  }
-  if (width > 700) await p.evaluate(() => {                     // fill the space right of the rail and under the bar
-    const A = window.__trees, v = A.data.view, ns = [...document.querySelectorAll('.node')].map(n => n.getBoundingClientRect());
-    const x0 = Math.min(...ns.map(r => r.left)), x1 = Math.max(...ns.map(r => r.right)), y0 = Math.min(...ns.map(r => r.top)), y1 = Math.max(...ns.map(r => r.bottom));
-    const L = document.querySelector('#rail').getBoundingClientRect().right + 40, T = document.querySelector('#bar').getBoundingClientRect().bottom + 50, B = innerHeight - 90;
-    const f = Math.min(1.3 / v.k, (innerWidth - 40 - L) / (x1 - x0), (B - T) / (y1 - y0));
-    v.k *= f; v.x = L + (innerWidth - 40 - L - (x1 - x0) * f) / 2 - (x0 - v.x) * f; v.y = T - (y0 - v.y) * f;
-    A.save();
-  });
-  if (width > 700) { await p.reload(); await settle(p); await p.evaluate(() => document.fonts.ready); await settle(p); }   // the app opens on the saved view
+  // the app lays the trees out and fits them to the screen by itself
   return p;
 }
 const select = async (p, text) => {

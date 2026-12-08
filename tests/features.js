@@ -291,7 +291,7 @@ async function newPage(ctx, errors, tag) {
       await page.mouse.up(); await page.waitForTimeout(300);
       return lit;
     };
-    // the last task of a column: nothing else is under it
+    // a task with nothing under it
     let lit = await pushUnder('Assembly', 'Define specifications', 40);
     log(!lit && await isRootText('Assembly'), 'close under a node, but not touching it: nothing happens');
     lit = await pushUnder('Assembly', 'Define specifications', -4);
