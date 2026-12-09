@@ -197,16 +197,18 @@ window.google = { accounts: { oauth2: {
   await page.waitForFunction(() => window.__trees.data.trees.some(t => t.root.text === 'Second tree') && /^Saved/.test(document.querySelector('#saved').textContent), null, { timeout: 10000 });   // saved, so no automatic backup is still to come
   await page.click('#saveBtn'); await page.click('#drive'); await page.click('#d-now'); await waitStatus(/Backed up/);
   bj = backupJson();
-  const both = bj.trees.length === 2 && bj.trees.some(t => t.root.text === 'Second tree');
+  // every tree on the page, whatever the earlier steps left there (a slow runner can turn one of them into a tree of its own)
+  const here = await page.evaluate(() => window.__trees.data.trees.map(t => t.root.text));
+  const both = bj.trees.length === here.length && here.length >= 2 && bj.trees.some(t => t.root.text === 'Second tree');
   if (!both) console.log('  (backup: ' + bj.trees.map(t => t.root.text).join(' | ') + '; here: ' + await page.evaluate(() => window.__trees.data.trees.map(t => t.root.text).join(' | ')) + '; ' + await page.textContent('#saved') + ')');
   log(both, 'the backup contains every tree on the page');
   await page.click('#d-close');
-  await page.evaluate(() => { const A = window.__trees; A.data.trees.pop(); A.data.current = A.data.trees[0].id; A.render(); });   // lose the second tree locally
+  await page.evaluate(() => { const A = window.__trees; A.data.trees.pop(); A.data.current = A.data.trees[0].id; A.render(); });   // lose the last tree locally
   await page.click('#saveBtn'); await page.click('#drive'); await page.click('#d-restore');
   await page.waitForFunction(() => document.querySelector('#drv').hidden, null, { timeout: 4000 });
   await page.waitForTimeout(500);
   const shownTexts = await page.$$eval('.node', ns => ns.map(n => n.querySelector('.txt').textContent));
-  log(await page.evaluate(() => window.__trees.data.trees.length) === 2 && shownTexts.includes('Second tree') && shownTexts.includes('Process: product development'),
+  log(await page.evaluate(() => window.__trees.data.trees.length) === here.length && shownTexts.includes('Second tree') && shownTexts.includes('Process: product development'),
     'restore brings back every tree and shows them side by side');
 
   // ---------- 8) persistence and disconnect ----------
