@@ -92,6 +92,12 @@ body{background:radial-gradient(1100px 640px at 10% -10%,var(--glow-a),transpare
 .node.editing{cursor:text;user-select:text;-webkit-user-select:text}
 .node.enter{animation:pop .24s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes pop{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
+/* Density: a tree with many nodes gets smaller cards (render() sets #world[data-density] from the number of nodes) */
+#world[data-density=compact] .node{font-size:12.5px;max-width:210px}
+#world[data-density=compact] .node.root{font-size:14px}
+#world[data-density=dense] .node{font-size:11.5px;max-width:180px;gap:7px}
+#world[data-density=dense] .node.root{font-size:13px}
+#world[data-density=dense] .meta{flex-basis:100%;flex-wrap:wrap;row-gap:2px}
 .body{min-width:0}
 .txt{white-space:pre-wrap;overflow-wrap:anywhere;outline:none;min-width:24px}
 .num{font-size:10.5px;font-weight:700;opacity:.72;letter-spacing:.04em}
@@ -2156,7 +2162,7 @@ function normalize(d) {
   if (d && Number.isFinite(d.rev) && d.rev > 0) out.rev = Math.floor(d.rev);
   if (d && typeof d.focus === 'string' && seen.has(d.focus)) out.focus = d.focus;
   const v = d && d.view;       // one shared view (pan/zoom) for the whole canvas; per-tree views of older versions are dropped
-  if (v && [v.x, v.y, v.k].every(Number.isFinite) && v.k > 0.05 && v.k < 10) out.view = { x: v.x, y: v.y, k: v.k };
+  if (v && [v.x, v.y, v.k].every(Number.isFinite) && v.k > 0.05 && v.k < 10) out.view = { x: v.x, y: v.y, k: v.k, ...(v.free === true ? { free: true } : {}) };
   if (d && typeof d.all === 'boolean') out.all = d.all;
   if (d && STYLES.includes(d.style)) out.style = d.style;
   if (d && fontOk(d.font) && FONT_CATS.includes(d.font.category)) out.font = { id: d.font.id, family: d.font.family.replace(/["\\]/g, ''), category: d.font.category,
@@ -2476,6 +2482,11 @@ function render(opts = {}) {
     const ks = vkids(n);
     ks.forEach((k, i) => { posOf.set(k.id, [i + 1, ks.length]); w(k, n, d + 1); });
   })(r, null, 1);
+  const dn = densityFor(order.length);
+  if (dn !== density) {                                    // the cards change size: measure them again
+    density = dn; if (dn) world.dataset.density = dn; else delete world.dataset.density;
+    for (const el of els.values()) el._sz = null;
+  }
   const vis = new Set(order.map(n => n.id));
   if (selected && !vis.has(selected)) selected = null;
   for (const id of multi) if (!vis.has(id)) multi.delete(id);
@@ -2496,61 +2507,147 @@ function render(opts = {}) {
   layout();
   animateToTargets(opts.instant);
   drawDeps();
+  follow(opts.instant);
   updateToolbar();
   updateChrome();
 }
+// Density: a tree with more nodes than fit the free screen comfortably gets smaller cards and tighter gaps
+// (#world[data-density]); it changes back a little later than it changed, so it does not flicker at the limit
+function densityFor(n) {
+  const a = freeArea(), room = Math.max(8, (a.right - a.left) * (a.bottom - a.top) / 16000);   // about one full-size card per 16000 px²
+  const lo = density ? 0.8 : 1, hi = density === 'dense' ? 0.8 : 1;
+  return n > room * 2.5 * hi ? 'dense' : n > room * lo ? 'compact' : '';
+}
 
-// Tree layout: the root is at the top, children are laid out below, centered under their parent.
+// Tree layout: the root is at the top, children are laid out side by side below it, centered under their parent.
 // Manual offsets (dx, dy) add up along the branch, so the subtree follows the node.
-// With several trees on the canvas they are placed side by side, in order; each root's own dx/dy moves its whole tree.
-// A branch whose children are all tasks without children of their own lists them in a column under it, like a
-// checklist, instead of spreading them side by side: the tree stays narrow and readable (roots always spread)
-const STACK_IN = 22, STACK_GAP = 8, STACK_TOP = 18;   // STACK_TOP: room for the fold button between a branch and its column
-const stackedKids = new Set();                             // ids drawn in a column under their parent
-const isStacked = n => !isRoot(n.id) && vkids(n).length > 0 && vkids(n).every(k => !vkids(k).length);
-function layout() {
+// With several trees on the canvas they are placed side by side, in order (in rows of trees when one row would be too
+// wide for the screen); each root's own dx/dy moves its whole tree.
+// Nodes sit on levels that line up across the whole tree. When the tree in one row would be too wide to read on the
+// screen, a parent with many children wraps them into rows: every row but the last leaves a corridor under the
+// parent, and the links to the next rows run down it as one trunk and fan out above their row (`trunkKids`), so no
+// link crosses a card. A row starts under everything in the row above. `wrapCap` is the most children in one row:
+// the largest cap that lets the tree fit at a readable zoom (`FIT_READ`), else the one that shows it largest.
+// The gaps follow the density (see `densityFor`): a big tree packs tighter.
+const WRAP_MIN = 4, WRAP_CAPS = [12, 10, 8, 6, 5, 4, 3, 2], FIT_MAX = 1.4, FIT_READ = 0.8, CORRIDOR = 44;
+let wrapCap = Infinity, treeLimit = Infinity, density = '';
+const trunkKids = new Set();                               // ids linked through their parent's trunk (rows after the first)
+const gapScale = () => (density === 'dense' ? 0.6 : density === 'compact' ? 0.78 : 1);
+function rowsOf(n, cap) {
+  const ks = vkids(n);
+  if (ks.length < WRAP_MIN || ks.length <= cap) return [ks];
+  const per = Math.ceil(ks.length / Math.ceil(ks.length / cap)), out = [];
+  for (let i = 0; i < ks.length; i += per) out.push(ks.slice(i, i + per));
+  return out;
+}
+// Places every shown tree with at most `cap` children per row into `out` (id -> box); returns the bounding box and
+// `limit`, the widest a row of trees may be. Trees go side by side, in order; when that makes the canvas too wide for
+// the screen they wrap into centered rows of trees (`limit` omitted: the limit that shows them largest is chosen).
+// `trunks` (optional) collects the children reached through a trunk; `bare` ignores the offsets moved by hand.
+function placeTrees(size, cap, out, trunks, bare, limit) {
+  const f = gapScale(), gx = GAP_X * f, gy = GAP_Y * f, gt = GAP_TREE * f, cor = CORRIDOR * f;
+  let X0 = Infinity, Y0 = Infinity, X1 = -Infinity, Y1 = -Infinity;
+  const span = (r, w) => r.reduce((t, k) => t + w.get(k.id), 0) + gx * Math.max(0, r.length - 1);
+  const halves = r => [r.slice(0, Math.ceil(r.length / 2)), r.slice(Math.ceil(r.length / 2))];
+  const trees = [];
+  for (const root of shownRoots()) {
+    const rows = new Map(), sw = new Map(), lvl = new Map(), maxH = [], firstRow = new Set([0]);
+    (function width(n) {                                    // width of each subtree
+      const rs = rowsOf(n, cap); rows.set(n.id, rs);
+      rs.forEach(r => r.forEach(width));
+      let w = size.get(n.id).w;
+      rs.forEach((r, i) => {
+        if (i === rs.length - 1) w = Math.max(w, span(r, sw));
+        else { const [a, b] = halves(r); w = Math.max(w, 2 * Math.max(span(a, sw), span(b, sw)) + cor); }   // both sides of the corridor
+      });
+      sw.set(n.id, w); return w;
+    })(root);
+    (function level(n, l) {
+      lvl.set(n.id, l); maxH[l] = Math.max(maxH[l] || 0, size.get(n.id).h);
+      let next = l + 1, deepest = l;
+      rows.get(n.id).forEach((r, i) => {
+        if (i === 0) firstRow.add(next);
+        let d = next; r.forEach(k => { d = Math.max(d, level(k, next)); });
+        deepest = Math.max(deepest, d); next = d + 1;
+      });
+      return deepest;
+    })(root, 0);
+    const ys = [0];                                        // the row after a trunk needs a little less room than a first row
+    for (let l = 1; l < maxH.length; l++) ys[l] = ys[l - 1] + (maxH[l - 1] || 0) + (firstRow.has(l) ? gy : gy * 0.8);
+    trees.push({ root, rows, sw, lvl, ys, w: sw.get(root.id), h: ys[ys.length - 1] + maxH[maxH.length - 1] });
+  }
+  // rows of trees no wider than `lim`, each row centered on the widest one
+  const pack = lim => {
+    const lines = [[]]; let x = 0;
+    for (const t of trees) {
+      if (x > 0 && x + t.w > lim) { lines.push([]); x = 0; }
+      lines[lines.length - 1].push(t); x += t.w + gt;
+    }
+    const lw = lines.map(l => l.reduce((a, t) => a + t.w, 0) + gt * (l.length - 1)), W = Math.max(...lw);
+    let y = 0;
+    lines.forEach((l, i) => {
+      let x = (W - lw[i]) / 2; const h = Math.max(...l.map(t => t.h));
+      l.forEach(t => { t.x = x; t.y = y; x += t.w + gt; });
+      y += h + gy * 1.5;
+    });
+    return { w: W, h: y - gy * 1.5 };
+  };
+  if (limit === undefined) {                               // one row, or fewer trees per row while that shows them larger
+    const total = trees.reduce((a, t) => a + t.w, 0) + gt * (trees.length - 1), widest = Math.max(...trees.map(t => t.w));
+    const tries = [];
+    for (let r = 1; r <= Math.min(trees.length, 5); r++) {
+      const lim = r === 1 ? Infinity : Math.max(widest, total / r), b = pack(lim);
+      tries.push([lim, Math.min(FIT_MAX, fitScale(b.w, b.h))]);
+    }
+    const best = Math.max(...tries.map(t => t[1]));
+    limit = tries.find(t => t[1] >= best * 0.92)[0];
+  }
+  pack(limit);
+  for (const { root, rows, sw, lvl, ys, x: tx, y: ty } of trees) {
+    (function place(n, left, ox, oy) {
+      if (!bare) { ox += n.dx || 0; oy += n.dy || 0; }
+      const s = size.get(n.id), W = sw.get(n.id), rs = rows.get(n.id), cx = left + W / 2;
+      const b = out[n.id] = { x: cx - s.w / 2 + ox, y: ys[lvl.get(n.id)] + oy, w: s.w, h: s.h };
+      X0 = Math.min(X0, b.x); Y0 = Math.min(Y0, b.y); X1 = Math.max(X1, b.x + b.w); Y1 = Math.max(Y1, b.y + b.h);
+      const row = (r, x) => r.forEach(k => { place(k, x, ox, oy); x += sw.get(k.id) + gx; });
+      rs.forEach((r, i) => {
+        if (i && trunks) r.forEach(k => trunks.add(k.id));
+        if (i === rs.length - 1) { row(r, cx - span(r, sw) / 2); return; }
+        const [a, c] = halves(r);
+        row(a, cx - cor / 2 - span(a, sw)); row(c, cx + cor / 2);
+      });
+    })(root, tx, 0, ty);
+  }
+  return { x0: X0, y0: Y0, x1: X1, y1: Y1, limit };
+}
+// How large a box of w x h canvas pixels can be shown in the free part of the screen
+const fitScale = (w, h) => { const a = freeArea(); return Math.min((a.right - a.left) / Math.max(w, 1), (a.bottom - a.top) / Math.max(h, 1)); };
+let wrapSig = '';
+function layout(keepWrap) {
   const size = new Map();
-  stackedKids.clear();
   for (const n of order) {
     const el = els.get(n.id);
     if (!el._sz || editing === n.id) el._sz = { w: el.offsetWidth, h: el.offsetHeight };     // cached unless it changed
     size.set(n.id, el._sz);
   }
-  const sw = new Map();
-  let cursor = 0;                                          // left edge of the next tree
-  for (const root of shownRoots()) {
-    const bh = new Map();                                  // height of a node with its column
-    (function f(n) {
-      const ks = vkids(n); let w = size.get(n.id).w;
-      if (isStacked(n)) {
-        let h = size.get(n.id).h + STACK_TOP - STACK_GAP;
-        ks.forEach(k => { const s = size.get(k.id); w = Math.max(w, STACK_IN + s.w); h += STACK_GAP + s.h; sw.set(k.id, s.w); stackedKids.add(k.id); });
-        bh.set(n.id, h);
-      } else if (ks.length) { let sum = GAP_X * (ks.length - 1); ks.forEach(k => { sum += f(k); }); w = Math.max(w, sum); }
-      sw.set(n.id, w); return w;
-    })(root);
-    const maxH = [];
-    (function g(n, d) { maxH[d] = Math.max(maxH[d] || 0, bh.get(n.id) || size.get(n.id).h); if (!isStacked(n)) vkids(n).forEach(k => g(k, d + 1)); })(root, 0);
-    const ys = [0];
-    for (let d = 1; d < maxH.length; d++) ys[d] = ys[d - 1] + maxH[d - 1] + GAP_Y;
-    (function p(n, left, d, ox, oy) {
-      ox += n.dx || 0; oy += n.dy || 0;
-      const s = size.get(n.id), W = sw.get(n.id), ks = vkids(n);
-      if (isStacked(n)) {                                    // the node, then its tasks in a column, indented
-        const x0 = left + (W - Math.max(s.w, ...ks.map(k => STACK_IN + size.get(k.id).w))) / 2;
-        tgt[n.id] = { x: x0 + ox, y: ys[d] + oy, w: s.w, h: s.h };
-        let y = ys[d] + s.h + STACK_TOP;
-        ks.forEach(k => { const z = size.get(k.id); tgt[k.id] = { x: x0 + STACK_IN + ox + (k.dx || 0), y: y + oy + (k.dy || 0), w: z.w, h: z.h }; y += z.h + STACK_GAP; });
-        return;
-      }
-      tgt[n.id] = { x: left + W / 2 - s.w / 2 + ox, y: ys[d] + oy, w: s.w, h: s.h };
-      if (!ks.length) return;
-      let total = GAP_X * (ks.length - 1); ks.forEach(k => { total += sw.get(k.id); });
-      let x = left + (W - total) / 2;
-      ks.forEach(k => { p(k, x, d + 1, ox, oy); x += sw.get(k.id) + GAP_X; });
-    })(root, cursor, 0, 0, 0);
-    cursor += sw.get(root.id) + GAP_TREE;
+  // the rows are chosen again only when the nodes on the canvas, their density or the window change: moving a node by
+  // hand or typing never rearranges the tree
+  const sig = keepWrap ? wrapSig : order.map(n => n.id).sort().join() + ':' + density + ':' + innerWidth + 'x' + innerHeight;
+  if (sig !== wrapSig) {
+    wrapSig = sig;
+    let most = 0;
+    for (const n of order) { const c = vkids(n).length; if (c >= WRAP_MIN) most = Math.max(most, c); }
+    const score = cap => { const b = placeTrees(size, cap, {}, null, true); return [cap, Math.min(FIT_MAX, fitScale(b.x1 - b.x0, b.y1 - b.y0)), b.limit]; };
+    const tries = [score(Infinity)];
+    for (const c of WRAP_CAPS) {                           // fewer children per row until the tree is readable
+      if (tries[tries.length - 1][1] >= FIT_READ) break;
+      if (c < most) tries.push(score(c));
+    }
+    const best = Math.max(...tries.map(t => t[1]));
+    [wrapCap, , treeLimit] = tries.find(t => t[1] >= Math.min(FIT_READ, best * 0.92));
   }
+  trunkKids.clear();
+  placeTrees(size, wrapCap, tgt, trunkKids, false, treeLimit);
   for (const n of order) baseT[n.id] = { ...tgt[n.id] };   // position without repulsion (needed for dx/dy)
   // priority: fixed roots > manually placed nodes (dx/dy) > automatic nodes (which yield)
   const rank = {};
@@ -2565,9 +2662,10 @@ function layout() {
 // To avoid comparing every pair, nodes are sorted by x and only nearby nodes are compared.
 // If a node is squeezed between two "heavier" nodes the push can oscillate without settling: in that (rare)
 // case a second phase ignores the priorities, except for locked nodes, until nothing overlaps any more.
-function relax(r, ids, rank) {
+// `light` (while dragging, every frame): a few passes are enough to make room; the drop settles the layout for real
+function relax(r, ids, rank, light) {
   const list = ids.filter(id => r[id]);
-  if (relaxPass(r, list, id => (rank && rank[id]) || 0, 60)) return;
+  if (relaxPass(r, list, id => (rank && rank[id]) || 0, light ? 10 : 60) || light) return;
   relaxPass(r, list, id => ((rank && rank[id]) || 0) >= FROZEN ? FROZEN : 0, 300);
 }
 // Returns true if it reached a state with no overlaps within `maxPass` passes
@@ -2622,7 +2720,7 @@ function bubbleLoop() {
     else if (id === drag.target || id === drag.near) rank[id] = FROZEN;   // (possible) attach target: it does not run away
     else if (px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h) rank[id] = FROZEN;
   }
-  relax(r, ids, rank);
+  relax(r, ids, rank, true);
   let maxMove = 0;
   for (const id of ids) {
     if (drag.ids.has(id)) continue;
@@ -2695,14 +2793,10 @@ function drawLinks(changed) {
     const p = cur[pid], c = cur[n.id], pa = paths.get(n.id); if (!p || !c || !pa) continue;
     const col = colorOf.get(n.id);
     if (changed && !changed.has(n.id) && !changed.has(pid) && pa._col === col && pa.hasAttribute('d')) continue;
-    const sx = p.x + 11, sy = c.y + c.h / 2;
-    if (stackedKids.has(n.id) && c.x > sx + 8 && sy > p.y + p.h + 6) {   // a task in a column: down the spine, then across
-      pa.setAttribute('d', 'M' + sx + ' ' + (p.y + p.h) + 'V' + (sy - 6) + 'Q' + sx + ' ' + sy + ' ' + (sx + 6) + ' ' + sy + 'H' + c.x);
-    } else {
-      const x1 = p.x + p.w / 2, y1 = p.y + p.h, x2 = c.x + c.w / 2, y2 = c.y;
-      const dy = Math.max(28, Math.abs(y2 - y1) * 0.5);
-      pa.setAttribute('d', 'M' + x1 + ' ' + y1 + 'C' + x1 + ' ' + (y1 + dy) + ' ' + x2 + ' ' + (y2 - dy) + ' ' + x2 + ' ' + y2);
-    }
+    const x1 = p.x + p.w / 2, y1 = p.y + p.h, x2 = c.x + c.w / 2, y2 = c.y;
+    const bend = trunkKids.has(n.id) ? Math.min(GAP_Y * gapScale() * 0.8, (y2 - y1) / 2) : 0;   // down the trunk, then out to the row
+    const yb = bend > 0 ? y2 - bend : y1, dy = Math.max(bend > 0 ? 0 : 28, Math.abs(y2 - yb) * 0.5);
+    pa.setAttribute('d', 'M' + x1 + ' ' + y1 + (yb > y1 ? 'V' + yb : '') + 'C' + x1 + ' ' + (yb + dy) + ' ' + x2 + ' ' + (y2 - dy) + ' ' + x2 + ' ' + y2);
     if (pa._col !== col) { pa._col = col; pa.setAttribute('stroke', col); }
   }
 }
@@ -2740,7 +2834,7 @@ function drawDeps() {
 }
 
 // While typing the layout updates immediately, without animation
-function liveLayout() { layout(); for (const n of order) cur[n.id] = { ...tgt[n.id] }; paint(); }
+function liveLayout() { layout(true); for (const n of order) cur[n.id] = { ...tgt[n.id] }; paint(); }
 
 function resetScene() {
   cancelAnimationFrame(raf); raf = 0;
@@ -2789,11 +2883,11 @@ function updateCrumbs() {
 /* =====================================================================
    VIEW: pan, zoom, fit
    ===================================================================== */
-function applyView() {
+function applyView(quiet) {                               // quiet: the view follows the tree, nothing to save
   world.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.k + ')';
   stage.style.backgroundPosition = view.x + 'px ' + view.y + 'px';
   stage.style.backgroundSize = 28 * view.k + 'px ' + 28 * view.k + 'px';
-  placeToolbar(); scheduleSave();
+  placeToolbar(); if (!quiet) scheduleSave();
 }
 // Pan, pinch and wheel events can arrive much faster than the screen refreshes: they are applied once per frame
 let viewRaf = 0;
@@ -2808,7 +2902,7 @@ function zoomAt(cx, cy, f) {
 // Wheel zoom glides towards its target instead of jumping (the target accumulates while the wheel keeps turning)
 let wheelZoom = null, wheelRaf = 0;
 function zoomWheel(cx, cy, f) {
-  cancelViewAnim();
+  cancelViewAnim(); setFree();
   wheelZoom = { cx, cy, k: clampK((wheelZoom ? wheelZoom.k : view.k) * f) };
   if (!wheelRaf) wheelRaf = requestAnimationFrame(wheelStep);
 }
@@ -2824,9 +2918,9 @@ function wheelStep() {
 // Smooth transition of the whole view (used by "Fit" and by search)
 let viewAnim = 0;
 function cancelViewAnim() { cancelAnimationFrame(viewAnim); viewAnim = 0; wheelZoom = null; }
-function animateView(to) {
+function animateView(to, quiet) {
   cancelViewAnim();
-  if (reducedMotion()) { Object.assign(view, to); applyView(); return; }
+  if (reducedMotion()) { Object.assign(view, to); applyView(quiet); return; }
   const from = { x: view.x, y: view.y, k: view.k }, t0 = performance.now(), D = 260;
   const step = now => {
     const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
@@ -2835,37 +2929,61 @@ function animateView(to) {
     view.k = k;
     view.x = from.x * (1 - e) + to.x * e; view.y = from.y * (1 - e) + to.y * e;
     if (p >= 1) Object.assign(view, to);
-    applyView();
+    applyView(quiet);
     viewAnim = p < 1 ? requestAnimationFrame(step) : 0;
   };
   viewAnim = requestAnimationFrame(step);
 }
 
+// The part of the screen the tree may use: right of the rail, under the top bar (or the breadcrumbs), above the
+// tools and the keys hint at the bottom (the dock on phones)
+function freeArea() {
+  const W = innerWidth, H = innerHeight, pad = W < 500 ? 16 : 40;
+  const cr = $('#crumbs'), above = cr.hidden ? $('#bar') : cr;           // the breadcrumbs (focus) sit below the top bar
+  const rail = $('#rail').getBoundingClientRect();
+  const low = [$('#dock'), $('#tools'), $('#hint')].map(e => e && e.getBoundingClientRect())     // fixed elements: no offsetParent, so the box says whether they are shown
+    .filter(r => r && r.height > 0 && r.top > H / 2).map(r => r.top - 16);
+  const top = above.getBoundingClientRect().bottom + 36;
+  return { left: rail.height > rail.width ? rail.right + 24 : pad,        // the rail on the left (not on phones)
+    right: W - pad, top, bottom: Math.max(top + 120, Math.min(H - pad, ...low)) };
+}
 function fitTarget(list = order) {
   if (!list.length) return null;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const n of list) { const t = tgt[n.id]; x0 = Math.min(x0, t.x); y0 = Math.min(y0, t.y); x1 = Math.max(x1, t.x + t.w); y1 = Math.max(y1, t.y + t.h); }
-  const cr = $('#crumbs'), above = cr.hidden ? $('#bar') : cr;           // the breadcrumbs (focus) sit below the top bar
-  const W = innerWidth, H = innerHeight, top = above.getBoundingClientRect().bottom + 36, pad = W < 500 ? 16 : 40;
-  const dock = $('#dock'), bottom = dock.offsetParent ? H - dock.getBoundingClientRect().top + 16 : pad;   // phones: above the dock
-  const rail = $('#rail').getBoundingClientRect(), left = rail.height > rail.width ? rail.right + 24 : pad;   // the rail on the left (not on phones)
-  const bw = x1 - x0, bh = y1 - y0;
-  const k = Math.max(W < 500 ? 0.15 : 0.25, Math.min(1, (W - left - pad) / bw, (H - top - bottom) / bh));   // a phone may go smaller, so the whole tree is on the screen
-  return { k, x: left + (W - left - pad - bw * k) / 2 - x0 * k,      // centered in the space right of the rail
-    y: top - y0 * k };                            // the root starts at the top
+  const a = freeArea(), aw = a.right - a.left, ah = a.bottom - a.top, bw = x1 - x0, bh = y1 - y0;
+  const k = clampK(Math.min(FIT_MAX, aw / bw, ah / bh));    // a small tree is shown larger, a big one as small as it must be to be whole
+  return { k, x: a.left + (aw - bw * k) / 2 - x0 * k,       // centered in the free space
+    y: a.top + Math.max(0, ah - bh * k) * 0.25 - y0 * k };  // the root near the top
 }
-function fit() { const t = fitTarget(); if (t) Object.assign(view, t); }
+// The view follows the tree: it fits it again when the nodes on the canvas change (added, removed, folded, filtered),
+// when the cards change density and when the window changes size, until the user pans or zooms by hand (`view.free`,
+// saved with the view); Fit follows again. Moving nodes by hand does not move the view. It waits while the node card
+// is open (the card moves the view so the node stays visible). Following is not a change of the data: it does not
+// save by itself.
+let followSig = '';
+function follow(instant) {
+  if (view.free || dragging || cardId) return;
+  const sig = order.map(n => n.id).sort().join() + ':' + density + ':' + innerWidth + 'x' + innerHeight;
+  if (sig === followSig) return;
+  followSig = sig;
+  const t = fitTarget(); if (!t) return;
+  if (instant) { cancelViewAnim(); Object.assign(view, t); applyView(true); } else animateView(t, true);
+}
+function fitNow() { view.free = false; followSig = ''; follow(); scheduleSave(); }
+const setFree = () => { view.free = true; };
 function centerOn(id) {
   const c = tgt[id]; if (!c) return;
+  const a = freeArea(), sx = c.x * view.k + view.x, sy = c.y * view.k + view.y;
+  if (sx >= a.left && sy >= a.top && sx + c.w * view.k <= a.right && sy + c.h * view.k <= a.bottom) return;   // already in view
+  setFree();
   animateView({ k: view.k, x: innerWidth / 2 - (c.x + c.w / 2) * view.k, y: innerHeight / 2 - (c.y + c.h / 2) * view.k });
 }
 function openTree() {
   finishEdit(false); resetScene(); cancelViewAnim();
-  const need = !data.view;
-  if (need) data.view = { x: 0, y: 0, k: 1 };
-  view = data.view;
+  if (!data.view) data.view = { x: 0, y: 0, k: 1 };
+  view = data.view; followSig = '';
   render({ instant: true });
-  if (need) fit();
   applyView();
 }
 // Makes a tree the current one and brings it into view (with all trees on screen it only moves the view)
@@ -2875,7 +2993,7 @@ function showTree(id) {
   data.current = id; data.focus = null; scheduleSave();
   if (!data.all || wasFocused) { cancelViewAnim(); render({ instant: true }); }
   const t = fitTarget(order.filter(n => treeIdOf.get(n.id) === id));
-  if (t) animateView(t);
+  if (t) { if (data.all && order.some(n => treeIdOf.get(n.id) !== id)) setFree(); animateView(t); }
   updateChrome();
 }
 
@@ -3569,7 +3687,7 @@ window.addEventListener('pointermove', e => {
   if (pinch && pointers.size >= 2) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-    view.x += cx - pinch.cx; view.y += cy - pinch.cy;
+    setFree(); view.x += cx - pinch.cx; view.y += cy - pinch.cy;
     zoomAt(cx, cy, d / pinch.d); pinch = { d, cx, cy }; return;
   }
   if (drag && e.pointerId === drag.pid) {
@@ -3631,7 +3749,7 @@ window.addEventListener('pointermove', e => {
   if (pan && !pinch) {
     const dx = e.clientX - pan.sx, dy = e.clientY - pan.sy;
     if (!pan.moved && Math.hypot(dx, dy) < 4) return;
-    pan.moved = true; view.x = pan.vx + dx; view.y = pan.vy + dy; applyViewSoon();
+    pan.moved = true; setFree(); view.x = pan.vx + dx; view.y = pan.vy + dy; applyViewSoon();
   }
 });
 
@@ -7605,7 +7723,7 @@ function fontVars() {
   $('#fontName').textContent = f ? f.family : 'IBM Plex Sans';
   $('#fontSub').textContent = f ? (f.scope === 'nodes' ? 'On the nodes' : 'Whole app') + ' · change…' : 'Built in · 2,000+ others';
 }
-function remeasure() { for (const el of els.values()) el._sz = null; render({ instant: true }); }
+function remeasure() { for (const el of els.values()) el._sz = null; wrapSig = followSig = ''; render({ instant: true }); }
 async function fontStartup() {                                    // when the app opens: the stored files, or download them again
   const f = data.font; if (!f) return;
   try { if (!(await fontLoad(f, false)) && navigator.onLine) await fontLoad(f, true); } catch (e) { /* the fallback font stays */ }
@@ -8431,11 +8549,12 @@ function bindUI() {
   });
   $('#numbers').onchange = e => { data.numbers = e.target.checked; render(); scheduleSave(); };
   $('#undo').onclick = undo; $('#redo').onclick = redo;
-  $('#reorder').onclick = () => mutate(() => { for (const t of shownTrees()) (function z(n) { delete n.dx; delete n.dy; n.children.forEach(z); })(t.root); });
-  $('#fit').onclick = () => { const t = fitTarget(); if (t) animateView(t); };
+  $('#reorder').onclick = () => mutate(() => { wrapSig = ''; for (const t of shownTrees()) (function z(n) { delete n.dx; delete n.dy; n.children.forEach(z); })(t.root); });
+  $('#fit').onclick = fitNow;
   $('#styleSel').onchange = e => {
     data.style = e.target.value; document.documentElement.dataset.style = data.style; scheduleSave(); renderLook();
     for (const el of els.values()) el._sz = null;          // fonts and paddings differ between styles: measure the nodes again
+    wrapSig = followSig = '';
     render({ instant: true });
   };
   $('#theme').onclick = () => {
@@ -8476,7 +8595,8 @@ function bindUI() {
     render(); scheduleSave();
   });
   $('#note').addEventListener('keydown', e => { if (e.key === 'Escape') e.target.blur(); });
-  window.addEventListener('resize', () => { placeToolbar(); updateCrumbs(); });
+  let resizeT = 0;
+  window.addEventListener('resize', () => { placeToolbar(); updateCrumbs(); clearTimeout(resizeT); resizeT = setTimeout(() => { if (!editing && !dragging) render(); }, 150); });
   window.addEventListener('beforeunload', () => { if (saveT) save(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) save(); });
   // Another tab saved (BroadcastChannel; the storage event covers file:// pages, where channels may not connect)

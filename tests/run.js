@@ -36,8 +36,9 @@ const countOverlaps = ns => {
   const kids = ns.filter(n => TOP.includes(n.t));
   log(kids.every(k => k.y > root.y + root.h), 'children are below the root');
   log(root.y < 200, 'root at the top (y=' + Math.round(root.y) + ')');
-  const sorted = [...kids].sort((a, b) => a.x - b.x).map(k => k.t);
-  log(sorted.join() === TOP.join(), 'sibling order is the sequence, left to right');
+  // children may wrap into rows to fit the screen: reading order is row by row, left to right
+  const sorted = [...kids].sort((a, b) => (Math.abs(a.y - b.y) > 10 ? a.y - b.y : a.x - b.x)).map(k => k.t);
+  log(sorted.join() === TOP.join(), 'sibling order is the sequence, row by row, left to right');
   const overlap = countOverlaps(ns);
   log(overlap === 0, 'no overlapping nodes (' + overlap + ')');
   await page.screenshot({ path: nodePath.join(os.tmpdir(), 'todotree-1-initial.png') });
@@ -179,7 +180,11 @@ const countOverlaps = ns => {
 
   // wheel zoom and pan
   const k0 = await page.evaluate(() => window.__trees.data.view.k);
-  await page.mouse.move(700, 400); await page.mouse.wheel(0, -300);
+  const spot = await page.evaluate(() => {                  // an empty spot of the canvas (not a node, not the node's toolbar)
+    for (let y = 400; y < innerHeight - 120; y += 20) for (let x = 700; x < innerWidth - 60; x += 40) { const e = document.elementFromPoint(x, y); if (e && (e.id === 'stage' || e.id === 'links')) return { x, y }; }
+    return { x: 700, y: 400 };
+  });
+  await page.mouse.move(spot.x, spot.y); await page.mouse.wheel(0, -300);
   await page.waitForFunction(k => window.__trees.data.view.k > k, k0, { timeout: 5000 }).catch(() => {});   // the zoom is animated: wait for it, not for a fixed time
   await settle(page);
   const k1 = await page.evaluate(() => window.__trees.data.view.k);
@@ -222,7 +227,8 @@ const countOverlaps = ns => {
   const orderRoot = ns.find(n => n.t === 'Order process'), procRoot = ns.find(n => n.t.startsWith('Process'));
   log(!!orderRoot && !!procRoot && ns.length === 18, 'both trees are on the same page (nodes=' + ns.length + ')');
   log(await page.isChecked('#allTrees'), '"All trees" is on by default');
-  log(orderRoot.x > procRoot.x + procRoot.w && countOverlaps(ns) === 0, 'trees are side by side and do not overlap');
+  // side by side, or in rows of trees when one row would be too wide for the screen
+  log((orderRoot.x > procRoot.x + procRoot.w || orderRoot.y > procRoot.y + procRoot.h) && countOverlaps(ns) === 0, 'trees are apart and do not overlap');
 
   // drag a node from one tree into the other tree
   const leafT = ns.find(n => n.t === 'Schema review');
