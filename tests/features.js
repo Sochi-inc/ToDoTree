@@ -100,6 +100,24 @@ async function newPage(ctx, errors, tag) {
     log((await h.model('Test plan')).done && (await h.model('Documentation')).done, 'Space marks every selected node as done');
     await page.keyboard.press('Control+z'); await page.waitForTimeout(150);
 
+    // ---------- the node toolbar: icons with a name and a shortcut, colours and More under the row ----------
+    await h.select('Assembly');
+    const tbInfo = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('#tb .row .tbi')].filter(x => !x.hidden);
+      return { n: b.length, named: b.every(x => (x.getAttribute('aria-label') || x.querySelector('input')) && x.dataset.tip), w: document.querySelector('#tb').getBoundingClientRect().width };
+    });
+    log(tbInfo.n >= 10 && tbInfo.named && tbInfo.w < 520, 'the toolbar is a compact row of named icons (' + Math.round(tbInfo.w) + ' px)');
+    await page.click('#tb [data-a=color]');
+    log(await page.isVisible('#sw'), 'the colour button opens the colours');
+    await page.click('#sw .sw:nth-child(3)'); await page.waitForTimeout(150);
+    log(!!(await h.model('Assembly')).color && await page.isHidden('#sw'), 'picking one colours the node and closes them');
+    await page.click('#tb [data-a=prio]'); await page.waitForTimeout(120);
+    log((await h.model('Assembly')).prio === 1 && /Low/.test(await page.textContent('#tb [data-a=prio]')), 'the flag sets the priority and shows it');
+    await page.fill('#due', '2026-12-31'); await page.waitForTimeout(150);
+    log((await h.model('Assembly')).due === '2026-12-31' && /31/.test(await page.textContent('#dueLbl')), 'the calendar sets the due date and shows it');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
+    await page.waitForTimeout(150);
+
     // ---------- dependencies ----------
     await h.select('Test plan');
     await page.click('#tb [data-a=link]');
@@ -110,6 +128,27 @@ async function newPage(ctx, errors, tag) {
     log(tp.deps && tp.deps[0] === asm.id, 'Test plan now waits for Assembly');
     const blk = await page.evaluate(() => { const el = [...document.querySelectorAll('.node')].find(n => n.querySelector('.txt').textContent === 'Test plan'); return { b: el.classList.contains('blocked'), chip: el.querySelector('.chip.blk') && el.querySelector('.chip.blk').textContent, arrows: document.querySelectorAll('#links path.dep:not(.ok)').length }; });
     log(blk.b && /waits for 1/.test(blk.chip) && blk.arrows === 1, 'the waiting node is marked and an arrow is drawn');
+    // the arrow: it ends just outside the waiting node and runs straight into one of its sides, around the other nodes
+    const arrow = await page.evaluate(() => {
+      const p = document.querySelector('#links>path.dep'), L = p.getTotalLength(), m = p.getScreenCTM();
+      const at = l => { const q = p.getPointAtLength(l); return { x: m.a * q.x + m.e, y: m.d * q.y + m.f }; };
+      const rect = t => [...document.querySelectorAll('.node')].find(n => n.querySelector('.txt').textContent === t).getBoundingClientRect();
+      const end = at(L), before = at(L - 4), r = rect('Test plan');
+      const gap = Math.max(r.left - end.x, end.x - r.right, r.top - end.y, end.y - r.bottom);
+      const others = [...document.querySelectorAll('.node')].filter(n => !['Test plan', 'Assembly'].includes(n.querySelector('.txt').textContent)).map(n => n.getBoundingClientRect());
+      let crossed = 0;
+      for (let i = 1; i < 100; i++) { const q = at(L * i / 100); if (others.some(o => q.x > o.left && q.x < o.right && q.y > o.top && q.y < o.bottom)) crossed++; }
+      const head = () => { const h = getComputedStyle(document.querySelector('#m-dep path')); return h.stroke === 'none' && h.opacity === '1'; };
+      const html = document.documentElement, style = html.dataset.style, clean = [head()];
+      for (const s of ['brutal', 'bold']) { html.dataset.style = s; clean.push(head()); }
+      html.dataset.style = style;
+      return { gap, straight: Math.abs(end.x - before.x) < 0.5 || Math.abs(end.y - before.y) < 0.5, crossed, clean: clean.every(Boolean),
+        ends: p.getAttribute('marker-start') + ' ' + p.getAttribute('marker-end') };
+    });
+    log(arrow.gap > 0 && arrow.gap < 6 && arrow.straight, 'the arrow ends just outside the waiting node, straight into its side (gap ' + arrow.gap.toFixed(1) + ')');
+    log(arrow.crossed === 0, 'the arrow goes around the other nodes');
+    log(arrow.clean && /m-dot/.test(arrow.ends) && /m-dep/.test(arrow.ends), 'a dot where it starts, a head where it ends, untouched by the styles of the tree links');
+    log(await page.evaluate(() => { const r = [...document.querySelectorAll('.node')].find(n => n.querySelector('.txt').textContent === 'Test plan'); return /<marker[^>]*>.*<path/.test(window.__trees.sceneSvg().svg) && !!r; }), 'the picture export draws the arrow head too');
     await h.select('Assembly'); await page.click('#tb [data-a=link]'); await h.click('Test plan');
     log(!(await h.model('Assembly')).deps && /wait for each other/.test(await page.textContent('#toast')), 'a loop between two nodes is refused');
     await h.select('Assembly'); await page.click('#tb [data-a=link]'); await h.click('Prototype');
@@ -263,10 +302,13 @@ async function newPage(ctx, errors, tag) {
     const treeCount = () => page.evaluate(() => window.__trees.data.trees.length);
     const isRootText = t => page.evaluate(t => window.__trees.data.trees.some(x => x.root.text === t), t);
 
-    // detach: the toolbar button and the D key
+    // detach: the toolbar's More menu and the D key
     await h.select('Prototype');
     const before = await h.find('Prototype');
+    await page.click('#tb [data-a=more]');
+    log(await page.isVisible('#tbMore') && await page.getAttribute('#tb [data-a=more]', 'aria-expanded') === 'true', 'the More button opens its menu under the toolbar');
     await page.click('#tb [data-a=detach]'); await page.waitForTimeout(300);
+    log(await page.isHidden('#tbMore'), 'and the menu closes once an action is chosen');
     const after = await h.find('Prototype');
     log(await treeCount() === 2 && await isRootText('Prototype') && (await h.model('Prototype')).children.length === 2, 'Detach makes the branch a free node (a tree of its own) with its children');
     log(!!after && Math.abs(after.x - before.x) < 3 && Math.abs(after.y - before.y) < 3, 'the detached node stays where it was on the screen');
@@ -275,8 +317,9 @@ async function newPage(ctx, errors, tag) {
     log(await treeCount() === 1 && (await h.model('Process: product development')).children.some(c => c.text === 'Prototype'), 'undo puts it back in the hierarchy');
     await h.select('Assembly'); await page.keyboard.press('d'); await page.waitForTimeout(300);
     log(await isRootText('Assembly'), 'the D key detaches too');
-    await h.select('Assembly');
-    log(await page.isHidden('#tb [data-a=detach]'), 'a free node has no Detach button');
+    await h.select('Assembly'); await page.click('#tb [data-a=more]');
+    log(await page.isVisible('#tbMore') && await page.isHidden('#tb [data-a=detach]'), 'a free node has no Detach item');
+    await page.keyboard.press('Escape');
 
     // attach a free node by pushing it under another node
     const pushUnder = async (what, under, extra = 0) => {

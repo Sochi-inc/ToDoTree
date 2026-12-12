@@ -76,8 +76,21 @@ busy are handled by a 1.5 s check once it is idle (`remotePending`).
   what `layout()`, `relax()` ranks, links and dragging treat as a top node. `vkids()` never hides the children of the
   focused node. `render()` drops a focus whose node no longer exists.
 - Dependencies: `index()` fills `blockers` (node → dependencies not done yet). `drawDeps()` draws the arrows (`depPaths`)
-  after the layout and on every paint that moved something. `addDep()` refuses itself, its own branch and loops
-  (`dependsOn`). Picking ("Wait for…") is a mode (`picking`): the next pointerdown on a node ends it.
+  after the layout and on every paint that moved something. `depRoute()` scores the routes `depCandidates()` offers:
+  a curve from a side of one card to a side of the other, a shallow loop out of the same side of both (`DEP_LOOP`), and
+  a route down each free horizontal band between rows (out of the card, along the band, into the other card, with round
+  corners). It samples each curve about every 10 px and keeps the one that crosses the fewest other cards
+  (`DEP_PAD` around them), then the shortest; the route chosen last gets a small bonus, so it does not flicker while
+  nodes move. Every route leaves and meets a card at a right angle, so the head (`#m-dep`, sized in world units with
+  `markerUnits=userSpaceOnUse`) points straight in, `DEP_GAP` px from the card; a dot (`#m-dot`) marks the start.
+  Cost: the cards go in a grid of `DEP_CELL` px buckets (`depGrid`), a route stops being scored once it is worse than
+  the best so far, and routes are worked out again only when a card moved or changed size (`depGen`, bumped by
+  `paint()`). While cards glide or are dragged each arrow keeps its kind of route (`_quick`); the search runs again
+  when they stop (end of `animateToTargets`, or the `render()` after a drop).
+  The dashes are shifted (`stroke-dashoffset`) so a whole dash ends at the tip. The arrows of the selected node get
+  `.hot`. Tree link styles target `#links>path` only, so they never reach the shapes inside the markers.
+  `addDep()` refuses itself, its own branch and loops (`dependsOn`). Picking ("Wait for…") is a mode (`picking`):
+  the next pointerdown on a node ends it.
 - Accessibility: `#world` is `role=tree`; `updateNode()` sets `role=treeitem`, `aria-level`, `aria-posinset`,
   `aria-setsize`, `aria-expanded`, `aria-selected` and a label (cached in `el._aria`); `#sr` announces the selection.
 
@@ -139,8 +152,10 @@ Repeat: a leaf node with `rep` marked "done" does not stay done; it moves its du
 `@due ^start !priority #tag`, note in `> …` lines, checklist as nested items (`toMd`/`parseMd`).
 
 ## Look and feel
-All colors, shadows and the focus ring are CSS custom properties (design tokens) at the top of the `<style>` block
-(`:root` for light, `[data-theme=dark]` for dark); node colors come from `PALETTE` / `ROOT_COLOR` in the script and are
+All colors, shadows, the focus ring and the corners are CSS custom properties (design tokens) at the top of the
+`<style>` block (`:root` for light, `[data-theme=dark]` for dark). The corners come in four sizes, `--r-1` (controls),
+`--r-2` (rows and cards inside panels), `--r-3` (floating groups, the node toolbar) and `--r-4` (panels and dialogs);
+each style sets its own scale; node colors come from `PALETTE` / `ROOT_COLOR` in the script and are
 mixed with the surface color through `color-mix()`, so both themes follow the same rules. Toolbar icons are an inline SVG
 sprite (`<symbol id="i-…">`, used with `<use href="#i-…">`), so there are no external files. Service logos come from
 Simple Icons (CC0) as `<symbol id="b-…">`, drawn in the service's colour (`--b` on the card, `SVC_LOOK` in the script).
@@ -149,8 +164,8 @@ The side rail (`#rail`, `.ri` items with an icon and a name) floats on the left:
 (`#saveBtn`) and Sync (`#sendBtn`). The top bar (`#bar`) holds the tree's name (`#treeChip`, the same menu as Trees),
 `#newTree`, search and the save state (`#savedChip`); undo, redo, tidy up and fit float at the bottom right
 (`#tools`). `fitTarget` fits the tree in `freeArea()`: right of the rail, above the tools and the keys hint. The menus are `.pop` elements opened by `togglePop` (one at a
-time, closed by Esc or a click elsewhere; `POPS` maps each button to its menu); `placePop` puts them beside the rail
-from its top (`.side`, sliding out) or under a button of the top bar: Trees (`#treePop`: the trees with their
+time, closed by Esc or a click elsewhere; `POPS` maps each button to its menu); `placePop` puts them beside the rail,
+under the top bar (`.side`, sliding out), or under a button of the top bar: Trees (`#treePop`: the trees with their
 progress, `renderTreeMenu`, then templates and delete), Show (`#showPop`, `renderShow`: one tree or all, with the
 counts of what changes), Look (`#lookPop`, `renderLook`: the theme switch `#theme`, the styles, where pointing at one
 previews it on the page through `previewStyle`, and the about links) and Files (`#savePop`: the save state `#saved`,
@@ -172,7 +187,16 @@ left scrolls to each service's card and follows the scrolling; `renderSvcState` 
 services and their count on the Sync button.
 
 Styles are `html[data-style]` variants of the same tokens; `studio` is the default (`normalize()` and the `<html>`
-attribute, so the first paint already has it). Fonts: `--font-sys` is the system stack, `--font-ui` the font of the
+attribute, so the first paint already has it). Studio is crisp and neutral: cool greys, hairline borders, small corners,
+an indigo accent and quiet shadows; its nodes are one line (the branch colour as a dot, `.bdot`, which the other
+styles hide; the check; the number; the title; the data in grey), the root is white with an accent ring and the tree
+links are one neutral grey (`--link`).
+
+The node toolbar (`#tb`, `role=toolbar`) is a row of icons (`.tbi`), each with an `aria-label` and a tooltip with its
+shortcut (`data-tip`, shown by CSS above the row, or below it when `placeToolbar` puts the toolbar under the node:
+`#tb.below`). Colour (`#sw`) and More (`#tbMore`: save as template, detach, delete) open under the row, one at a time
+(`tbSub`); the flag cycles the priority and shows it; the calendar opens the invisible `#due` field with
+`showPicker()` and shows the date (`#dueLbl`). Toasts sit above the keys hint and the canvas tools. Fonts: `--font-sys` is the system stack, `--font-ui` the font of the
 app and `--font-node` that of the nodes (both follow `data.font`, see `fontVars`). The picker (`#fontd`) reads the
 Fontsource catalogue (`FONT_API`, fetched once per session, Latin fonts without icon fonts) and shows each name in its
 own font through a `FontFace` named `tdtp-<id>`, loaded when its row scrolls into view (`IntersectionObserver`).
