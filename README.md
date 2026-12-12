@@ -109,7 +109,7 @@ float at the bottom right.
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Search | `Ctrl+F` |
 | Attach under another node | drag it **under** a node and push it against its bottom edge (the target gets a dashed outline), or drop it right **onto** a node |
-| Detach (make it a tree of its own) | `D` or **Detach** in the toolbar |
+| Detach (make it a tree of its own) | `D` or **Detach** under **⋯** in the toolbar |
 | Free position | drag a node into empty space (passing a sibling reorders it); hold `Alt` to move without the grid |
 | Reset manual moves | **Tidy up** |
 | Pan / zoom | drag the background / wheel or pinch |
@@ -224,8 +224,8 @@ are due or late (once a day per task, while the app is open).
 ### Show, Look and Font
 
 **Show** picks what is on the page: one tree or all of them, *Open tasks only* (it says how many done tasks it
-hides) and *Numbers*. **Look** holds the theme and the style: **Studio**, the default, is paper and ink, with nodes
-on one line and the colour of their branch on the left edge; *Glass*, *Minimal*, *Bold*, *Blueprint* and
+hides) and *Numbers*. **Look** holds the theme and the style: **Studio**, the default, is crisp and neutral, with nodes
+on one line and the colour of their branch as a dot; *Glass*, *Minimal*, *Bold*, *Blueprint* and
 *Brutalist* are the others, and pointing at one shows it on the page before you choose.
 
 The app is set in IBM Plex Sans and IBM Plex Mono, built into the page so it looks the same everywhere. **Font**

@@ -326,9 +326,8 @@ const countOverlaps = ns => {
   await page.waitForTimeout(250);
   await page.selectOption('#c-rep', 'w');
   await page.keyboard.press('Escape'); await page.waitForTimeout(250);
-  const k2 = await page.evaluate(() => { const A = window.__trees; return A.data.view.k; });
-  b = await box('Write offer');
-  await page.mouse.click(b.x + 24 * k2, b.y + 21 * k2);
+  const ck = await page.evaluate(() => { const r = [...document.querySelectorAll('.node')].find(n => n.querySelector('.txt').textContent === 'Write offer').querySelector('.chk').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.mouse.click(ck.x, ck.y);                         // the node's own check, wherever the style puts it
   await page.waitForTimeout(400);
   nd = await getNode('Write offer');
   log(nd.done === false && nd.due === addDaysISO(due2, 7) && nd.items.every(i => !i.d), 'weekly repeat: due date advanced (' + nd.due + ') and checklist reset');
